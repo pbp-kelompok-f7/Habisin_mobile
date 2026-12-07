@@ -4,13 +4,13 @@ import 'package:habisin_mobile/features/discovery/models/discovery.dart';
 class DiscoveryRecipeCard extends StatelessWidget {
   const DiscoveryRecipeCard({
     super.key,
-    required this.match,
+    required this.recipe,
     required this.saved,
     required this.onSave,
     this.onTap,
   });
 
-  final RecipeMatch match;
+  final DiscoveryRecipe recipe;
   final bool saved;
   final VoidCallback onSave;
   final VoidCallback? onTap;
@@ -34,7 +34,7 @@ class DiscoveryRecipeCard extends StatelessWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              SizedBox(width: 110, child: _MatchPanel(match: match)),
+              SizedBox(width: 110, child: _MatchPanel(recipe: recipe)),
               Expanded(
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(14, 14, 10, 12),
@@ -42,7 +42,7 @@ class DiscoveryRecipeCard extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        match.recipe.name,
+                        recipe.name,
                         style: TextStyle(
                           color: colors.onSurface,
                           fontSize: 17,
@@ -51,30 +51,19 @@ class DiscoveryRecipeCard extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(height: 4),
-                      _MissingText(match: match),
+                      _MissingText(recipe: recipe),
                       const SizedBox(height: 14),
                       Row(
                         children: [
                           Expanded(
-                            child: Wrap(
-                              spacing: 12,
-                              runSpacing: 4,
-                              children: [
-                                _Meta(
-                                  icon: Icons.schedule,
-                                  label: '${match.recipe.minutes ?? '-'} menit',
-                                  style: metaStyle,
-                                ),
-                                _Meta(
-                                  icon: Icons.person_outline,
-                                  label: '${match.entry.servings} porsi',
-                                  style: metaStyle,
-                                ),
-                              ],
+                            child: _Meta(
+                              icon: Icons.shopping_basket_outlined,
+                              label: '${recipe.total} bahan',
+                              style: metaStyle,
                             ),
                           ),
                           IconButton.outlined(
-                            tooltip: 'Simpan ${match.recipe.name}',
+                            tooltip: 'Simpan ${recipe.name}',
                             onPressed: onSave,
                             style: IconButton.styleFrom(
                               backgroundColor: saved
@@ -127,15 +116,15 @@ class _Meta extends StatelessWidget {
 }
 
 class _MissingText extends StatelessWidget {
-  const _MissingText({required this.match});
+  const _MissingText({required this.recipe});
 
-  final RecipeMatch match;
+  final DiscoveryRecipe recipe;
 
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final base = TextStyle(color: colors.onSurfaceVariant, fontSize: 13);
-    if (match.complete) {
+    if (recipe.complete) {
       return Text('Semua bahan ada di kulkasmu', style: base);
     }
     return Text.rich(
@@ -144,7 +133,7 @@ class _MissingText extends StatelessWidget {
         style: base,
         children: [
           TextSpan(
-            text: match.missing.join(', '),
+            text: recipe.missing.join(', '),
             style: TextStyle(color: colors.error, fontWeight: FontWeight.w700),
           ),
         ],
@@ -154,24 +143,32 @@ class _MissingText extends StatelessWidget {
 }
 
 class _MatchPanel extends StatelessWidget {
-  const _MatchPanel({required this.match});
+  const _MatchPanel({required this.recipe});
 
-  final RecipeMatch match;
+  final DiscoveryRecipe recipe;
 
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    final complete = match.complete;
+    final complete = recipe.complete;
     final badgeFg = complete ? colors.onPrimary : colors.onSecondary;
+    final placeholder = Center(
+      child: Icon(
+        Icons.restaurant_outlined,
+        size: 32,
+        color: colors.onPrimary.withValues(alpha: 0.5),
+      ),
+    );
     return ColoredBox(
       color: colors.primary,
       child: Stack(
+        fit: StackFit.expand,
         children: [
-          Center(
-            child: Icon(
-              Icons.restaurant_outlined,
-              size: 32,
-              color: colors.onPrimary.withValues(alpha: 0.5),
+          ExcludeSemantics(
+            child: Image.network(
+              recipe.image,
+              fit: BoxFit.cover,
+              errorBuilder: (_, _, _) => placeholder,
             ),
           ),
           Positioned(
@@ -191,7 +188,7 @@ class _MatchPanel extends StatelessWidget {
                     const SizedBox(width: 3),
                   ],
                   Text(
-                    '${match.have}/${match.total} di kulkas',
+                    '${recipe.have}/${recipe.total} di kulkas',
                     style: TextStyle(
                       color: badgeFg,
                       fontSize: 11,

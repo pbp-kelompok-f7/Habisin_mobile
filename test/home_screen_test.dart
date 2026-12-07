@@ -1,197 +1,293 @@
-import 'package:flutter_test/flutter_test.dart';
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:habisin_mobile/app/main_shell.dart';
+import 'package:habisin_mobile/features/auth/services/auth_service.dart';
 import 'package:habisin_mobile/features/bookmarks/models/bookmarks_store.dart';
 import 'package:habisin_mobile/features/discovery/models/discovery.dart';
-import 'package:habisin_mobile/app/main_shell.dart';
+import 'package:habisin_mobile/features/discovery/services/discovery_api.dart';
 import 'package:habisin_mobile/features/home/home_screen.dart';
 import 'package:habisin_mobile/features/recipe_detail/screens/recipe_detail_screen.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+
+Map<String, dynamic> recipeJson(String id, String name, List<String> missing) =>
+    {
+      'id': id,
+      'name': name,
+      'image': 'https://img.test/$id.jpg',
+      'ingredients': ['Soy Sauce', 'Water', 'Chicken'],
+      'ingredient_count': 3,
+      'missing': missing,
+      'bookmarked': false,
+    };
+
+Map<String, dynamic> pageJson(
+  int page,
+  List<Map<String, dynamic>> recipes, {
+  bool hasNext = false,
+}) => {
+  'query': 'chicken',
+  'ingredients': <String>[],
+  'page': page,
+  'num_pages': hasNext ? page + 1 : page,
+  'count': recipes.length,
+  'has_previous': page > 1,
+  'has_next': hasNext,
+  'page_range': [1],
+  'recipes': recipes,
+};
+
+final detailJson = {
+  'id': '52772',
+  'name': 'Teriyaki Chicken Casserole',
+  'image': 'https://img.test/52772.jpg',
+  'ingredients': ['Soy Sauce', 'Water', 'Chicken'],
+  'ingredient_count': 3,
+  'ingredient_measures': [
+    {'name': 'Soy Sauce', 'measure': '3/4 cup'},
+    {'name': 'Water', 'measure': '1/2 cup'},
+    {'name': 'Chicken', 'measure': '500 g'},
+  ],
+  'instructions': ['Preheat oven.', 'Bake it.'],
+  'fridge': {
+    'available': ['Water', 'Chicken'],
+    'missing': ['Soy Sauce'],
+    'available_count': 2,
+    'total': 3,
+    'complete': false,
+    'percent': 67,
+  },
+  'bookmarked': false,
+  'in_saved_meals': false,
+};
+
+class FakeBackend {
+  final requests = <http.Request>[];
+  int listStatus = 200;
+  int detailStatus = 200;
+  bool empty = false;
+
+  DiscoveryApi get api =>
+      DiscoveryApi(client: MockClient(handle), baseUrl: 'https://habisin.test');
+
+  Future<http.Response> handle(http.Request request) async {
+    requests.add(request);
+    final path = request.url.path;
+    if (path == '/api/discovery/recipes/') {
+      if (listStatus != 200) return http.Response('{}', listStatus);
+      final page = request.url.queryParameters['page'];
+      final body = empty
+          ? pageJson(1, [])
+          : page == '2'
+          ? pageJson(2, [recipeJson('52773', 'Chicken Soup', [])])
+          : pageJson(1, [
+              recipeJson('52772', 'Teriyaki Chicken Casserole', ['Soy Sauce']),
+            ], hasNext: true);
+      return http.Response(jsonEncode(body), 200);
+    }
+    if (path == '/api/discovery/recipes/52772/') {
+      if (detailStatus != 200) return http.Response('{}', detailStatus);
+      return http.Response(jsonEncode(detailJson), 200);
+    }
+    return http.Response('{}', 404);
+  }
+}
 
 void main() {
-  test('discoverRecipes ranks complete fridge matches first', () {
-    final matches = discoverRecipes(
-      sampleDiscoveryRecipes,
-      fridge: sampleFridge(),
-      selected: {'ayam'},
-    );
-    expect(matches, isNotEmpty);
-    expect(matches.every((m) => m.recipe.ingredients.contains('ayam')), isTrue);
-    expect(matches.first.complete, isTrue);
-    final partial = matches.firstWhere(
-      (m) => m.recipe.id == 'chicken-broccoli',
-    );
-    expect(partial.have, 3);
-    expect(partial.missing, ['saus tiram']);
+  late FakeBackend backend;
+
+  setUp(() {
+    backend = FakeBackend();
+    AuthService.instance.token = 'test-token';
   });
 
-  test('discoverRecipes filters by meal type, query and sorts quickest', () {
-    final quick = discoverRecipes(
-      sampleDiscoveryRecipes,
-      fridge: sampleFridge(),
-      selected: {},
-      mealType: MealType.dinner,
-      sort: DiscoverySort.quickest,
-    );
-    expect(quick.every((m) => m.entry.mealType == MealType.dinner), isTrue);
-    expect(quick.first.recipe.minutes, 15);
+  tearDown(() => AuthService.instance.token = null);
 
-    final none = discoverRecipes(
-      sampleDiscoveryRecipes,
-      fridge: sampleFridge(),
-      selected: {},
-      query: 'sushi',
-    );
-    expect(none, isEmpty);
-  });
-
-  testWidgets(
-    'Discovery page shows greeting and matches without community card',
-    (tester) async {
-      tester.view.physicalSize = const Size(430, 950);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.reset);
-      final store = BookmarksStore.sample();
-      await tester.pumpWidget(MaterialApp(home: MyHomePage(bookmarks: store)));
-
-      expect(find.text('Habisin'), findsOneWidget);
-      expect(find.text('Selamat Datang!'), findsOneWidget);
-      expect(find.text('Cocok dengan kulkasmu'), findsOneWidget);
-      expect(find.text('Kelola'), findsNothing);
-      expect(find.text('Saved Meals & History'), findsNothing);
-      await tester.scrollUntilVisible(
-        find.text('Chicken, Carrot & Potato Soup'),
-        300,
-        scrollable: find.byType(Scrollable).first,
-      );
-      expect(find.text('Chicken, Carrot & Potato Soup'), findsOneWidget);
-      expect(find.text('Community Reviews'), findsNothing);
-    },
-  );
-
-  testWidgets('Searching with no results shows empty state and clears', (
-    tester,
-  ) async {
+  Future<void> pumpHome(
+    WidgetTester tester, {
+    BookmarksStore? store,
+    VoidCallback? onOpenFridge,
+    VoidCallback? onOpenSavedMeals,
+  }) async {
     tester.view.physicalSize = const Size(430, 950);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
-      MaterialApp(home: MyHomePage(bookmarks: BookmarksStore.sample())),
+      MaterialApp(
+        home: MyHomePage(
+          bookmarks: store ?? BookmarksStore.sample(),
+          api: backend.api,
+          onOpenFridge: onOpenFridge,
+          onOpenSavedMeals: onOpenSavedMeals,
+        ),
+      ),
     );
+  }
 
-    expect(find.text('Search'), findsNothing);
-    await tester.enterText(find.byType(TextField), 'sushi');
+  Future<void> search(WidgetTester tester, String text) async {
+    await tester.enterText(find.byType(TextField), text);
     await tester.testTextInput.receiveAction(TextInputAction.search);
     await tester.pumpAndSettle();
+  }
+
+  Future<void> scrollTo(WidgetTester tester, Finder target) async {
     await tester.scrollUntilVisible(
-      find.text('Belum ada resep yang cocok'),
+      target,
       300,
       scrollable: find.byType(Scrollable).first,
     );
-    expect(find.text('Belum ada resep yang cocok'), findsOneWidget);
-
-    await tester.ensureVisible(find.text('Hapus filter'));
     await tester.pumpAndSettle();
+  }
+
+  test('DiscoveryRecipe parses the API shape and counts fridge matches', () {
+    final recipe = DiscoveryRecipe.fromJson(
+      recipeJson('1', 'Soup', ['Water'])..remove('bookmarked'),
+    );
+    expect(recipe.have, 2);
+    expect(recipe.total, 3);
+    expect(recipe.complete, isFalse);
+    expect(recipe.bookmarked, isFalse);
+    expect(recipe.toMealRecipe().imageUrl, 'https://img.test/1.jpg');
+  });
+
+  testWidgets('Guests are asked to log in and nothing is fetched', (
+    tester,
+  ) async {
+    AuthService.instance.token = null;
+    await pumpHome(tester);
+
+    expect(find.text('Selamat Datang!'), findsOneWidget);
+    expect(find.text('Masuk untuk mencari resep'), findsOneWidget);
+    expect(find.widgetWithText(FilledButton, 'Masuk'), findsOneWidget);
+    expect(backend.requests, isEmpty);
+  });
+
+  testWidgets('Logged-in users start with a search prompt', (tester) async {
+    await pumpHome(tester);
+    expect(find.text('Mulai cari resep'), findsOneWidget);
+    expect(backend.requests, isEmpty);
+  });
+
+  testWidgets('Searching loads recipes with the token and pages further', (
+    tester,
+  ) async {
+    await pumpHome(tester);
+    await search(tester, ' chicken ');
+
+    final request = backend.requests.single;
+    expect(request.url.queryParameters, {'q': 'chicken', 'page': '1'});
+    expect(request.headers['Authorization'], 'Token test-token');
+
+    await scrollTo(tester, find.text('Teriyaki Chicken Casserole'));
+    expect(find.text('2/3 di kulkas'), findsOneWidget);
+    expect(find.text('Kurang: Soy Sauce'), findsOneWidget);
+
+    await scrollTo(tester, find.text('Muat lebih banyak'));
+    await tester.tap(find.text('Muat lebih banyak'));
+    await tester.pumpAndSettle();
+
+    expect(backend.requests.last.url.queryParameters['page'], '2');
+    expect(find.text('Chicken Soup'), findsOneWidget);
+    expect(find.text('Teriyaki Chicken Casserole'), findsOneWidget);
+    expect(find.text('Muat lebih banyak'), findsNothing);
+  });
+
+  testWidgets('Fridge chips filter by ingredient and sit in one row', (
+    tester,
+  ) async {
+    var opened = false;
+    await pumpHome(tester, onOpenFridge: () => opened = true);
+
+    final chicken = find.widgetWithText(FilterChip, 'Chicken · 2 hari');
+    final eggs = find.widgetWithText(FilterChip, 'Eggs · 5 hari');
+    expect(tester.getTopLeft(chicken).dy, tester.getTopLeft(eggs).dy);
+    expect(tester.widget<FilterChip>(chicken).selected, isFalse);
+
+    await tester.tap(chicken);
+    await tester.pumpAndSettle();
+    expect(tester.widget<FilterChip>(chicken).selected, isTrue);
+    expect(backend.requests.single.url.queryParametersAll['ingredient'], [
+      'chicken',
+    ]);
+
+    await tester.tap(find.text('Kelola'));
+    expect(opened, isTrue);
+  });
+
+  testWidgets('Empty results show the empty state and clear filters', (
+    tester,
+  ) async {
+    backend.empty = true;
+    await pumpHome(tester);
+    await search(tester, 'sushi');
+
+    await scrollTo(tester, find.text('Belum ada resep yang cocok'));
     await tester.tap(find.text('Hapus filter'));
     await tester.pumpAndSettle();
+
     expect(find.text('Belum ada resep yang cocok'), findsNothing);
+    expect(find.text('Mulai cari resep'), findsOneWidget);
+  });
+
+  testWidgets('Server errors show a message and can be retried', (
+    tester,
+  ) async {
+    backend.listStatus = 500;
+    await pumpHome(tester);
+    await search(tester, 'chicken');
+
+    await scrollTo(tester, find.text('Gagal memuat resep'));
+    expect(find.textContaining('(500)'), findsOneWidget);
+
+    backend.listStatus = 200;
+    await tester.tap(find.text('Coba lagi'));
+    await tester.pumpAndSettle();
+    expect(backend.requests, hasLength(2));
+    await scrollTo(tester, find.text('Teriyaki Chicken Casserole'));
   });
 
   testWidgets('Saving a recipe to a category updates the bookmarks store', (
     tester,
   ) async {
-    tester.view.physicalSize = const Size(430, 950);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
     final store = BookmarksStore.sample();
-    await tester.pumpWidget(MaterialApp(home: MyHomePage(bookmarks: store)));
+    await pumpHome(tester, store: store);
+    await search(tester, 'chicken');
 
-    final save = find.byTooltip('Simpan Chicken, Carrot & Potato Soup');
-    await tester.scrollUntilVisible(
-      save,
-      300,
-      scrollable: find.byType(Scrollable).first,
-    );
-    await tester.ensureVisible(save);
-    await tester.pumpAndSettle();
+    final save = find.byTooltip('Simpan Teriyaki Chicken Casserole');
+    await scrollTo(tester, save);
     await tester.tap(save);
     await tester.pumpAndSettle();
-    expect(find.text('Simpan ke...'), findsOneWidget);
-
     await tester.tap(find.widgetWithText(CheckboxListTile, 'Sarapan'));
     await tester.pump();
     await tester.tap(find.widgetWithText(FilledButton, 'Simpan ke 1 daftar'));
     await tester.pumpAndSettle();
 
     final breakfast = store.categories.firstWhere((c) => c.name == 'Sarapan');
-    expect(breakfast.recipes.map((r) => r.id), contains('chicken-soup'));
+    expect(breakfast.recipes.map((r) => r.id), contains('52772'));
     expect(find.byIcon(Icons.favorite), findsOneWidget);
   });
 
-  testWidgets('Ingredient chips sit in one horizontal row and turn green', (
+  testWidgets('Recipe card opens its detail page loaded from the API', (
     tester,
   ) async {
-    tester.view.physicalSize = const Size(430, 950);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
-    var opened = false;
-    await tester.pumpWidget(
-      MaterialApp(
-        home: MyHomePage(
-          bookmarks: BookmarksStore.sample(),
-          onOpenFridge: () => opened = true,
-        ),
-      ),
-    );
-
-    final ayam = find.widgetWithText(FilterChip, 'Ayam · 2 hari');
-    final telur = find.widgetWithText(FilterChip, 'Telur · 5 hari');
-    expect(tester.getTopLeft(ayam).dy, tester.getTopLeft(telur).dy);
-    expect(
-      find.ancestor(of: ayam, matching: find.byType(SingleChildScrollView)),
-      findsOneWidget,
-    );
-    expect(tester.widget<FilterChip>(ayam).selected, isTrue);
-    expect(tester.widget<FilterChip>(telur).selected, isFalse);
-
-    await tester.tap(find.text('Kelola'));
-    expect(opened, isTrue);
-  });
-
-  testWidgets('First recipe card opens its detail page', (tester) async {
-    tester.view.physicalSize = const Size(430, 950);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
-    final store = BookmarksStore.sample();
     var openedSaved = false;
-    await tester.pumpWidget(
-      MaterialApp(
-        home: MyHomePage(
-          bookmarks: store,
-          onOpenSavedMeals: () => openedSaved = true,
-        ),
-      ),
-    );
+    await pumpHome(tester, onOpenSavedMeals: () => openedSaved = true);
+    await search(tester, 'chicken');
 
-    final card = find.text('Chicken, Carrot & Potato Soup');
-    await tester.scrollUntilVisible(
-      card,
-      300,
-      scrollable: find.byType(Scrollable).first,
-    );
+    final card = find.text('Teriyaki Chicken Casserole');
+    await scrollTo(tester, card);
     await tester.tap(card);
     await tester.pumpAndSettle();
 
+    expect(backend.requests.last.url.path, '/api/discovery/recipes/52772/');
     expect(find.text('Resep'), findsOneWidget);
-    expect(find.text('3 dari 3 bahan ada di kulkasmu'), findsOneWidget);
-    expect(find.text('280 kkal'), findsOneWidget);
-    expect(find.text('500 g'), findsOneWidget);
-    expect(find.text('Bahan'), findsOneWidget);
-
-    await tester.tap(find.text('Masak resep ini'));
-    await tester.pumpAndSettle();
-    expect(find.text('Lihat di Tersimpan'), findsOneWidget);
-    await tester.tap(find.text('Urungkan'));
-    await tester.pumpAndSettle();
-    expect(find.text('Masak resep ini'), findsOneWidget);
+    expect(find.text('2 dari 3 bahan ada di kulkasmu'), findsOneWidget);
+    expect(find.text('Kurang 1 lagi: Soy Sauce'), findsOneWidget);
+    expect(find.text('3/4 cup'), findsOneWidget);
+    expect(find.text('+ Kurang'), findsOneWidget);
+    await scrollTo(tester, find.text('Bake it.'));
 
     await tester.tap(find.byTooltip('Simpan ke daftar'));
     await tester.pumpAndSettle();
@@ -209,23 +305,20 @@ void main() {
     expect(find.byType(RecipeDetailScreen), findsNothing);
   });
 
-  testWidgets('Recipe cards without details are not tappable', (tester) async {
-    tester.view.physicalSize = const Size(430, 950);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
-    await tester.pumpWidget(
-      MaterialApp(home: MyHomePage(bookmarks: BookmarksStore.sample())),
-    );
+  testWidgets('Recipe detail shows an error when the recipe is missing', (
+    tester,
+  ) async {
+    backend.detailStatus = 404;
+    await pumpHome(tester);
+    await search(tester, 'chicken');
 
-    final card = find.text('Garlic Broccoli Stir-fry');
-    await tester.scrollUntilVisible(
-      card,
-      300,
-      scrollable: find.byType(Scrollable).first,
-    );
+    final card = find.text('Teriyaki Chicken Casserole');
+    await scrollTo(tester, card);
     await tester.tap(card);
     await tester.pumpAndSettle();
-    expect(find.byType(RecipeDetailScreen), findsNothing);
+
+    expect(find.text('Resep tidak ditemukan.'), findsOneWidget);
+    expect(find.text('Coba lagi'), findsOneWidget);
   });
 
   testWidgets('Recipe detail hides the bottom navbar and its buttons go back', (
@@ -234,15 +327,13 @@ void main() {
     tester.view.physicalSize = const Size(430, 950);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    await tester.pumpWidget(const MaterialApp(home: MainShell()));
-
-    final card = find.text('Chicken, Carrot & Potato Soup');
-    await tester.scrollUntilVisible(
-      card,
-      300,
-      scrollable: find.byType(Scrollable).first,
+    await tester.pumpWidget(
+      MaterialApp(home: MainShell(discoveryApi: backend.api)),
     );
-    expect(find.byType(NavigationBar), findsOneWidget);
+    await search(tester, 'chicken');
+
+    final card = find.text('Teriyaki Chicken Casserole');
+    await scrollTo(tester, card);
     await tester.tap(card);
     await tester.pumpAndSettle();
     expect(find.byType(RecipeDetailScreen), findsOneWidget);
@@ -251,7 +342,6 @@ void main() {
     await tester.tap(find.text('Rencanakan'));
     await tester.pumpAndSettle();
     expect(find.byType(RecipeDetailScreen), findsNothing);
-    expect(find.byType(NavigationBar), findsOneWidget);
     final bar = tester.widget<NavigationBar>(find.byType(NavigationBar));
     expect(bar.selectedIndex, 3);
   });

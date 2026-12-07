@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:habisin_mobile/features/bookmarks/models/bookmarks_store.dart';
 import 'package:habisin_mobile/features/discovery/models/discovery.dart';
+import 'package:habisin_mobile/features/discovery/services/discovery_api.dart';
 import 'package:habisin_mobile/features/discovery/widgets/save_to_category_sheet.dart';
 import 'package:habisin_mobile/features/recipe_detail/models/recipe_detail.dart';
 
@@ -9,15 +10,15 @@ const _warning = Color(0xFFF0997B);
 class RecipeDetailScreen extends StatefulWidget {
   const RecipeDetailScreen({
     super.key,
-    required this.match,
-    required this.detail,
+    required this.recipe,
+    required this.api,
     required this.bookmarks,
     this.onPlan,
     this.onOpenSavedMeals,
   });
 
-  final RecipeMatch match;
-  final RecipeDetail detail;
+  final DiscoveryRecipe recipe;
+  final DiscoveryApi api;
   final BookmarksStore bookmarks;
   final VoidCallback? onPlan;
   final VoidCallback? onOpenSavedMeals;
@@ -28,11 +29,19 @@ class RecipeDetailScreen extends StatefulWidget {
 
 class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
   bool cooking = false;
+  late Future<RecipeDetail> _detailFuture;
 
   @override
   void initState() {
     super.initState();
     widget.bookmarks.addListener(_refresh);
+    _detailFuture = widget.api.getRecipeDetail(widget.recipe.id);
+  }
+
+  void _reload() {
+    setState(() {
+      _detailFuture = widget.api.getRecipeDetail(widget.recipe.id);
+    });
   }
 
   @override
@@ -91,11 +100,8 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    final match = widget.match;
-    final detail = widget.detail;
-    final recipe = match.recipe;
+    final recipe = widget.recipe.toMealRecipe();
     final saved = widget.bookmarks.isSaved(recipe);
-    final metaStyle = TextStyle(color: colors.onSurfaceVariant, fontSize: 14);
     return Scaffold(
       backgroundColor: colors.surface,
       appBar: AppBar(
@@ -135,67 +141,20 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
         alignment: Alignment.topCenter,
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 680),
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
-            children: [
-              _HeroImage(asset: detail.imageAsset),
-              const SizedBox(height: 18),
-              Wrap(
-                spacing: 8,
-                children: [
-                  _Tag(match.entry.mealType.label),
-                  _Tag(detail.cuisine),
-                ],
-              ),
-              const SizedBox(height: 10),
-              Text(
-                recipe.name,
-                style: TextStyle(
-                  color: colors.onSurface,
-                  fontSize: 24,
-                  fontWeight: FontWeight.w800,
-                  height: 1.2,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 16,
-                runSpacing: 4,
-                children: [
-                  _Meta(
-                    Icons.schedule,
-                    '${recipe.minutes ?? '-'} menit',
-                    metaStyle,
-                  ),
-                  _Meta(
-                    Icons.people_outline,
-                    '${match.entry.servings} porsi',
-                    metaStyle,
-                  ),
-                  _Meta(
-                    Icons.local_fire_department_outlined,
-                    '${detail.calories} kkal',
-                    metaStyle,
-                  ),
-                ],
-              ),
-              const SizedBox(height: 20),
-              _FridgeProgress(match: match),
-              const SizedBox(height: 24),
-              const _SectionTitle('Bahan'),
-              const SizedBox(height: 8),
-              for (final name in recipe.ingredients)
-                _IngredientRow(
-                  name: name,
-                  amount: detail.amounts[name] ?? '',
-                  missing: match.missing.contains(name),
-                ),
-              const SizedBox(height: 20),
-              const _SectionTitle('Langkah'),
-              const SizedBox(height: 12),
-              for (final (index, step) in detail.steps.indexed)
-                _StepRow(number: index + 1, text: step),
-            ],
+          child: FutureBuilder<RecipeDetail>(
+            future: _detailFuture,
+            builder: (context, snapshot) {
+              if (snapshot.connectionState == ConnectionState.waiting) {
+                return const Center(child: CircularProgressIndicator());
+              }
+              if (snapshot.hasError) {
+                return _LoadError(
+                  message: describeError(snapshot.error),
+                  onRetry: _reload,
+                );
+              }
+              return _DetailBody(detail: snapshot.data!);
+            },
           ),
         ),
       ),
@@ -240,53 +199,124 @@ class _CircleButton extends StatelessWidget {
   }
 }
 
-class _HeroImage extends StatelessWidget {
-  const _HeroImage({this.asset});
+class _DetailBody extends StatelessWidget {
+  const _DetailBody({required this.detail});
 
-  final String? asset;
+  final RecipeDetail detail;
 
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    final image = asset == null
-        ? ColoredBox(
-            color: colors.primary,
-            child: Icon(
-              Icons.restaurant_outlined,
-              size: 48,
-              color: colors.onPrimary.withValues(alpha: 0.5),
+    final metaStyle = TextStyle(color: colors.onSurfaceVariant, fontSize: 14);
+    final fridge = detail.fridge;
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+      children: [
+        _HeroImage(url: detail.image),
+        const SizedBox(height: 18),
+        Text(
+          detail.name,
+          style: TextStyle(
+            color: colors.onSurface,
+            fontSize: 24,
+            fontWeight: FontWeight.w800,
+            height: 1.2,
+          ),
+        ),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 16,
+          runSpacing: 4,
+          children: [
+            _Meta(
+              Icons.shopping_basket_outlined,
+              '${detail.ingredientMeasures.length} bahan',
+              metaStyle,
             ),
-          )
-        : Image.asset(asset!, fit: BoxFit.cover);
-    return ExcludeSemantics(
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(20),
-        child: AspectRatio(aspectRatio: 16 / 10, child: image),
+            _Meta(
+              Icons.format_list_numbered,
+              '${detail.instructions.length} langkah',
+              metaStyle,
+            ),
+          ],
+        ),
+        if (fridge != null) ...[
+          const SizedBox(height: 20),
+          _FridgeProgress(fridge: fridge),
+        ],
+        const SizedBox(height: 24),
+        const _SectionTitle('Bahan'),
+        const SizedBox(height: 8),
+        for (final item in detail.ingredientMeasures)
+          _IngredientRow(
+            name: item.name,
+            amount: item.measure,
+            missing: detail.isMissing(item.name),
+          ),
+        const SizedBox(height: 20),
+        const _SectionTitle('Langkah'),
+        const SizedBox(height: 12),
+        for (final (index, step) in detail.instructions.indexed)
+          _StepRow(number: index + 1, text: step),
+      ],
+    );
+  }
+}
+
+class _LoadError extends StatelessWidget {
+  const _LoadError({required this.message, required this.onRetry});
+
+  final String message;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(message, textAlign: TextAlign.center),
+            const SizedBox(height: 12),
+            FilledButton.icon(
+              onPressed: onRetry,
+              icon: const Icon(Icons.refresh),
+              label: const Text('Coba lagi'),
+            ),
+          ],
+        ),
       ),
     );
   }
 }
 
-class _Tag extends StatelessWidget {
-  const _Tag(this.label);
+class _HeroImage extends StatelessWidget {
+  const _HeroImage({required this.url});
 
-  final String label;
+  final String url;
 
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-      decoration: BoxDecoration(
-        color: colors.secondary,
-        borderRadius: BorderRadius.circular(999),
+    final placeholder = ColoredBox(
+      color: colors.primary,
+      child: Icon(
+        Icons.restaurant_outlined,
+        size: 48,
+        color: colors.onPrimary.withValues(alpha: 0.5),
       ),
-      child: Text(
-        label,
-        style: TextStyle(
-          color: colors.onSecondary,
-          fontSize: 12,
-          fontWeight: FontWeight.w700,
+    );
+    return ExcludeSemantics(
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(20),
+        child: AspectRatio(
+          aspectRatio: 16 / 10,
+          child: Image.network(
+            url,
+            fit: BoxFit.cover,
+            errorBuilder: (_, _, _) => placeholder,
+          ),
         ),
       ),
     );
@@ -314,14 +344,14 @@ class _Meta extends StatelessWidget {
 }
 
 class _FridgeProgress extends StatelessWidget {
-  const _FridgeProgress({required this.match});
+  const _FridgeProgress({required this.fridge});
 
-  final RecipeMatch match;
+  final FridgeComparison fridge;
 
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    final missing = match.missing.map(_capitalize).join(', ');
+    final missing = fridge.missing.join(', ');
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -338,7 +368,7 @@ class _FridgeProgress extends StatelessWidget {
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  '${match.have} dari ${match.total} bahan ada di kulkasmu',
+                  '${fridge.availableCount} dari ${fridge.total} bahan ada di kulkasmu',
                   style: TextStyle(
                     color: colors.onSurface,
                     fontWeight: FontWeight.w700,
@@ -351,7 +381,9 @@ class _FridgeProgress extends StatelessWidget {
           ClipRRect(
             borderRadius: BorderRadius.circular(999),
             child: LinearProgressIndicator(
-              value: match.total == 0 ? 0 : match.have / match.total,
+              value: fridge.total == 0
+                  ? 0
+                  : fridge.availableCount / fridge.total,
               minHeight: 8,
               color: colors.primary,
               backgroundColor: colors.outlineVariant,
@@ -359,9 +391,9 @@ class _FridgeProgress extends StatelessWidget {
           ),
           const SizedBox(height: 10),
           Text(
-            match.complete
+            fridge.complete
                 ? 'Semua bahan siap dimasak!'
-                : 'Kurang ${match.missing.length} lagi: $missing',
+                : 'Kurang ${fridge.missing.length} lagi: $missing',
             style: TextStyle(color: colors.onSurfaceVariant, fontSize: 12),
           ),
         ],
