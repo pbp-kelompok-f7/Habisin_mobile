@@ -105,7 +105,7 @@ Buka tab **Planner**, lalu pilih **Masuk untuk menyimpan** dan login dengan akun
 
 Flutter mengambil token dari `POST /api/auth/login/` dan mengirimkannya sebagai `Authorization: Token <token>` ke endpoint pribadi. Nilai `slot` dapat berupa `breakfast`, `lunch`, atau `dinner`. Ketiga endpoint mengembalikan HTTP 200 dan rencana mingguan terbaru saat berhasil.
 
-Untuk demo Flutter Web, gunakan [Django dengan dukungan token Planner](https://github.com/pbp-kelompok-f7/Habisin/tree/feature/planner-token-auth). Pasang requirements dan atur `.env` lokal sesuai README Django, lalu jalankan perintah berikut di terminal terpisah.
+Untuk demo Flutter Web, gunakan [branch utama Django Habisin](https://github.com/pbp-kelompok-f7/Habisin/tree/main). Pasang requirements dan atur `.env` lokal sesuai README Django, lalu jalankan perintah berikut di terminal terpisah.
 
 ```sh
 python manage.py migrate
@@ -113,3 +113,5 @@ python manage.py runserver 127.0.0.1:8010
 ```
 
 Buka [katalog JSON lokal](http://127.0.0.1:8010/api/meals-planner/recipes/) untuk memeriksa respons. Jika katalog gagal dimuat, tamu bisa memakai tiga resep contoh. Pengguna yang sudah masuk dapat mencoba lagi untuk memilih resep dari katalog server.
+
+Untuk mendemonstrasikan sinkronisasi, masuk dengan akun yang sama di APK dan [Meals Planner web](https://risyad-athaya-habisin.pws.cs.ui.ac.id/meals-planner/). Tambah satu menu di APK dan muat ulang minggu yang sama di web. Ganti atau hapus menu di web, lalu pindah minggu dan kembali di APK untuk membaca perubahan dari PWS.
