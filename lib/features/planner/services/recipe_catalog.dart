@@ -2,12 +2,12 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+import 'package:habisin_mobile/shared/config/api_config.dart';
 import 'package:habisin_mobile/shared/models/recipe.dart';
 
-/// Set to the full DRF catalogue URL when running against Django.
-const plannerApiUrl = String.fromEnvironment('PLANNER_API_URL');
-
-Future<List<MealRecipe>> fetchPlannerRecipes(Uri endpoint) async {
+Future<List<MealRecipe>> fetchPlannerRecipes([Uri? catalogUrl]) async {
+  final endpoint =
+      catalogUrl ?? ApiConfig.endpoint('/api/meals-planner/recipes/');
   final response = await http
       .get(endpoint, headers: {'Accept': 'application/json'})
       .timeout(const Duration(seconds: 8));

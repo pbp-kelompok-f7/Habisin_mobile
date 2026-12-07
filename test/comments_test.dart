@@ -1,9 +1,31 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:habisin_mobile/features/comments/comment.dart';
+import 'package:habisin_mobile/features/comments/comments_api.dart';
 import 'package:habisin_mobile/features/comments/comments_screen.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 
 void main() {
+  test('comments use the Django origin and the current token', () async {
+    final client = MockClient((request) async {
+      expect(
+        request.url.toString(),
+        'http://localhost:8010/api/comments/recipes/42/',
+      );
+      expect(request.headers['Authorization'], 'Token test-token');
+      return http.Response('{"comments":[]}', 200);
+    });
+
+    final comments = await fetchRecipeComments(
+      'http://localhost:8010/',
+      42,
+      token: 'test-token',
+      client: client,
+    );
+    expect(comments, isEmpty);
+  });
+
   test('parses RecipeComment from Django DRF JSON payload', () {
     final comment = RecipeComment.fromJson({
       'id': 42,

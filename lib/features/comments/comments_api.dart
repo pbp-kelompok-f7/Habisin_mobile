@@ -1,20 +1,16 @@
 import 'dart:convert';
 
+import 'package:habisin_mobile/shared/config/api_config.dart';
 import 'package:http/http.dart' as http;
 
 import 'comment.dart';
-
-/// Base URL of the Django server or `/api/comments/` endpoint when running against Django.
-/// Example: `--dart-define=COMMENTS_API_URL=http://127.0.0.1:8010/api/comments`
-const commentsApiUrl = String.fromEnvironment('COMMENTS_API_URL');
-const commentsAuthToken = String.fromEnvironment('COMMENTS_AUTH_TOKEN');
 
 Uri _resolveCommentsBase(String rawUrl) {
   final trimmed = rawUrl.trim().replaceAll(RegExp(r'/+$'), '');
   if (trimmed.endsWith('/api/comments') || trimmed.endsWith('/comments/api')) {
     return Uri.parse('$trimmed/');
   }
-  return Uri.parse('$trimmed/api/comments/');
+  return ApiConfig.endpoint('/api/comments/', baseUrl: rawUrl);
 }
 
 Map<String, String> _headers({String? token, bool jsonBody = false}) {

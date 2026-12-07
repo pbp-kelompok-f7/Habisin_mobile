@@ -51,11 +51,11 @@ sehari-hari berdasarkan resep yang sudah disimpan.
 
 ## Jenis Pengguna
 
-Untuk checkpoint Meals Planner, pengguna dapat melihat katalog resep publik dan menyusun menu tanpa login. Menu disimpan di memori selama aplikasi terbuka.
+Tamu bisa mencoba Meals Planner selama aplikasi terbuka. Setelah masuk, pengguna dapat menyimpan rencana mingguan di akun Django dan membukanya kembali dari perangkat lain.
 
 ## Link Figma
 
-Figma: **Coming soon.**
+[Desain Meals Planner di Figma](https://www.figma.com/design/bCa4vaUjhrcnm6TIb0zDP1/UI-UX?node-id=132-8)
 
 ## Daftar Endpoint Django REST Framework — Saved Meals & History (Ahsan Rifqi Prasetyo)
 
@@ -72,10 +72,16 @@ Figma: **Coming soon.**
 
 ## ⚙️ How to Run
 
+Kalau Django berjalan di port 8010 di komputer, jalankan perintah berikut dari folder Flutter. Isi `BASE_API_URL` dengan alamat server saja. Setiap modul menambahkan path endpoint sendiri.
+
 ```powershell
 flutter pub get
-flutter run
+flutter run -d chrome --dart-define=BASE_API_URL=http://127.0.0.1:8010
 ```
+
+Di emulator Android, gunakan `http://10.0.2.2:8010` untuk mengakses Django di komputer. Untuk Flutter Web di localhost, jalankan Django lokal dengan konfigurasi development agar browser bisa mengirim token. Aplikasi Android dapat menggunakan alamat PWS melalui variabel yang sama.
+
+Tanpa `BASE_API_URL`, tamu melihat contoh di Meals Planner dan Komentar. Autentikasi dan planner pengguna yang sudah masuk memakai PWS.
 
 Untuk verifikasi analisis statis dan pengujian unit/widget:
 
@@ -83,16 +89,10 @@ Untuk verifikasi analisis statis dan pengujian unit/widget:
 flutter analyze
 flutter test
 ```
+
 ## Menjalankan checkpoint Meals Planner
 
-Jalankan dari folder Flutter:
-
-```sh
-flutter pub get
-flutter run -d chrome
-```
-
-Di beranda, pilih **Buka Meals Planner**, pilih hari dan tambah resep untuk sarapan, makan siang, atau makan malam. Cari resep lewat nama atau bahan. Mengganti atau menghapus resep akan memperbarui progres dari 21 waktu makan dan daftar bahan minggu tersebut. Pindah minggu lalu kembali untuk melihat menu yang sudah dipilih. Menutup halaman planner tetap menyimpan rencana selama aplikasi terbuka. Memuat ulang aplikasi mengosongkannya.
+Buka tab **Planner**, lalu pilih **Masuk untuk menyimpan** dan login dengan akun Django. Pilih hari dan tambahkan resep untuk sarapan, makan siang, atau makan malam. Cari resep lewat nama atau bahan. Saat Django mengonfirmasi perubahan, kartu menu, progres dari 21 waktu makan, dan daftar bahan ikut diperbarui. Setelah memuat ulang aplikasi, masuk kembali dengan akun yang sama untuk melihat menu tersimpan. Menu percobaan tamu hanya bertahan selama sesi aplikasi.
 
 ### Endpoint checkpoint
 
@@ -103,19 +103,15 @@ Di beranda, pilih **Buka Meals Planner**, pilih hari dan tambah resep untuk sara
 | PUT | `/api/meals-planner/menu/YYYY-MM-DD/{slot}/` | Login | Isi atau ganti resep pada slot tersebut dengan body JSON, misalnya `{"recipe":"mealdb:52772"}`. |
 | DELETE | `/api/meals-planner/menu/YYYY-MM-DD/{slot}/` | Login | Hapus menu pada slot tersebut. Kirim permintaan tanpa body. |
 
-Untuk ketiga endpoint pribadi, ambil token melalui `POST /api/auth/login/` lalu sertakan header `Authorization: Token <token>`. Nilai `slot` dapat berupa `breakfast`, `lunch`, atau `dinner`. Saat berhasil, ketiganya mengembalikan HTTP 200 dengan rencana mingguan, progres, dan daftar bahan terbaru. Flutter pada checkpoint ini membaca katalog dan menyimpan perubahan menu di memori aplikasi. URL katalog sebelumnya, `/meals-planner/api/recipes/`, tetap tersedia sebagai alias.
+Flutter mengambil token dari `POST /api/auth/login/` dan mengirimkannya sebagai `Authorization: Token <token>` ke endpoint pribadi. Nilai `slot` dapat berupa `breakfast`, `lunch`, atau `dinner`. Ketiga endpoint mengembalikan HTTP 200 dan rencana mingguan terbaru saat berhasil.
 
-Endpoint DRF memakai katalog TheMealDB yang juga digunakan situs Habisin. Untuk demo dengan data API, jalankan [branch Django checkpoint](https://github.com/pbp-kelompok-f7/Habisin/tree/feature/meals-planner-checkpoint-api) di terminal terpisah. Setelah memasang requirements dan mengatur `.env` lokal sesuai README Django:
+Untuk demo Flutter Web, gunakan [branch utama Django Habisin](https://github.com/pbp-kelompok-f7/Habisin/tree/main). Pasang requirements dan atur `.env` lokal sesuai README Django, lalu jalankan perintah berikut di terminal terpisah.
 
 ```sh
 python manage.py migrate
 python manage.py runserver 127.0.0.1:8010
 ```
 
-Buka [katalog JSON lokal](http://127.0.0.1:8010/api/meals-planner/recipes/) untuk memeriksa respons. Hubungkan Flutter Web ke katalog dengan:
+Buka [katalog JSON lokal](http://127.0.0.1:8010/api/meals-planner/recipes/) untuk memeriksa respons. Jika katalog gagal dimuat, tamu bisa memakai tiga resep contoh. Pengguna yang sudah masuk dapat mencoba lagi untuk memilih resep dari katalog server.
 
-```sh
-flutter run -d chrome --dart-define=PLANNER_API_URL=http://127.0.0.1:8010/api/meals-planner/recipes/
-```
-
-Untuk emulator Android, pilih device emulator dan ganti host di URL dengan `10.0.2.2`. Tanpa URL API, aplikasi memakai tiga resep contoh dengan foto lokal. Jika API tak dapat dihubungi, pengguna tetap dapat memakai resep contoh atau mencoba memuat katalog lagi.
+Untuk mendemonstrasikan sinkronisasi, masuk dengan akun yang sama di APK dan [Meals Planner web](https://risyad-athaya-habisin.pws.cs.ui.ac.id/meals-planner/). Tambah satu menu di APK dan muat ulang minggu yang sama di web. Ganti atau hapus menu di web, lalu pindah minggu dan kembali di APK untuk membaca perubahan dari PWS.

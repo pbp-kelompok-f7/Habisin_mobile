@@ -3,7 +3,9 @@ import 'package:habisin_mobile/features/fridge/screens/fridge_screen.dart';
 import 'package:habisin_mobile/features/auth/services/auth_service.dart';
 
 class LoginScreen extends StatefulWidget {
-  const LoginScreen({super.key});
+  const LoginScreen({super.key, this.returnOnSuccess = false});
+
+  final bool returnOnSuccess;
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
@@ -33,6 +35,10 @@ class _LoginScreenState extends State<LoginScreen> {
     try {
       await AuthService.instance.login(emailCtrl.text.trim(), passCtrl.text);
       if (!mounted) return;
+      if (widget.returnOnSuccess) {
+        Navigator.pop(context);
+        return;
+      }
       Navigator.pushReplacement(
         context,
         MaterialPageRoute(builder: (_) => const FridgeScreen()),
