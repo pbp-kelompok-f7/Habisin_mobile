@@ -1,15 +1,16 @@
 import 'package:flutter/material.dart';
+import 'package:habisin_mobile/features/auth/services/auth_service.dart';
+import 'package:habisin_mobile/shared/config/api_config.dart';
 
 import 'comment.dart';
 import 'comments_api.dart';
-
 
 class CommentsScreen extends StatefulWidget {
   const CommentsScreen({
     super.key,
     required this.store,
     this.initialRecipeId,
-    this.apiUrl = commentsApiUrl,
+    this.apiUrl = ApiConfig.configuredBaseUrl,
   });
 
   final CommentsStore store;
@@ -36,22 +37,20 @@ class _CommentsScreenState extends State<CommentsScreen> {
   );
 
   String? get _activeToken {
-    final storeToken = widget.store.authToken;
-    if (storeToken != null && storeToken.trim().isNotEmpty) {
-      return storeToken.trim();
-    }
-    if (commentsAuthToken.trim().isNotEmpty) {
-      return commentsAuthToken.trim();
-    }
-    return null;
+    final storeToken = widget.store.authToken?.trim();
+    if (storeToken != null && storeToken.isNotEmpty) return storeToken;
+    if (widget.apiUrl != ApiConfig.configuredBaseUrl) return null;
+    return AuthService.instance.token;
   }
+
+  bool get _hasApiUrl => widget.apiUrl.trim().isNotEmpty;
 
   @override
   void initState() {
     super.initState();
     _selectedRecipeId =
         widget.initialRecipeId ?? sampleCommunityRecipes.first.recipeId;
-    if (widget.apiUrl.isNotEmpty) {
+    if (_hasApiUrl) {
       _loadFromApi();
     }
   }
@@ -97,7 +96,7 @@ class _CommentsScreenState extends State<CommentsScreen> {
       _showAll = false;
       _errorMessage = null;
     });
-    if (widget.apiUrl.isNotEmpty) {
+    if (_hasApiUrl) {
       _loadFromApi();
     }
   }
@@ -116,7 +115,7 @@ class _CommentsScreenState extends State<CommentsScreen> {
     setState(() => _errorMessage = null);
     final token = _activeToken;
 
-    if (widget.apiUrl.isNotEmpty && token != null && !_offlineFallback) {
+    if (_hasApiUrl && token != null && !_offlineFallback) {
       try {
         final created = await postRecipeComment(
           widget.apiUrl,
@@ -145,7 +144,7 @@ class _CommentsScreenState extends State<CommentsScreen> {
 
   Future<void> _toggleLike(RecipeComment comment) async {
     final token = _activeToken;
-    if (widget.apiUrl.isNotEmpty && token != null && !_offlineFallback) {
+    if (_hasApiUrl && token != null && !_offlineFallback) {
       try {
         final updated = await toggleCommentLike(
           widget.apiUrl,
@@ -168,7 +167,7 @@ class _CommentsScreenState extends State<CommentsScreen> {
 
   Future<void> _deleteComment(RecipeComment comment) async {
     final token = _activeToken;
-    if (widget.apiUrl.isNotEmpty && token != null && !_offlineFallback) {
+    if (_hasApiUrl && token != null && !_offlineFallback) {
       try {
         await deleteRecipeComment(widget.apiUrl, comment.id, token: token);
       } on Exception {
