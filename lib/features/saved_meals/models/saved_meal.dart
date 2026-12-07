@@ -223,60 +223,126 @@ class SavedMealsOverview {
   }
 }
 
-/// Checkpoint 1 sample data reflecting the DRF schema before live HTTP integration.
+const _indonesianMonths = [
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'Mei',
+  'Jun',
+  'Jul',
+  'Agu',
+  'Sep',
+  'Okt',
+  'Nov',
+  'Des',
+];
+
+/// Formats weight in kg with Indonesian comma decimal separator (e.g. `1,3 kg`).
+String formatWeightKg(double kg) {
+  return '${kg.toStringAsFixed(1).replaceAll('.', ',')} kg';
+}
+
+/// Formats a date as `6 Des 2026`.
+String formatCookedDate(DateTime? date) {
+  if (date == null) return '-';
+  final local = date.toLocal();
+  return '${local.day} ${_indonesianMonths[local.month - 1]} ${local.year}';
+}
+
+/// Formats a short date as `6 Des`.
+String formatShortCookedDate(DateTime? date) {
+  if (date == null) return '-';
+  final local = date.toLocal();
+  return '${local.day} ${_indonesianMonths[local.month - 1]}';
+}
+
+/// Sample data aligned with the Figma design and DRF schema.
 abstract final class SavedMealsSampleData {
   static List<SavedMeal> initialSavedMeals() => [
         const SavedMeal(
           id: 1,
           recipeId: 52772,
-          recipeName: 'Teriyaki Chicken Casserole',
-          cookingTimeMinutes: 30,
-          portionsSaved: 2,
-          ingredientsSavedKg: 0.4,
+          recipeName: 'Ayam Bakar Madu',
+          imageUrl: 'assets/meals/fried-rice.png',
+          cookingTimeMinutes: 40,
+          portionsSaved: 3,
+          ingredientsSavedKg: 0.6,
           proteinGrams: 34,
-          caloriesKcal: 460,
-          ingredients: 'Chicken Breast, Soy Sauce, Broccoli, Rice',
+          caloriesKcal: 420,
+          ingredients: 'Ayam, Madu, Air',
           status: SavedMealStatus.saved,
         ),
         const SavedMeal(
           id: 2,
-          recipeName: 'Leftover Veggie Frittata',
-          cookingTimeMinutes: 18,
+          recipeName: 'Sup Ayam Wortel Kentang',
+          imageUrl: 'assets/meals/soup.png',
+          cookingTimeMinutes: 30,
+          portionsSaved: 4,
+          ingredientsSavedKg: 0.8,
+          proteinGrams: 24,
+          caloriesKcal: 280,
+          ingredients: 'Ayam, Wortel, Kentang',
+          status: SavedMealStatus.saved,
+        ),
+        const SavedMeal(
+          id: 3,
+          recipeName: 'Omelet Bayam Keju',
+          imageUrl: 'assets/meals/omelet.png',
+          cookingTimeMinutes: 15,
           portionsSaved: 1,
           ingredientsSavedKg: 0.2,
-          proteinGrams: 19,
-          caloriesKcal: 290,
-          ingredients: 'Eggs, Spinach, Bell Pepper, Cheddar',
+          proteinGrams: 18,
+          caloriesKcal: 250,
+          ingredients: 'Telur, Bayam, Keju',
           status: SavedMealStatus.saved,
         ),
       ];
 
   static List<SavedMeal> initialHistoryMeals() => [
-        const SavedMeal(
-          id: 3,
+        SavedMeal(
+          id: 101,
           recipeId: 52874,
-          recipeName: 'Beef & Mustard Stir Fry',
-          cookingTimeMinutes: 25,
-          portionsSaved: 2,
-          ingredientsSavedKg: 0.4,
-          proteinGrams: 38,
-          caloriesKcal: 510,
-          ingredients: 'Beef Strips, Onion, Carrot, Garlic',
-          notes: 'Used leftover carrots and half an onion from the fridge.',
-          status: SavedMealStatus.history,
-          isFavorite: true,
-        ),
-        const SavedMeal(
-          id: 4,
-          recipeName: 'Garlic Fried Rice',
-          cookingTimeMinutes: 15,
+          recipeName: 'Ayam Bakar Madu',
+          imageUrl: 'assets/meals/fried-rice.png',
+          cookingTimeMinutes: 40,
           portionsSaved: 3,
           ingredientsSavedKg: 0.6,
-          proteinGrams: 21,
-          caloriesKcal: 480,
-          ingredients: 'Day-old Rice, Egg, Garlic, Scallion',
-          notes: 'Crispier when using cold leftover rice.',
+          proteinGrams: 34,
+          caloriesKcal: 420,
+          ingredients: 'Ayam, Madu, Air',
+          notes: 'Enak banget, bakal bikin lagi!',
           status: SavedMealStatus.history,
+          isFavorite: true,
+          updatedAt: DateTime(2026, 12, 6),
+        ),
+        SavedMeal(
+          id: 102,
+          recipeName: 'Sup Ayam Wortel Kentang',
+          imageUrl: 'assets/meals/soup.png',
+          cookingTimeMinutes: 30,
+          portionsSaved: 3,
+          ingredientsSavedKg: 0.5,
+          proteinGrams: 24,
+          caloriesKcal: 280,
+          ingredients: 'Ayam, Wortel, Kentang',
+          notes: 'Kalau dimakan pas lagi dingin enak.',
+          status: SavedMealStatus.history,
+          updatedAt: DateTime(2026, 12, 4),
+        ),
+        SavedMeal(
+          id: 103,
+          recipeName: 'Omelet Bayam Keju',
+          imageUrl: 'assets/meals/omelet.png',
+          cookingTimeMinutes: 15,
+          portionsSaved: 1,
+          ingredientsSavedKg: 0.2,
+          proteinGrams: 18,
+          caloriesKcal: 250,
+          ingredients: 'Telur, Bayam, Keju',
+          notes: 'Cepat buat sarapan.',
+          status: SavedMealStatus.history,
+          updatedAt: DateTime(2026, 12, 2),
         ),
       ];
 }
