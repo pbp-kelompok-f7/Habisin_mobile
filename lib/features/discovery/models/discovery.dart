@@ -1,19 +1,19 @@
 import 'package:habisin_mobile/shared/models/recipe.dart';
 
 enum MealType {
-  breakfast('Breakfast'),
-  lunch('Lunch'),
-  dinner('Dinner'),
-  snack('Snack');
+  breakfast('Sarapan'),
+  lunch('Makan Siang'),
+  dinner('Makan Malam'),
+  snack('Camilan');
 
   const MealType(this.label);
   final String label;
 }
 
 enum DiscoverySort {
-  bestMatch('Best match'),
-  quickest('Quickest'),
-  fewestMissing('Fewest missing');
+  bestMatch('Paling cocok'),
+  quickest('Tercepat'),
+  fewestMissing('Bahan kurang paling sedikit');
 
   const DiscoverySort(this.label);
   final String label;
@@ -107,15 +107,15 @@ List<RecipeMatch> discoverRecipes(
 }
 
 List<FridgeIngredient> sampleFridge() => [
-  FridgeIngredient('chicken', daysLeft: 2),
-  FridgeIngredient('broccoli', daysLeft: 3),
-  FridgeIngredient('carrot'),
-  FridgeIngredient('potato'),
-  FridgeIngredient('bell pepper'),
-  FridgeIngredient('garlic'),
-  FridgeIngredient('sweet potato'),
-  FridgeIngredient('egg', daysLeft: 5),
-  FridgeIngredient('brussels sprouts'),
+  FridgeIngredient('ayam', daysLeft: 2),
+  FridgeIngredient('brokoli', daysLeft: 3),
+  FridgeIngredient('wortel'),
+  FridgeIngredient('kentang'),
+  FridgeIngredient('paprika'),
+  FridgeIngredient('bawang putih'),
+  FridgeIngredient('ubi'),
+  FridgeIngredient('telur', daysLeft: 5),
+  FridgeIngredient('kubis brussel'),
 ];
 
 const sampleDiscoveryRecipes = [
@@ -123,7 +123,7 @@ const sampleDiscoveryRecipes = [
     recipe: MealRecipe(
       id: 'chicken-soup',
       name: 'Chicken, Carrot & Potato Soup',
-      ingredients: ['chicken', 'carrot', 'potato'],
+      ingredients: ['ayam', 'wortel', 'kentang'],
       minutes: 30,
     ),
     servings: 4,
@@ -133,7 +133,7 @@ const sampleDiscoveryRecipes = [
     recipe: MealRecipe(
       id: 'garlic-broccoli',
       name: 'Garlic Broccoli Stir-fry',
-      ingredients: ['broccoli', 'garlic', 'chicken'],
+      ingredients: ['brokoli', 'bawang putih', 'ayam'],
       minutes: 15,
     ),
     servings: 2,
@@ -143,7 +143,7 @@ const sampleDiscoveryRecipes = [
     recipe: MealRecipe(
       id: 'chicken-broccoli',
       name: 'Chicken, Broccoli & Garlic Stir-fry',
-      ingredients: ['chicken', 'broccoli', 'garlic', 'oyster sauce'],
+      ingredients: ['ayam', 'brokoli', 'bawang putih', 'saus tiram'],
       minutes: 30,
     ),
     servings: 3,
@@ -153,7 +153,7 @@ const sampleDiscoveryRecipes = [
     recipe: MealRecipe(
       id: 'pepper-omelette',
       name: 'Yellow Pepper Omelette',
-      ingredients: ['egg', 'bell pepper', 'garlic'],
+      ingredients: ['telur', 'paprika', 'bawang putih'],
       minutes: 10,
     ),
     servings: 1,
@@ -163,7 +163,7 @@ const sampleDiscoveryRecipes = [
     recipe: MealRecipe(
       id: 'perkedel',
       name: 'Potato Perkedel',
-      ingredients: ['potato', 'egg', 'spring onion'],
+      ingredients: ['kentang', 'telur', 'daun bawang'],
       minutes: 45,
     ),
     servings: 4,
@@ -173,7 +173,7 @@ const sampleDiscoveryRecipes = [
     recipe: MealRecipe(
       id: 'capcay',
       name: 'Capcay Veggie Stir-fry',
-      ingredients: ['carrot', 'broccoli', 'cauliflower'],
+      ingredients: ['wortel', 'brokoli', 'kembang kol'],
       minutes: 20,
     ),
     servings: 3,
@@ -183,7 +183,7 @@ const sampleDiscoveryRecipes = [
     recipe: MealRecipe(
       id: 'brussels-sprouts',
       name: 'Buttery Brussels Sprouts',
-      ingredients: ['brussels sprouts', 'garlic', 'butter'],
+      ingredients: ['kubis brussel', 'bawang putih', 'mentega'],
       minutes: 15,
     ),
     servings: 2,
@@ -193,7 +193,7 @@ const sampleDiscoveryRecipes = [
     recipe: MealRecipe(
       id: 'sweet-potato',
       name: 'Honey Garlic Sweet Potato',
-      ingredients: ['sweet potato', 'garlic', 'honey'],
+      ingredients: ['ubi', 'bawang putih', 'madu'],
       minutes: 35,
     ),
     servings: 2,
@@ -203,7 +203,7 @@ const sampleDiscoveryRecipes = [
     recipe: MealRecipe(
       id: 'egg-fried-rice',
       name: 'Egg Fried Rice',
-      ingredients: ['rice', 'egg', 'garlic', 'carrot'],
+      ingredients: ['nasi', 'telur', 'bawang putih', 'wortel'],
       minutes: 20,
     ),
     servings: 2,
@@ -213,7 +213,7 @@ const sampleDiscoveryRecipes = [
     recipe: MealRecipe(
       id: 'chicken-sandwich',
       name: 'Chicken Pepper Sandwich',
-      ingredients: ['bread', 'chicken', 'bell pepper', 'mayonnaise'],
+      ingredients: ['roti', 'ayam', 'paprika', 'mayones'],
       minutes: 10,
     ),
     servings: 2,

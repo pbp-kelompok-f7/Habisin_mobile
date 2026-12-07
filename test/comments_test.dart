@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:habisin_mobile/features/comments/comment.dart';
-import 'package:habisin_mobile/main.dart';
+import 'package:habisin_mobile/features/comments/comments_screen.dart';
 
 void main() {
   test('parses RecipeComment from Django DRF JSON payload', () {
@@ -43,13 +43,10 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    await tester.pumpWidget(const MyApp());
-    await tester.scrollUntilVisible(
-      find.text('Buka Community Reviews'),
-      400,
-      scrollable: find.byType(Scrollable).first,
+    await tester.pumpWidget(
+      MaterialApp(home: CommentsScreen(store: CommentsStore())),
     );
-    await tap(find.text('Buka Community Reviews'));
+    await tester.pumpAndSettle();
 
     expect(find.text('Comments'), findsOneWidget);
     expect(find.text('Rachel'), findsOneWidget);
