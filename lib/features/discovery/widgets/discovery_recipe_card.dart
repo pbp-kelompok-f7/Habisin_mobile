@@ -7,11 +7,13 @@ class DiscoveryRecipeCard extends StatelessWidget {
     required this.match,
     required this.saved,
     required this.onSave,
+    this.onTap,
   });
 
   final RecipeMatch match;
   final bool saved;
   final VoidCallback onSave;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -26,75 +28,78 @@ class DiscoveryRecipeCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(20),
         side: BorderSide(color: colors.outlineVariant),
       ),
-      child: IntrinsicHeight(
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            SizedBox(width: 110, child: _MatchPanel(match: match)),
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(14, 14, 10, 12),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      match.recipe.name,
-                      style: TextStyle(
-                        color: colors.onSurface,
-                        fontSize: 17,
-                        fontWeight: FontWeight.w800,
-                        height: 1.2,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    _MissingText(match: match),
-                    const SizedBox(height: 14),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Wrap(
-                            spacing: 12,
-                            runSpacing: 4,
-                            children: [
-                              _Meta(
-                                icon: Icons.schedule,
-                                label: '${match.recipe.minutes ?? '-'} menit',
-                                style: metaStyle,
-                              ),
-                              _Meta(
-                                icon: Icons.person_outline,
-                                label: '${match.entry.servings} porsi',
-                                style: metaStyle,
-                              ),
-                            ],
-                          ),
+      child: InkWell(
+        onTap: onTap,
+        child: IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SizedBox(width: 110, child: _MatchPanel(match: match)),
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(14, 14, 10, 12),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        match.recipe.name,
+                        style: TextStyle(
+                          color: colors.onSurface,
+                          fontSize: 17,
+                          fontWeight: FontWeight.w800,
+                          height: 1.2,
                         ),
-                        IconButton.outlined(
-                          tooltip: 'Simpan ${match.recipe.name}',
-                          onPressed: onSave,
-                          style: IconButton.styleFrom(
-                            backgroundColor: saved
-                                ? colors.errorContainer
-                                : Colors.white,
-                            side: BorderSide(
-                              color: saved
-                                  ? colors.error
-                                  : colors.outlineVariant,
+                      ),
+                      const SizedBox(height: 4),
+                      _MissingText(match: match),
+                      const SizedBox(height: 14),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Wrap(
+                              spacing: 12,
+                              runSpacing: 4,
+                              children: [
+                                _Meta(
+                                  icon: Icons.schedule,
+                                  label: '${match.recipe.minutes ?? '-'} menit',
+                                  style: metaStyle,
+                                ),
+                                _Meta(
+                                  icon: Icons.person_outline,
+                                  label: '${match.entry.servings} porsi',
+                                  style: metaStyle,
+                                ),
+                              ],
                             ),
                           ),
-                          icon: Icon(
-                            saved ? Icons.favorite : Icons.favorite_border,
-                            size: 20,
-                            color: saved ? colors.error : colors.onSurface,
+                          IconButton.outlined(
+                            tooltip: 'Simpan ${match.recipe.name}',
+                            onPressed: onSave,
+                            style: IconButton.styleFrom(
+                              backgroundColor: saved
+                                  ? colors.errorContainer
+                                  : Colors.white,
+                              side: BorderSide(
+                                color: saved
+                                    ? colors.error
+                                    : colors.outlineVariant,
+                              ),
+                            ),
+                            icon: Icon(
+                              saved ? Icons.favorite : Icons.favorite_border,
+                              size: 20,
+                              color: saved ? colors.error : colors.onSurface,
+                            ),
                           ),
-                        ),
-                      ],
-                    ),
-                  ],
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

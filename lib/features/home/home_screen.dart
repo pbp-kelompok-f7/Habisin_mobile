@@ -4,14 +4,24 @@ import 'package:habisin_mobile/features/discovery/models/discovery.dart';
 import 'package:habisin_mobile/features/discovery/widgets/discovery_recipe_card.dart';
 import 'package:habisin_mobile/features/discovery/widgets/fridge_ingredients_card.dart';
 import 'package:habisin_mobile/features/discovery/widgets/save_to_category_sheet.dart';
+import 'package:habisin_mobile/features/recipe_detail/models/recipe_detail.dart';
+import 'package:habisin_mobile/features/recipe_detail/screens/recipe_detail_screen.dart';
 
 const _pageSize = 6;
 
 class MyHomePage extends StatefulWidget {
-  const MyHomePage({super.key, required this.bookmarks, this.onOpenFridge});
+  const MyHomePage({
+    super.key,
+    required this.bookmarks,
+    this.onOpenFridge,
+    this.onOpenPlanner,
+    this.onOpenSavedMeals,
+  });
 
   final BookmarksStore bookmarks;
   final VoidCallback? onOpenFridge;
+  final VoidCallback? onOpenPlanner;
+  final VoidCallback? onOpenSavedMeals;
 
   @override
   State<MyHomePage> createState() => _MyHomePageState();
@@ -65,6 +75,22 @@ class _MyHomePageState extends State<MyHomePage> {
       mealType = null;
       selected.clear();
     });
+  }
+
+  VoidCallback? openDetail(RecipeMatch match) {
+    final detail = sampleRecipeDetails[match.recipe.id];
+    if (detail == null) return null;
+    return () => Navigator.of(context, rootNavigator: true).push<void>(
+      MaterialPageRoute(
+        builder: (_) => RecipeDetailScreen(
+          match: match,
+          detail: detail,
+          bookmarks: widget.bookmarks,
+          onPlan: widget.onOpenPlanner,
+          onOpenSavedMeals: widget.onOpenSavedMeals,
+        ),
+      ),
+    );
   }
 
   Future<void> addIngredient() async {
@@ -145,6 +171,7 @@ class _MyHomePageState extends State<MyHomePage> {
                       child: DiscoveryRecipeCard(
                         match: match,
                         saved: widget.bookmarks.isSaved(match.recipe),
+                        onTap: openDetail(match),
                         onSave: () => showSaveToCategorySheet(
                           context,
                           store: widget.bookmarks,

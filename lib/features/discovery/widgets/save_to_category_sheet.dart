@@ -47,7 +47,7 @@ class _SaveToCategorySheetState extends State<SaveToCategorySheet> {
     final name = await showDialog<String>(
       context: context,
       builder: (_) =>
-          CategoryNameDialog(title: 'Kategori baru', store: widget.store),
+          CategoryNameDialog(title: 'Daftar baru', store: widget.store),
     );
     if (!mounted || name == null) return;
     setState(() => chosen.add(widget.store.create(name)));
@@ -61,32 +61,43 @@ class _SaveToCategorySheetState extends State<SaveToCategorySheet> {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
+    final saveLabel = chosen.isEmpty
+        ? 'Simpan'
+        : 'Simpan ke ${chosen.length} daftar';
     return SafeArea(
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(18, 0, 18, 18),
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(
-              'Simpan ke kategori',
-              style: TextStyle(
-                color: colors.onSurface,
-                fontSize: 22,
-                fontWeight: FontWeight.w800,
-              ),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'Simpan ke...',
+                    style: TextStyle(
+                      color: colors.onSurface,
+                      fontSize: 22,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+                IconButton.filled(
+                  tooltip: 'Tutup',
+                  onPressed: () => Navigator.pop(context),
+                  style: IconButton.styleFrom(
+                    backgroundColor: colors.secondary,
+                    foregroundColor: colors.onSecondary,
+                  ),
+                  icon: const Icon(Icons.close),
+                ),
+              ],
             ),
+            const SizedBox(height: 8),
             Text(
-              widget.recipe.name,
+              'Pilih satu atau beberapa daftar untuk "${widget.recipe.name}".',
               style: TextStyle(color: colors.onSurfaceVariant),
-            ),
-            const SizedBox(height: 16),
-            Text(
-              'Pilih kategori',
-              style: TextStyle(
-                color: colors.onSurface,
-                fontWeight: FontWeight.w700,
-              ),
             ),
             const SizedBox(height: 8),
             Flexible(
@@ -94,13 +105,10 @@ class _SaveToCategorySheetState extends State<SaveToCategorySheet> {
                 shrinkWrap: true,
                 children: [
                   for (final category in widget.store.categories)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 8),
-                      child: _CategoryOption(
-                        category: category,
-                        checked: chosen.contains(category),
-                        onTap: () => toggle(category),
-                      ),
+                    _CategoryOption(
+                      category: category,
+                      checked: chosen.contains(category),
+                      onTap: () => toggle(category),
                     ),
                 ],
               ),
@@ -109,37 +117,26 @@ class _SaveToCategorySheetState extends State<SaveToCategorySheet> {
               alignment: Alignment.centerLeft,
               child: TextButton.icon(
                 onPressed: createCategory,
-                style: TextButton.styleFrom(foregroundColor: colors.onSurface),
+                style: TextButton.styleFrom(
+                  foregroundColor: colors.onSurface,
+                  padding: EdgeInsets.zero,
+                  textStyle: const TextStyle(fontWeight: FontWeight.w700),
+                ),
                 icon: const Icon(Icons.add),
-                label: const Text('Kategori baru'),
+                label: const Text('Daftar baru'),
               ),
             ),
-            const SizedBox(height: 8),
-            Row(
-              children: [
-                Expanded(
-                  child: OutlinedButton(
-                    onPressed: () => Navigator.pop(context),
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: colors.onSurface,
-                      backgroundColor: Colors.white,
-                      side: BorderSide(color: colors.outlineVariant),
-                      minimumSize: const Size.fromHeight(48),
-                    ),
-                    child: const Text('Batal'),
-                  ),
+            const SizedBox(height: 16),
+            FilledButton(
+              onPressed: save,
+              style: FilledButton.styleFrom(
+                minimumSize: const Size.fromHeight(54),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16),
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: FilledButton(
-                    onPressed: save,
-                    style: FilledButton.styleFrom(
-                      minimumSize: const Size.fromHeight(48),
-                    ),
-                    child: const Text('Simpan'),
-                  ),
-                ),
-              ],
+                textStyle: const TextStyle(fontWeight: FontWeight.w800),
+              ),
+              child: Text(saveLabel),
             ),
           ],
         ),
@@ -162,28 +159,19 @@ class _CategoryOption extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    return Material(
-      color: Colors.white,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(14),
-        side: BorderSide(color: colors.outlineVariant),
+    return CheckboxListTile(
+      value: checked,
+      onChanged: (_) => onTap(),
+      contentPadding: EdgeInsets.zero,
+      controlAffinity: ListTileControlAffinity.leading,
+      activeColor: colors.primary,
+      title: Text(
+        category.name,
+        style: TextStyle(color: colors.onSurface, fontSize: 16),
       ),
-      child: CheckboxListTile(
-        value: checked,
-        onChanged: (_) => onTap(),
-        controlAffinity: ListTileControlAffinity.leading,
-        activeColor: colors.primary,
-        title: Text(
-          category.name,
-          style: TextStyle(
-            color: colors.onSurface,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-        secondary: Text(
-          '${category.recipes.length} resep',
-          style: TextStyle(color: colors.onSurfaceVariant, fontSize: 13),
-        ),
+      secondary: Text(
+        '${category.recipes.length} resep',
+        style: TextStyle(color: colors.onSurfaceVariant, fontSize: 12),
       ),
     );
   }
