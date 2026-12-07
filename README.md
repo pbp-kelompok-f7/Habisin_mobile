@@ -76,8 +76,11 @@ Kalau Django berjalan di port 8010 di komputer, jalankan perintah berikut dari f
 
 ```powershell
 flutter pub get
+dart run build_runner build
 flutter run -d chrome --dart-define=BASE_API_URL=http://127.0.0.1:8010
 ```
+
+Jalankan `build_runner` saat pertama kali mengambil repo dan setelah model JSON Discovery berubah. Untuk pemakaian berikutnya, cukup jalankan perintah `flutter run` di atas.
 
 Di emulator Android, gunakan `http://10.0.2.2:8010` untuk mengakses Django di komputer. Untuk Flutter Web di localhost, jalankan Django lokal dengan konfigurasi development agar browser bisa mengirim token. Aplikasi Android dapat menggunakan alamat PWS melalui variabel yang sama.
 

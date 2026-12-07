@@ -1,29 +1,57 @@
+import 'package:json_annotation/json_annotation.dart';
+
+part 'recipe_detail.g.dart';
+
+@JsonSerializable(fieldRename: FieldRename.snake, createToJson: false)
 class RecipeDetail {
   const RecipeDetail({
-    required this.cuisine,
-    required this.calories,
-    required this.amounts,
-    required this.steps,
-    this.imageAsset,
+    required this.id,
+    required this.name,
+    required this.image,
+    required this.ingredientMeasures,
+    required this.instructions,
+    this.fridge,
   });
 
-  final String cuisine;
-  final int calories;
-  final Map<String, String> amounts;
-  final List<String> steps;
-  final String? imageAsset;
+  factory RecipeDetail.fromJson(Map<String, dynamic> json) =>
+      _$RecipeDetailFromJson(json);
+
+  final String id;
+  final String name;
+  final String image;
+  final List<IngredientMeasure> ingredientMeasures;
+  final List<String> instructions;
+  final FridgeComparison? fridge;
+
+  bool isMissing(String ingredient) =>
+      fridge?.missing.contains(ingredient) ?? false;
 }
 
-const sampleRecipeDetails = {
-  'chicken-soup': RecipeDetail(
-    cuisine: 'Indonesia',
-    calories: 280,
-    imageAsset: 'assets/meals/soup.png',
-    amounts: {'ayam': '500 g', 'wortel': '2 buah', 'kentang': '3 buah'},
-    steps: [
-      'Didihkan 1,5 L air, masukkan ayam, lalu masak 15 menit. Buang buihnya.',
-      'Masukkan kentang dan wortel potong dadu. Masak hingga empuk, sekitar 10 menit.',
-      'Bumbui dengan garam dan merica, lalu sajikan selagi hangat.',
-    ],
-  ),
-};
+@JsonSerializable(createToJson: false)
+class IngredientMeasure {
+  const IngredientMeasure({required this.name, required this.measure});
+
+  factory IngredientMeasure.fromJson(Map<String, dynamic> json) =>
+      _$IngredientMeasureFromJson(json);
+
+  final String name;
+  final String measure;
+}
+
+@JsonSerializable(fieldRename: FieldRename.snake, createToJson: false)
+class FridgeComparison {
+  const FridgeComparison({
+    required this.missing,
+    required this.availableCount,
+    required this.total,
+    required this.complete,
+  });
+
+  factory FridgeComparison.fromJson(Map<String, dynamic> json) =>
+      _$FridgeComparisonFromJson(json);
+
+  final List<String> missing;
+  final int availableCount;
+  final int total;
+  final bool complete;
+}
