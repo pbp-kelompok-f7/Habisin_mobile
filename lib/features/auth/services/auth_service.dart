@@ -1,11 +1,7 @@
 import 'dart:convert';
 
+import 'package:habisin_mobile/shared/config/api_config.dart';
 import 'package:http/http.dart' as http;
-
-const apiBaseUrl = String.fromEnvironment(
-  'API_BASE_URL',
-  defaultValue: 'https://risyad-athaya-habisin.pws.cs.ui.ac.id',
-);
 
 const loginField = 'email';
 
@@ -32,7 +28,7 @@ class AuthService {
         if (token != null) 'Authorization': 'Token $token',
       };
 
-  Uri url(String path) => Uri.parse('$apiBaseUrl$path');
+  Uri url(String path) => ApiConfig.endpoint(path);
 
   Future<void> login(String identifier, String password) async {
     final res = await _send(

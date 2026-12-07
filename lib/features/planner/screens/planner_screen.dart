@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:habisin_mobile/shared/config/api_config.dart';
 import 'package:habisin_mobile/features/planner/models/weekly_plan.dart';
 import 'package:habisin_mobile/shared/models/recipe.dart';
 import 'package:habisin_mobile/features/planner/screens/recipe_picker.dart';
@@ -32,7 +33,7 @@ class _PlannerScreenState extends State<PlannerScreen> {
     final today = DateTime.now();
     day = today.weekday - 1;
     monday = dayOffset(today, -day);
-    if (plannerApiUrl.isNotEmpty) loadCatalog();
+    if (ApiConfig.configuredBaseUrl.trim().isNotEmpty) loadCatalog();
   }
 
   Future<void> loadCatalog() async {
@@ -41,7 +42,7 @@ class _PlannerScreenState extends State<PlannerScreen> {
       failed = false;
     });
     try {
-      final result = await fetchPlannerRecipes(Uri.parse(plannerApiUrl));
+      final result = await fetchPlannerRecipes();
       if (mounted) setState(() => recipes = result);
     } on Exception {
       if (mounted) {
