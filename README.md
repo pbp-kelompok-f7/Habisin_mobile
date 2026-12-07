@@ -114,7 +114,7 @@ python manage.py migrate
 python manage.py runserver 127.0.0.1:8010
 ```
 
-Buka [katalog JSON lokal](http://127.0.0.1:8010/api/meals-planner/recipes/) untuk memeriksa respons. Jika katalog gagal dimuat, tamu bisa memakai tiga resep contoh. Pengguna yang sudah masuk dapat mencoba lagi untuk memilih resep dari katalog server.
+Buka [katalog JSON lokal](http://127.0.0.1:8010/api/meals-planner/recipes/) untuk memeriksa respons. Setelah katalog publik berhasil dimuat, salinannya dapat dibaca saat koneksi putus. Layar memberi tahu saat menampilkan salinan dan menyediakan tombol untuk memuat data terbaru. Jika belum ada salinan, tamu bisa memakai tiga resep contoh. Perubahan menu akun dikonfirmasi oleh Django sebelum tampil sebagai tersimpan.
 
 Untuk mendemonstrasikan sinkronisasi, masuk dengan akun yang sama di APK dan [Meals Planner web](https://risyad-athaya-habisin.pws.cs.ui.ac.id/meals-planner/). Tambah satu menu di APK dan muat ulang minggu yang sama di web. Ganti atau hapus menu di web, lalu pindah minggu dan kembali di APK untuk membaca perubahan dari PWS.
 
