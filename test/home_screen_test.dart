@@ -152,16 +152,19 @@ void main() {
     expect(recipe.toMealRecipe().imageUrl, 'https://img.test/1.jpg');
   });
 
-  testWidgets('Guests are asked to log in and nothing is fetched', (
+  testWidgets('Guests can search and only see the add ingredient button', (
     tester,
   ) async {
     AuthService.instance.token = null;
     await pumpHome(tester);
 
-    expect(find.text('Selamat Datang!'), findsOneWidget);
-    expect(find.text('Masuk untuk mencari resep'), findsOneWidget);
-    expect(find.widgetWithText(FilledButton, 'Masuk'), findsOneWidget);
-    expect(backend.requests, isEmpty);
+    expect(find.text('Masuk untuk mencari resep'), findsNothing);
+    expect(find.byType(FilterChip), findsNothing);
+    expect(find.widgetWithText(ActionChip, 'Tambah'), findsOneWidget);
+
+    await search(tester, 'chicken');
+    expect(find.text('Teriyaki Chicken Casserole'), findsOneWidget);
+    expect(backend.requests.single.headers['Authorization'], isNull);
   });
 
   testWidgets('Logged-in users start with a search prompt', (tester) async {

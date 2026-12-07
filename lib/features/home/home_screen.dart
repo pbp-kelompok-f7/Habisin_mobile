@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:habisin_mobile/features/auth/screens/login_screen.dart';
 import 'package:habisin_mobile/features/auth/services/auth_service.dart';
 import 'package:habisin_mobile/features/bookmarks/models/bookmarks_store.dart';
 import 'package:habisin_mobile/features/discovery/models/discovery.dart';
@@ -32,7 +31,7 @@ class MyHomePage extends StatefulWidget {
 class _MyHomePageState extends State<MyHomePage> {
   final _search = TextEditingController();
   late final DiscoveryApi api = widget.api ?? DiscoveryApi();
-  final fridge = sampleFridge();
+  late List<FridgeIngredient> fridge = _initialFridge();
   final selected = <String>{};
   String query = '';
   Future<RecipePage>? _recipesFuture;
@@ -44,20 +43,32 @@ class _MyHomePageState extends State<MyHomePage> {
   void initState() {
     super.initState();
     widget.bookmarks.addListener(_refresh);
+    AuthService.instance.addListener(_onAuthChanged);
     _recipesFuture = _firstPage();
   }
 
   @override
   void dispose() {
     widget.bookmarks.removeListener(_refresh);
+    AuthService.instance.removeListener(_onAuthChanged);
     _search.dispose();
     super.dispose();
   }
 
   void _refresh() => setState(() {});
 
+  List<FridgeIngredient> _initialFridge() =>
+      AuthService.instance.isLoggedIn ? sampleFridge() : [];
+
+  void _onAuthChanged() {
+    update(() {
+      fridge = _initialFridge();
+      selected.clear();
+    });
+  }
+
   Future<RecipePage>? _firstPage() {
-    if (!AuthService.instance.isLoggedIn || !_hasCriteria) return null;
+    if (!_hasCriteria) return null;
     return api.getRecipes(query: query, ingredients: selected);
   }
 
@@ -83,14 +94,6 @@ class _MyHomePageState extends State<MyHomePage> {
   void update(VoidCallback change) {
     setState(change);
     _reload();
-  }
-
-  Future<void> login() async {
-    final loggedIn = await Navigator.of(
-      context,
-      rootNavigator: true,
-    ).push<bool>(MaterialPageRoute(builder: (_) => const LoginScreen()));
-    if (loggedIn ?? false) _reload();
   }
 
   void runSearch() {
@@ -140,14 +143,6 @@ class _MyHomePageState extends State<MyHomePage> {
   }
 
   Widget _results() {
-    if (!AuthService.instance.isLoggedIn) {
-      return _Notice(
-        icon: Icons.lock_outline,
-        title: 'Masuk untuk mencari resep',
-        message: 'Kami cocokkan resep dengan isi kulkasmu setelah kamu masuk.',
-        actions: [FilledButton(onPressed: login, child: const Text('Masuk'))],
-      );
-    }
     if (_recipesFuture == null) {
       return const _Notice(
         icon: Icons.search,

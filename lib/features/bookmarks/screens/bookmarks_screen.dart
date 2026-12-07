@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:habisin_mobile/features/auth/services/auth_service.dart';
 import 'package:habisin_mobile/features/bookmarks/models/bookmarks_store.dart';
 import 'package:habisin_mobile/features/bookmarks/widgets/bookmark_card.dart';
 import 'package:habisin_mobile/shared/models/recipe.dart';
@@ -15,6 +16,7 @@ class BookmarksScreen extends StatefulWidget {
 
 class _BookmarksScreenState extends State<BookmarksScreen> {
   final _search = TextEditingController();
+  final _guestAll = BookmarkCategory('Semua');
   BookmarkCategory? selected;
   String query = '';
 
@@ -25,11 +27,13 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
     super.initState();
     if (store.categories.isNotEmpty) selected = store.categories.first;
     store.addListener(_refresh);
+    AuthService.instance.addListener(_refresh);
   }
 
   @override
   void dispose() {
     store.removeListener(_refresh);
+    AuthService.instance.removeListener(_refresh);
     _search.dispose();
     super.dispose();
   }
@@ -135,7 +139,8 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    final category = selected;
+    final loggedIn = AuthService.instance.isLoggedIn;
+    final category = loggedIn ? selected : null;
     return Scaffold(
       backgroundColor: colors.surface,
       appBar: AppBar(title: const Text('Habisin')),
@@ -154,10 +159,10 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
                 ),
                 const SizedBox(height: 16),
                 _CategoriesCard(
-                  categories: store.categories,
-                  selected: category,
-                  onSelect: select,
-                  onCreate: createCategory,
+                  categories: loggedIn ? store.categories : [_guestAll],
+                  selected: loggedIn ? category : _guestAll,
+                  onSelect: loggedIn ? select : (_) {},
+                  onCreate: loggedIn ? createCategory : null,
                 ),
                 const SizedBox(height: 26),
                 if (category != null) ..._categoryContent(category, colors),
@@ -284,7 +289,7 @@ class _CategoriesCard extends StatelessWidget {
   final List<BookmarkCategory> categories;
   final BookmarkCategory? selected;
   final ValueChanged<BookmarkCategory> onSelect;
-  final VoidCallback onCreate;
+  final VoidCallback? onCreate;
 
   @override
   Widget build(BuildContext context) {
@@ -314,11 +319,12 @@ class _CategoriesCard extends StatelessWidget {
                     ),
                   ),
                 ),
-                FilledButton.icon(
-                  onPressed: onCreate,
-                  icon: const Icon(Icons.add),
-                  label: const Text('Baru'),
-                ),
+                if (onCreate != null)
+                  FilledButton.icon(
+                    onPressed: onCreate,
+                    icon: const Icon(Icons.add),
+                    label: const Text('Baru'),
+                  ),
               ],
             ),
             const SizedBox(height: 14),
