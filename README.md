@@ -93,22 +93,25 @@ flutter analyze
 flutter test
 ```
 
-## Menjalankan checkpoint Meals Planner
+## Menggunakan Meals Planner
 
-Buka tab **Planner**, lalu pilih **Masuk untuk menyimpan** dan login dengan akun Django. Pilih hari dan tambahkan resep untuk sarapan, makan siang, atau makan malam. Cari resep lewat nama atau bahan. Saat Django mengonfirmasi perubahan, kartu menu, progres dari 21 waktu makan, dan daftar bahan ikut diperbarui. Setelah memuat ulang aplikasi, masuk kembali dengan akun yang sama untuk melihat menu tersimpan. Menu percobaan tamu hanya bertahan selama sesi aplikasi.
+Buka **Planner**, pilih **Masuk untuk menyimpan**, lalu masuk dengan akun Django. Pilih hari dan waktu makan. Di **Katalog**, cari resep berdasarkan nama atau bahan. Di **Resep tersimpan**, pilih resep TheMealDB yang sebelumnya ditambahkan ke Saved Meals atau Bookmarks di akun Django yang sama. Daftar pribadi diambil saat dibuka dan hanya berada di memori aplikasi.
+
+Setelah Django mengonfirmasi pilihan, kartu menu, progres dari 21 waktu makan, dan daftar bahan ikut diperbarui. Tombol **Perbarui jadwal** mengambil perubahan dari web untuk minggu yang sedang dibuka dan mempertahankan hari yang dipilih. Menu percobaan tamu hanya bertahan selama sesi aplikasi.
 
 <img src="docs/meals-planner-mobile.png" alt="Planner di layar ponsel setelah Flan disimpan untuk sarapan hari Senin" width="260">
 
-### Endpoint checkpoint
+### Endpoint Meals Planner
 
 | Metode | Path Django | Akses | Respons |
 | --- | --- | --- | --- |
 | GET | `/api/meals-planner/recipes/` | Publik | Objek `recipes` berisi daftar resep dengan `id`, `name`, `ingredients`, dan `image_url`. |
+| GET | `/api/meals-planner/saved-recipes/` | Login | Resep TheMealDB dari Saved Meals dan Bookmarks milik akun. Resep yang sama muncul satu kali. |
 | GET | `/api/meals-planner/week/?week=YYYY-MM-DD` | Login | Rencana makan mingguan pengguna. Gunakan tanggal Senin atau hilangkan parameter `week` untuk minggu berjalan di zona waktu Jakarta. |
 | PUT | `/api/meals-planner/menu/YYYY-MM-DD/{slot}/` | Login | Isi atau ganti resep pada slot tersebut dengan body JSON, misalnya `{"recipe":"mealdb:52772"}`. |
 | DELETE | `/api/meals-planner/menu/YYYY-MM-DD/{slot}/` | Login | Hapus menu pada slot tersebut. Kirim permintaan tanpa body. |
 
-Flutter mengambil token dari `POST /api/auth/login/` dan mengirimkannya sebagai `Authorization: Token <token>` ke endpoint pribadi. Nilai `slot` dapat berupa `breakfast`, `lunch`, atau `dinner`. Ketiga endpoint mengembalikan HTTP 200 dan rencana mingguan terbaru saat berhasil.
+Flutter mengambil token dari `POST /api/auth/login/` dan mengirimkannya sebagai `Authorization: Token <token>` ke endpoint pribadi. Nilai `slot` dapat berupa `breakfast`, `lunch`, atau `dinner`. Permintaan PUT dan DELETE yang berhasil mengembalikan rencana mingguan terbaru.
 
 Untuk demo Flutter Web, gunakan [branch utama Django Habisin](https://github.com/pbp-kelompok-f7/Habisin/tree/main). Pasang requirements dan atur `.env` lokal sesuai README Django, lalu jalankan perintah berikut di terminal terpisah.
 
@@ -119,7 +122,7 @@ python manage.py runserver 127.0.0.1:8010
 
 Buka [katalog JSON lokal](http://127.0.0.1:8010/api/meals-planner/recipes/) untuk memeriksa respons. Setelah katalog publik berhasil dimuat, salinannya dapat dibaca saat koneksi putus. Layar memberi tahu saat menampilkan salinan dan menyediakan tombol untuk memuat data terbaru. Jika belum ada salinan, tamu bisa memakai tiga resep contoh. Perubahan menu akun dikonfirmasi oleh Django sebelum tampil sebagai tersimpan.
 
-Untuk mendemonstrasikan sinkronisasi, masuk dengan akun yang sama di APK dan [Meals Planner web](https://risyad-athaya-habisin.pws.cs.ui.ac.id/meals-planner/). Tambah satu menu di APK dan muat ulang minggu yang sama di web. Ganti atau hapus menu di web, lalu pindah minggu dan kembali di APK untuk membaca perubahan dari PWS.
+Untuk menguji sinkronisasi, gunakan satu server Django dan masuk dengan akun yang sama di aplikasi dan web. Tambah satu menu di aplikasi, lalu muat ulang minggu yang sama di web. Ganti atau hapus menu di web dan tekan **Perbarui jadwal** di aplikasi. Untuk demo kelompok, pilih server [PWS Habisin](https://risyad-athaya-habisin.pws.cs.ui.ac.id/meals-planner/) setelah versi backend yang akan didemokan terpasang.
 
 ### Sumber dan penggunaan AI untuk Meals Planner
 
