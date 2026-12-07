@@ -33,6 +33,7 @@ class _PlannerScreenState extends State<PlannerScreen> {
   bool saving = false;
   bool fetchingCatalog = false;
   bool catalogFailed = false;
+  bool catalogFromCache = false;
   int weekRequest = 0;
   int catalogRequest = 0;
 
@@ -67,6 +68,7 @@ class _PlannerScreenState extends State<PlannerScreen> {
       saving = false;
       fetchingCatalog = false;
       catalogFailed = false;
+      catalogFromCache = false;
       recipes = auth.isLoggedIn ? [] : sampleRecipes;
     });
     if (auth.isLoggedIn || ApiConfig.configuredBaseUrl.trim().isNotEmpty) {
@@ -82,14 +84,18 @@ class _PlannerScreenState extends State<PlannerScreen> {
       catalogFailed = false;
     });
     try {
-      final result = await fetchPlannerRecipes();
+      final result = await loadPlannerCatalog();
       if (mounted && request == catalogRequest) {
-        setState(() => recipes = result);
+        setState(() {
+          recipes = result.recipes;
+          catalogFromCache = result.fromCache;
+        });
       }
     } on Exception {
       if (mounted && request == catalogRequest) {
         setState(() {
           catalogFailed = true;
+          catalogFromCache = false;
           recipes = auth.isLoggedIn ? [] : sampleRecipes;
         });
       }
@@ -291,6 +297,13 @@ class _PlannerScreenState extends State<PlannerScreen> {
                         action: 'Coba lagi',
                         onPressed: loadCatalog,
                       ),
+                    if (catalogFromCache && !fetchingCatalog)
+                      _RetryMessage(
+                        message:
+                            'Menampilkan katalog yang tersimpan di perangkat.',
+                        action: 'Perbarui katalog',
+                        onPressed: loadCatalog,
+                      ),
                     if (weekError case final error?)
                       _RetryMessage(
                         message: error.message,
@@ -298,6 +311,22 @@ class _PlannerScreenState extends State<PlannerScreen> {
                             ? 'Masuk lagi'
                             : 'Muat ulang minggu',
                         onPressed: error.requiresLogin ? signIn : loadWeek,
+                      ),
+                    if (weekError != null &&
+                        recipes.isNotEmpty &&
+                        auth.isLoggedIn)
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: OutlinedButton.icon(
+                          icon: const Icon(Icons.menu_book_outlined),
+                          label: const Text('Lihat katalog resep'),
+                          onPressed: () => Navigator.of(context).push<void>(
+                            MaterialPageRoute(
+                              builder: (_) =>
+                                  RecipePicker.catalog(recipes: recipes),
+                            ),
+                          ),
+                        ),
                       ),
                     if (current != null)
                       LayoutBuilder(

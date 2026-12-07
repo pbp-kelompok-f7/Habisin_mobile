@@ -26,6 +26,7 @@ void main() {
       expect(find.byType(NavigationBar), findsOneWidget);
 
       await tester.enterText(find.byType(TextField), 'bayam');
+      await tester.pump(const Duration(milliseconds: 180));
       await tester.pumpAndSettle();
       expect(find.text('Sup Ayam Wortel Kentang'), findsNothing);
       await tap(find.text('Omelet Bayam Keju'));
