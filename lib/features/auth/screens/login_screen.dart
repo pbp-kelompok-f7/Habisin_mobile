@@ -33,6 +33,10 @@ class _LoginScreenState extends State<LoginScreen> {
     try {
       await AuthService.instance.login(emailCtrl.text.trim(), passCtrl.text);
       if (!mounted) return;
+      if (Navigator.canPop(context)) {
+        Navigator.pop(context, true);
+        return;
+      }
       Navigator.pushReplacement(
         context,
         MaterialPageRoute(builder: (_) => const FridgeScreen()),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:habisin_mobile/features/bookmarks/models/bookmarks_store.dart';
 import 'package:habisin_mobile/features/bookmarks/screens/bookmarks_screen.dart';
+import 'package:habisin_mobile/features/discovery/services/discovery_api.dart';
 import 'package:habisin_mobile/features/fridge/screens/fridge_screen.dart';
 import 'package:habisin_mobile/features/planner/models/weekly_plan.dart';
 import 'package:habisin_mobile/features/home/home_screen.dart';
@@ -13,7 +14,9 @@ const _plannerTab = 3;
 const _savedMealsTab = 4;
 
 class MainShell extends StatefulWidget {
-  const MainShell({super.key});
+  const MainShell({super.key, this.discoveryApi});
+
+  final DiscoveryApi? discoveryApi;
 
   @override
   State<MainShell> createState() => _MainShellState();
@@ -49,6 +52,7 @@ class _MainShellState extends State<MainShell> {
             2,
             MyHomePage(
               bookmarks: bookmarks,
+              api: widget.discoveryApi,
               onOpenFridge: () => setState(() => tab = _fridgeTab),
               onOpenPlanner: () => setState(() => tab = _plannerTab),
               onOpenSavedMeals: () => setState(() => tab = _savedMealsTab),
