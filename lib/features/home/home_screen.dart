@@ -1,32 +1,38 @@
 import 'package:flutter/material.dart';
 import 'package:habisin_mobile/features/bookmarks/models/bookmarks_store.dart';
-import 'package:habisin_mobile/features/comments/comment.dart';
-import 'package:habisin_mobile/features/comments/comments_screen.dart';
 import 'package:habisin_mobile/features/discovery/models/discovery.dart';
 import 'package:habisin_mobile/features/discovery/widgets/discovery_recipe_card.dart';
 import 'package:habisin_mobile/features/discovery/widgets/fridge_ingredients_card.dart';
 import 'package:habisin_mobile/features/discovery/widgets/save_to_category_sheet.dart';
+import 'package:habisin_mobile/features/recipe_detail/models/recipe_detail.dart';
+import 'package:habisin_mobile/features/recipe_detail/screens/recipe_detail_screen.dart';
 
 const _pageSize = 6;
 
 class MyHomePage extends StatefulWidget {
-  const MyHomePage({super.key, required this.bookmarks, this.onOpenFridge});
+  const MyHomePage({
+    super.key,
+    required this.bookmarks,
+    this.onOpenFridge,
+    this.onOpenPlanner,
+    this.onOpenSavedMeals,
+  });
 
   final BookmarksStore bookmarks;
   final VoidCallback? onOpenFridge;
+  final VoidCallback? onOpenPlanner;
+  final VoidCallback? onOpenSavedMeals;
 
   @override
   State<MyHomePage> createState() => _MyHomePageState();
 }
 
 class _MyHomePageState extends State<MyHomePage> {
-  final commentsStore = CommentsStore();
   final _search = TextEditingController();
   final fridge = sampleFridge();
-  final selected = {'chicken', 'broccoli', 'carrot', 'potato', 'garlic'};
+  final selected = {'ayam', 'brokoli', 'wortel', 'kentang', 'bawang putih'};
   String query = '';
   MealType? mealType;
-  DiscoverySort sort = DiscoverySort.bestMatch;
   int shown = _pageSize;
 
   @override
@@ -71,6 +77,22 @@ class _MyHomePageState extends State<MyHomePage> {
     });
   }
 
+  VoidCallback? openDetail(RecipeMatch match) {
+    final detail = sampleRecipeDetails[match.recipe.id];
+    if (detail == null) return null;
+    return () => Navigator.of(context, rootNavigator: true).push<void>(
+      MaterialPageRoute(
+        builder: (_) => RecipeDetailScreen(
+          match: match,
+          detail: detail,
+          bookmarks: widget.bookmarks,
+          onPlan: widget.onOpenPlanner,
+          onOpenSavedMeals: widget.onOpenSavedMeals,
+        ),
+      ),
+    );
+  }
+
   Future<void> addIngredient() async {
     final name = await showDialog<String>(
       context: context,
@@ -93,7 +115,6 @@ class _MyHomePageState extends State<MyHomePage> {
       selected: selected,
       query: query,
       mealType: mealType,
-      sort: sort,
     );
     return Scaffold(
       backgroundColor: colors.surface,
@@ -117,11 +138,11 @@ class _MyHomePageState extends State<MyHomePage> {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'Find recipes from ingredients already in your fridge.',
+                  'Temukan resep dari bahan yang sudah ada di kulkasmu.',
                   style: TextStyle(color: colors.onSurfaceVariant),
                 ),
                 const SizedBox(height: 16),
-                _SearchRow(controller: _search, onSearch: runSearch),
+                _SearchField(controller: _search, onSearch: runSearch),
                 const SizedBox(height: 16),
                 FridgeIngredientsCard(
                   fridge: fridge,
@@ -130,18 +151,14 @@ class _MyHomePageState extends State<MyHomePage> {
                   onAdd: addIngredient,
                   onManage: widget.onOpenFridge,
                 ),
-                const SizedBox(height: 26),
-                _MatchesHeader(
-                  count: matches.length,
-                  sort: sort,
-                  onSort: (value) => update(() => sort = value),
-                ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 20),
                 _MealTypeChips(
                   selected: mealType,
                   onSelect: (value) => update(() => mealType = value),
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 20),
+                const _MatchesHeader(),
+                const SizedBox(height: 14),
                 if (matches.isEmpty)
                   _NoResults(
                     onClear: clearFilters,
@@ -154,6 +171,7 @@ class _MyHomePageState extends State<MyHomePage> {
                       child: DiscoveryRecipeCard(
                         match: match,
                         saved: widget.bookmarks.isSaved(match.recipe),
+                        onTap: openDetail(match),
                         onSave: () => showSaveToCategorySheet(
                           context,
                           store: widget.bookmarks,
@@ -173,30 +191,11 @@ class _MyHomePageState extends State<MyHomePage> {
                           foregroundColor: colors.onSurface,
                           side: BorderSide(color: colors.outlineVariant),
                         ),
-                        child: const Text('Load more'),
+                        child: const Text('Muat lebih banyak'),
                       ),
                     ),
                   ],
                 ],
-                const SizedBox(height: 28),
-                _HomeCard(
-                  title: 'Community Reviews',
-                  subtitle: 'Bagikan tips memasak, variasi bahan sisa, dan sukai ulasan pengguna lain.',
-                  action: FilledButton.icon(
-                    style: FilledButton.styleFrom(
-                      backgroundColor: colors.onSurface,
-                      foregroundColor: colors.surface,
-                    ),
-                    onPressed: () => Navigator.push<void>(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => CommentsScreen(store: commentsStore),
-                      ),
-                    ),
-                    icon: const Icon(Icons.forum_outlined),
-                    label: const Text('Buka Community Reviews'),
-                  ),
-                ),
               ],
             ),
           ),
@@ -206,8 +205,8 @@ class _MyHomePageState extends State<MyHomePage> {
   }
 }
 
-class _SearchRow extends StatelessWidget {
-  const _SearchRow({required this.controller, required this.onSearch});
+class _SearchField extends StatelessWidget {
+  const _SearchField({required this.controller, required this.onSearch});
 
   final TextEditingController controller;
   final VoidCallback onSearch;
@@ -216,108 +215,40 @@ class _SearchRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final border = OutlineInputBorder(
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: BorderRadius.circular(999),
       borderSide: BorderSide(color: colors.outlineVariant),
     );
-    return Row(
-      children: [
-        Expanded(
-          child: TextField(
-            controller: controller,
-            textInputAction: TextInputAction.search,
-            onSubmitted: (_) => onSearch(),
-            decoration: InputDecoration(
-              hintText: 'Search recipes or ingredients',
-              prefixIcon: const Icon(Icons.search),
-              filled: true,
-              fillColor: Colors.white,
-              border: border,
-              enabledBorder: border,
-            ),
-          ),
-        ),
-        const SizedBox(width: 10),
-        FilledButton(
-          onPressed: onSearch,
-          style: FilledButton.styleFrom(
-            minimumSize: const Size(0, 56),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(16),
-            ),
-          ),
-          child: const Text('Search'),
-        ),
-      ],
+    return TextField(
+      controller: controller,
+      textInputAction: TextInputAction.search,
+      onSubmitted: (_) => onSearch(),
+      decoration: InputDecoration(
+        hintText: 'Cari resep atau bahan',
+        prefixIcon: const Icon(Icons.search),
+        filled: true,
+        fillColor: Colors.white,
+        border: border,
+        enabledBorder: border,
+      ),
     );
   }
 }
 
 class _MatchesHeader extends StatelessWidget {
-  const _MatchesHeader({
-    required this.count,
-    required this.sort,
-    required this.onSort,
-  });
-
-  final int count;
-  final DiscoverySort sort;
-  final ValueChanged<DiscoverySort> onSort;
+  const _MatchesHeader();
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.end,
-      children: [
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Semantics(
-                header: true,
-                child: Text(
-                  'Matches your fridge',
-                  style: TextStyle(
-                    color: colors.onSurface,
-                    fontSize: 22,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-              ),
-              Text(
-                '$count recipes · ${sort.label.toLowerCase()} first',
-                style: TextStyle(color: colors.onSurfaceVariant, fontSize: 13),
-              ),
-            ],
-          ),
+    return Semantics(
+      header: true,
+      child: Text(
+        'Cocok dengan kulkasmu',
+        style: TextStyle(
+          color: Theme.of(context).colorScheme.onSurface,
+          fontSize: 22,
+          fontWeight: FontWeight.w800,
         ),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: colors.outlineVariant),
-          ),
-          child: DropdownButtonHideUnderline(
-            child: DropdownButton<DiscoverySort>(
-              value: sort,
-              style: TextStyle(
-                color: colors.onSurface,
-                fontWeight: FontWeight.w600,
-              ),
-              borderRadius: BorderRadius.circular(12),
-              dropdownColor: Colors.white,
-              items: [
-                for (final option in DiscoverySort.values)
-                  DropdownMenuItem(value: option, child: Text(option.label)),
-              ],
-              onChanged: (value) {
-                if (value != null) onSort(value);
-              },
-            ),
-          ),
-        ),
-      ],
+      ),
     );
   }
 }
@@ -359,7 +290,7 @@ class _MealTypeChips extends StatelessWidget {
       scrollDirection: Axis.horizontal,
       child: Row(
         children: [
-          chip('All', null),
+          chip('Semua', null),
           for (final type in MealType.values) chip(type.label, type),
         ],
       ),
@@ -394,7 +325,7 @@ class _NoResults extends StatelessWidget {
           ),
           const SizedBox(height: 14),
           Text(
-            'No recipes match yet',
+            'Belum ada resep yang cocok',
             style: TextStyle(
               color: colors.onSurface,
               fontSize: 18,
@@ -403,7 +334,7 @@ class _NoResults extends StatelessWidget {
           ),
           const SizedBox(height: 6),
           Text(
-            'Try other fridge ingredients, a different meal, or another search.',
+            'Coba bahan lain dari kulkas, jenis makanan lain, atau kata kunci lain.',
             textAlign: TextAlign.center,
             style: TextStyle(color: colors.onSurfaceVariant),
           ),
@@ -415,7 +346,7 @@ class _NoResults extends StatelessWidget {
             children: [
               FilledButton(
                 onPressed: onClear,
-                child: const Text('Clear filters'),
+                child: const Text('Hapus filter'),
               ),
               if (onUpdateFridge != null)
                 OutlinedButton(
@@ -425,7 +356,7 @@ class _NoResults extends StatelessWidget {
                     foregroundColor: colors.onSurface,
                     side: BorderSide(color: colors.outlineVariant),
                   ),
-                  child: const Text('Update fridge'),
+                  child: const Text('Perbarui kulkas'),
                 ),
             ],
           ),
@@ -465,7 +396,7 @@ class _CantFindCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  "Can't find a match?",
+                  'Belum ketemu yang pas?',
                   style: TextStyle(
                     color: colors.onSurface,
                     fontWeight: FontWeight.w800,
@@ -473,7 +404,7 @@ class _CantFindCard extends StatelessWidget {
                   ),
                 ),
                 Text(
-                  'The more complete your fridge, the sharper the picks.',
+                  'Tambahkan bahan lain ke kulkasmu!',
                   style: TextStyle(
                     color: colors.onSurfaceVariant,
                     fontSize: 13,
@@ -483,7 +414,7 @@ class _CantFindCard extends StatelessWidget {
             ),
           ),
           IconButton.filled(
-            tooltip: 'Open fridge',
+            tooltip: 'Buka kulkas',
             onPressed: onTap,
             icon: const Icon(Icons.arrow_forward),
           ),
@@ -518,67 +449,21 @@ class _AddIngredientDialogState extends State<_AddIngredientDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text('Add ingredient'),
+      title: const Text('Tambah bahan'),
       content: TextField(
         controller: _controller,
         autofocus: true,
         textInputAction: TextInputAction.done,
         onSubmitted: (_) => submit(),
-        decoration: const InputDecoration(labelText: 'Ingredient name'),
+        decoration: const InputDecoration(labelText: 'Nama bahan'),
       ),
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('Cancel'),
+          child: const Text('Batal'),
         ),
-        FilledButton(onPressed: submit, child: const Text('Add')),
+        FilledButton(onPressed: submit, child: const Text('Tambah')),
       ],
-    );
-  }
-}
-
-class _HomeCard extends StatelessWidget {
-  const _HomeCard({
-    required this.title,
-    required this.subtitle,
-    required this.action,
-  });
-
-  final String title;
-  final String subtitle;
-  final Widget action;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    return Card(
-      margin: EdgeInsets.zero,
-      elevation: 0,
-      color: Colors.white,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(24),
-        side: BorderSide(color: colors.outlineVariant),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              title,
-              style: TextStyle(
-                color: colors.onSurface,
-                fontSize: 20,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-            const SizedBox(height: 6),
-            Text(subtitle, style: TextStyle(color: colors.onSurfaceVariant)),
-            const SizedBox(height: 16),
-            action,
-          ],
-        ),
-      ),
     );
   }
 }
