@@ -356,8 +356,7 @@ class _PlannerScreenState extends State<PlannerScreen> {
                                     onChoose:
                                         editable &&
                                             !(auth.isLoggedIn &&
-                                                (catalogFailed ||
-                                                    fetchingCatalog))
+                                                fetchingCatalog)
                                         ? () => chooseMeal(slot)
                                         : null,
                                     onRemove: editable

@@ -4,6 +4,7 @@ import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:http/http.dart' as http;
 
+import 'package:habisin_mobile/features/auth/services/auth_service.dart';
 import 'package:habisin_mobile/features/planner/services/cache/catalog_cache.dart';
 import 'package:habisin_mobile/shared/config/api_config.dart';
 import 'package:habisin_mobile/shared/models/recipe.dart';
@@ -15,13 +16,32 @@ const _catalogPath = '/api/meals-planner/recipes/';
 @visibleForTesting
 PlannerCatalogCache? testPlannerCatalogCache;
 
-Future<List<MealRecipe>> fetchPlannerRecipes([Uri? catalogUrl]) async {
-  final endpoint = catalogUrl ?? ApiConfig.endpoint(_catalogPath);
+Future<List<MealRecipe>> fetchPlannerRecipes([Uri? catalogUrl]) {
+  return _fetchRecipes(catalogUrl ?? ApiConfig.endpoint(_catalogPath), {
+    'Accept': 'application/json',
+  });
+}
+
+Future<List<MealRecipe>> fetchSavedPlannerRecipes() async {
+  final auth = AuthService.instance;
+  if (!auth.isLoggedIn) {
+    throw AuthException('Masuk untuk melihat resep tersimpan.');
+  }
+  return _fetchRecipes(
+    ApiConfig.endpoint('/api/meals-planner/saved-recipes/'),
+    {'Accept': 'application/json', ...auth.headers},
+  );
+}
+
+Future<List<MealRecipe>> _fetchRecipes(
+  Uri endpoint,
+  Map<String, String> headers,
+) async {
   final response = await http
-      .get(endpoint, headers: {'Accept': 'application/json'})
+      .get(endpoint, headers: headers)
       .timeout(const Duration(seconds: 8));
   if (response.statusCode != 200) {
-    throw http.ClientException('Katalog tidak tersedia.', endpoint);
+    throw http.ClientException('Daftar resep tidak tersedia.', endpoint);
   }
   return _decodeCatalog(utf8.decode(response.bodyBytes));
 }
