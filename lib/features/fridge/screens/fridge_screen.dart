@@ -336,7 +336,7 @@ class _EmptyState extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Center(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(36, 0, 36, 80),
         child: Column(
           mainAxisSize: MainAxisSize.min,
