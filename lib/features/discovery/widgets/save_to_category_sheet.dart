@@ -47,7 +47,7 @@ class _SaveToCategorySheetState extends State<SaveToCategorySheet> {
     final name = await showDialog<String>(
       context: context,
       builder: (_) =>
-          CategoryNameDialog(title: 'New category', store: widget.store),
+          CategoryNameDialog(title: 'Kategori baru', store: widget.store),
     );
     if (!mounted || name == null) return;
     setState(() => chosen.add(widget.store.create(name)));
@@ -69,7 +69,7 @@ class _SaveToCategorySheetState extends State<SaveToCategorySheet> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
-              'Save to category',
+              'Simpan ke kategori',
               style: TextStyle(
                 color: colors.onSurface,
                 fontSize: 22,
@@ -82,7 +82,7 @@ class _SaveToCategorySheetState extends State<SaveToCategorySheet> {
             ),
             const SizedBox(height: 16),
             Text(
-              'Select categories',
+              'Pilih kategori',
               style: TextStyle(
                 color: colors.onSurface,
                 fontWeight: FontWeight.w700,
@@ -111,7 +111,7 @@ class _SaveToCategorySheetState extends State<SaveToCategorySheet> {
                 onPressed: createCategory,
                 style: TextButton.styleFrom(foregroundColor: colors.onSurface),
                 icon: const Icon(Icons.add),
-                label: const Text('New category'),
+                label: const Text('Kategori baru'),
               ),
             ),
             const SizedBox(height: 8),
@@ -126,7 +126,7 @@ class _SaveToCategorySheetState extends State<SaveToCategorySheet> {
                       side: BorderSide(color: colors.outlineVariant),
                       minimumSize: const Size.fromHeight(48),
                     ),
-                    child: const Text('Cancel'),
+                    child: const Text('Batal'),
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -136,7 +136,7 @@ class _SaveToCategorySheetState extends State<SaveToCategorySheet> {
                     style: FilledButton.styleFrom(
                       minimumSize: const Size.fromHeight(48),
                     ),
-                    child: const Text('Save'),
+                    child: const Text('Simpan'),
                   ),
                 ),
               ],
@@ -181,7 +181,7 @@ class _CategoryOption extends StatelessWidget {
           ),
         ),
         secondary: Text(
-          '${category.recipes.length} recipes',
+          '${category.recipes.length} resep',
           style: TextStyle(color: colors.onSurfaceVariant, fontSize: 13),
         ),
       ),

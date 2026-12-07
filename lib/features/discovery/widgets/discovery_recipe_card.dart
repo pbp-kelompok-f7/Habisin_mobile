@@ -58,19 +58,19 @@ class DiscoveryRecipeCard extends StatelessWidget {
                             children: [
                               _Meta(
                                 icon: Icons.schedule,
-                                label: '${match.recipe.minutes ?? '-'} min',
+                                label: '${match.recipe.minutes ?? '-'} menit',
                                 style: metaStyle,
                               ),
                               _Meta(
                                 icon: Icons.person_outline,
-                                label: '${match.entry.servings} serv.',
+                                label: '${match.entry.servings} porsi',
                                 style: metaStyle,
                               ),
                             ],
                           ),
                         ),
                         IconButton.outlined(
-                          tooltip: 'Save ${match.recipe.name}',
+                          tooltip: 'Simpan ${match.recipe.name}',
                           onPressed: onSave,
                           style: IconButton.styleFrom(
                             backgroundColor: saved
@@ -131,11 +131,11 @@ class _MissingText extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
     final base = TextStyle(color: colors.onSurfaceVariant, fontSize: 13);
     if (match.complete) {
-      return Text("Everything's in your fridge", style: base);
+      return Text('Semua bahan ada di kulkasmu', style: base);
     }
     return Text.rich(
       TextSpan(
-        text: 'Missing: ',
+        text: 'Kurang: ',
         style: base,
         children: [
           TextSpan(
@@ -186,7 +186,7 @@ class _MatchPanel extends StatelessWidget {
                     const SizedBox(width: 3),
                   ],
                   Text(
-                    '${match.have}/${match.total} in fridge',
+                    '${match.have}/${match.total} di kulkas',
                     style: TextStyle(
                       color: badgeFg,
                       fontSize: 11,
