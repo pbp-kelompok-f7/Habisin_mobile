@@ -1,9 +1,32 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:habisin_mobile/features/auth/services/auth_service.dart';
 import 'package:habisin_mobile/features/bookmarks/models/bookmarks_store.dart';
 import 'package:habisin_mobile/main.dart';
 
 void main() {
+  tearDown(() => AuthService.instance.token = null);
+
+  Future<void> openBookmarks(WidgetTester tester) async {
+    await tester.binding.setSurfaceSize(const Size(430, 950));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(const MyApp());
+    await tester.tap(
+      find.descendant(
+        of: find.byType(NavigationBar),
+        matching: find.text('Bookmarks'),
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('Guests only see the Semua category', (tester) async {
+    await openBookmarks(tester);
+    expect(find.text('Semua'), findsOneWidget);
+    expect(find.text('Siap dimasak'), findsNothing);
+    expect(find.text('Baru'), findsNothing);
+  });
+
   test('category names must be filled, short and unique', () {
     final store = BookmarksStore.sample();
     final breakfast = store.categories[1];
@@ -25,22 +48,14 @@ void main() {
   testWidgets('Manage bookmark categories and recipes from the Bookmarks tab', (
     tester,
   ) async {
-    await tester.binding.setSurfaceSize(const Size(430, 950));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
-
     Future<void> tap(Finder target) async {
       await tester.ensureVisible(target);
       await tester.tap(target);
       await tester.pumpAndSettle();
     }
 
-    await tester.pumpWidget(const MyApp());
-    await tap(
-      find.descendant(
-        of: find.byType(NavigationBar),
-        matching: find.text('Bookmarks'),
-      ),
-    );
+    AuthService.instance.token = 'test-token';
+    await openBookmarks(tester);
     expect(find.text('2 resep tersimpan'), findsOneWidget);
     expect(find.text('Sup Ayam Wortel Kentang'), findsOneWidget);
 
