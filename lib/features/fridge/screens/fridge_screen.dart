@@ -1,7 +1,48 @@
 import 'package:flutter/material.dart';
-import 'package:habisin_mobile/features/fridge/models/fridge_item.dart';
 import 'package:habisin_mobile/features/auth/services/auth_service.dart';
+import 'package:habisin_mobile/features/fridge/models/fridge_item.dart';
+import 'package:habisin_mobile/features/fridge/services/fridge_service.dart';
 import 'package:habisin_mobile/shared/theme/habisin_colors.dart';
+
+class _C {
+  static const muted = Color(0xFF6E7F73);
+  static const outline = Color(0xFFE6D3BA);
+  static const dangerBg = Color(0xFFF9C7C7);
+  static const accent = Color(0xFFF6A04D);
+}
+
+const _units = ['kg', 'g', 'L', 'ml', 'pcs'];
+
+double _stepFor(String unit) => switch (unit) {
+      'kg' || 'L' || 'l' => 0.5,
+      'g' || 'ml' => 50,
+      _ => 1,
+    };
+
+String _fmt(double v) =>
+    v == v.roundToDouble() ? v.toInt().toString() : v.toString();
+
+String _qtyLabel(FridgeItem item) => '${_fmt(item.quantity)} ${item.unit}';
+
+IconData _spaceIcon(FridgeSpace s) => switch (s) {
+      FridgeSpace.fridge => Icons.kitchen_outlined,
+      FridgeSpace.freezer => Icons.ac_unit,
+      FridgeSpace.pantry => Icons.inventory_2_outlined,
+    };
+
+FridgeItem _copy(
+  FridgeItem i, {
+  double? quantity,
+  FridgeSpace? space,
+}) =>
+    FridgeItem(
+      id: i.id,
+      name: i.name,
+      quantity: quantity ?? i.quantity,
+      unit: i.unit,
+      space: space ?? i.space,
+      expiry: i.expiry,
+    );
 
 class FridgeScreen extends StatefulWidget {
   const FridgeScreen({super.key});
@@ -11,127 +52,613 @@ class FridgeScreen extends StatefulWidget {
 }
 
 class _FridgeScreenState extends State<FridgeScreen> {
-  final List<FridgeItem> items = [];
+  final _service = FridgeService.instance;
+  final _searchCtrl = TextEditingController();
+
   FridgeSpace space = FridgeSpace.fridge;
   String query = '';
-
-  List<FridgeItem> get visible => items
-      .where((i) =>
-          i.space == space &&
-          i.name.toLowerCase().contains(query.trim().toLowerCase()))
-      .toList();
+  bool ascending = true;
 
   String get initial {
     final email = AuthService.instance.email;
     return (email == null || email.isEmpty) ? '?' : email[0].toUpperCase();
   }
 
+  @override
+  void dispose() {
+    _searchCtrl.dispose();
+    super.dispose();
+  }
+
+  void removeItem(FridgeItem item) {
+    _service.remove(item.id);
+    final messenger = ScaffoldMessenger.of(context);
+    messenger
+      ..clearSnackBars()
+      ..showSnackBar(
+        SnackBar(
+          behavior: SnackBarBehavior.floating,
+          backgroundColor: HabisinColors.green,
+          margin: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          duration: const Duration(seconds: 4),
+          content: Row(
+            children: [
+              Container(
+                width: 28,
+                height: 28,
+                decoration: const BoxDecoration(
+                  color: _C.accent,
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(Icons.delete_outline,
+                    size: 16, color: HabisinColors.green),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  '${item.name} removed from ${item.space.label}.',
+                  style: const TextStyle(color: Colors.white, fontSize: 14),
+                ),
+              ),
+              TextButton(
+                onPressed: () {
+                  _service.restore(item);
+                  messenger.hideCurrentSnackBar();
+                },
+                child: const Text(
+                  'Undo',
+                  style: TextStyle(
+                    color: _C.accent,
+                    fontWeight: FontWeight.w800,
+                    fontSize: 15,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+  }
+
   Future<void> addItem() async {
-    final item = await showModalBottomSheet<FridgeItem>(
+    final added = await showModalBottomSheet<FridgeSpace>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: HabisinColors.card,
+      backgroundColor: Colors.transparent,
+      barrierColor: HabisinColors.green.withValues(alpha: 0.55),
       builder: (_) => AddItemSheet(space: space),
     );
-    if (item != null) setState(() => items.add(item));
+    if (added != null && mounted) setState(() => space = added);
+  }
+
+  Future<void> editItem(FridgeItem item) async {
+    final removed = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      barrierColor: HabisinColors.green.withValues(alpha: 0.55),
+      builder: (_) => _EditItemSheet(item: item),
+    );
+    if (removed == true && mounted) removeItem(item);
   }
 
   @override
   Widget build(BuildContext context) {
-    final list = visible;
     return Scaffold(
       backgroundColor: HabisinColors.background,
-      floatingActionButton: items.isEmpty
-          ? null
-          : FloatingActionButton(
-              onPressed: addItem,
-              backgroundColor: HabisinColors.green,
-              foregroundColor: Colors.white,
-              tooltip: 'Tambah item',
-              child: const Icon(Icons.add),
-            ),
+      floatingActionButton: ListenableBuilder(
+        listenable: _service,
+        builder: (context, _) => _service.countIn(space) == 0
+            ? const SizedBox.shrink()
+            : FloatingActionButton.extended(
+                onPressed: addItem,
+                backgroundColor: HabisinColors.green,
+                foregroundColor: Colors.white,
+                elevation: 4,
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(28)),
+                icon: const Icon(Icons.add),
+                label: const Text('Add item',
+                    style: TextStyle(fontWeight: FontWeight.w700)),
+              ),
+      ),
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 600),
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(18, 8, 18, 0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      const Icon(Icons.menu_book, color: HabisinColors.green),
-                      const SizedBox(width: 6),
-                      const Text('Habisin',
-                          style: TextStyle(
-                              fontSize: 18,
+            child: ListenableBuilder(
+              listenable: _service,
+              builder: (context, _) {
+                final total = _service.countIn(space);
+                final list = _service.itemsIn(
+                  space,
+                  query: query,
+                  ascending: ascending,
+                );
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          const Text(
+                            'Fridge',
+                            style: TextStyle(
+                              color: HabisinColors.green,
+                              fontSize: 34,
                               fontWeight: FontWeight.w800,
-                              color: HabisinColors.green)),
-                      const Spacer(),
-                      CircleAvatar(
-                        radius: 16,
-                        backgroundColor: HabisinColors.chip,
-                        child: Text(initial,
-                            style: const TextStyle(color: HabisinColors.green)),
+                              letterSpacing: -0.5,
+                            ),
+                          ),
+                          CircleAvatar(
+                            radius: 22,
+                            backgroundColor: HabisinColors.chip,
+                            child: Text(
+                              initial,
+                              style: const TextStyle(
+                                color: HabisinColors.green,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
-                    ],
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+                      child: _Segmented<FridgeSpace>(
+                        values: FridgeSpace.values,
+                        selected: space,
+                        labelOf: (s) => s.label,
+                        onChanged: (s) => setState(() {
+                          space = s;
+                          query = '';
+                          _searchCtrl.clear();
+                        }),
+                      ),
+                    ),
+                    Expanded(
+                      child: total == 0
+                          ? _EmptyState(space: space, onAdd: addItem)
+                          : _buildList(list, total),
+                    ),
+                  ],
+                );
+              },
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildList(List<FridgeItem> list, int total) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          child: TextField(
+            controller: _searchCtrl,
+            onChanged: (v) => setState(() => query = v),
+            style: const TextStyle(color: HabisinColors.green, fontSize: 16),
+            decoration: InputDecoration(
+              hintText: 'Search ingredients',
+              hintStyle: const TextStyle(color: _C.muted),
+              prefixIcon: const Icon(Icons.search, color: _C.muted),
+              filled: true,
+              fillColor: HabisinColors.card,
+              contentPadding: const EdgeInsets.symmetric(vertical: 16),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(28),
+                borderSide: const BorderSide(color: _C.outline, width: 1.5),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(28),
+                borderSide:
+                    const BorderSide(color: HabisinColors.green, width: 1.5),
+              ),
+            ),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                '$total ${total == 1 ? 'item' : 'items'} in ${space.label}',
+                style: const TextStyle(
+                  color: HabisinColors.green,
+                  fontWeight: FontWeight.w600,
+                  fontSize: 14,
+                ),
+              ),
+              InkWell(
+                onTap: () => setState(() => ascending = !ascending),
+                borderRadius: BorderRadius.circular(8),
+                child: Padding(
+                  padding: const EdgeInsets.all(4),
+                  child: Text(
+                    ascending ? 'A–Z' : 'Z–A',
+                    style: const TextStyle(color: _C.muted, fontSize: 14),
                   ),
-                  const SizedBox(height: 12),
-                  const Text('My Fridge',
+                ),
+              ),
+            ],
+          ),
+        ),
+        Expanded(
+          child: list.isEmpty
+              ? Center(
+                  child: Text(
+                    'No ingredient matches "$query".',
+                    style: const TextStyle(color: _C.muted, fontSize: 15),
+                  ),
+                )
+              : ListView.separated(
+                  padding: const EdgeInsets.fromLTRB(20, 4, 20, 100),
+                  itemCount: list.length,
+                  separatorBuilder: (_, _) => const SizedBox(height: 12),
+                  itemBuilder: (_, i) => _ItemCard(
+                    item: list[i],
+                    onEdit: () => editItem(list[i]),
+                    onDelete: () => removeItem(list[i]),
+                  ),
+                ),
+        ),
+      ],
+    );
+  }
+}
+
+class _EmptyState extends StatelessWidget {
+  const _EmptyState({required this.space, required this.onAdd});
+  final FridgeSpace space;
+  final VoidCallback onAdd;
+
+  String get description => switch (space) {
+        FridgeSpace.fridge =>
+          'Add fresh ingredients so recipes can use them before they spoil.',
+        FridgeSpace.freezer =>
+          'Add frozen meat, fish or leftovers so recipes can use them before they get freezer burn.',
+        FridgeSpace.pantry =>
+          'Add rice, pasta, spices and canned goods so recipes know what you already have.',
+      };
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(36, 0, 36, 80),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 96,
+              height: 96,
+              decoration: const BoxDecoration(
+                color: HabisinColors.chip,
+                shape: BoxShape.circle,
+              ),
+              child: Icon(_spaceIcon(space),
+                  size: 40, color: HabisinColors.green),
+            ),
+            const SizedBox(height: 24),
+            Text(
+              'Your ${space.label.toLowerCase()} is empty',
+              style: const TextStyle(
+                color: HabisinColors.green,
+                fontWeight: FontWeight.w800,
+                fontSize: 19,
+              ),
+            ),
+            const SizedBox(height: 10),
+            Text(
+              description,
+              textAlign: TextAlign.center,
+              style:
+                  const TextStyle(color: _C.muted, fontSize: 16, height: 1.4),
+            ),
+            const SizedBox(height: 24),
+            FilledButton.icon(
+              onPressed: onAdd,
+              style: FilledButton.styleFrom(
+                backgroundColor: HabisinColors.green,
+                foregroundColor: Colors.white,
+                minimumSize: const Size(0, 52),
+                padding: const EdgeInsets.symmetric(horizontal: 28),
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(18)),
+              ),
+              icon: const Icon(Icons.add, size: 20),
+              label: Text(
+                'Add to ${space.label}',
+                style:
+                    const TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ItemCard extends StatelessWidget {
+  const _ItemCard({
+    required this.item,
+    required this.onEdit,
+    required this.onDelete,
+  });
+
+  final FridgeItem item;
+  final VoidCallback onEdit;
+  final VoidCallback onDelete;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: HabisinColors.card,
+        borderRadius: BorderRadius.circular(22),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 48,
+            height: 48,
+            decoration: const BoxDecoration(
+              color: HabisinColors.chip,
+              shape: BoxShape.circle,
+            ),
+            child: const Icon(Icons.eco_outlined,
+                color: HabisinColors.green, size: 22),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  item.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: HabisinColors.green,
+                    fontWeight: FontWeight.w800,
+                    fontSize: 17,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  _qtyLabel(item),
+                  style: const TextStyle(color: _C.muted, fontSize: 14),
+                ),
+              ],
+            ),
+          ),
+          _RoundIconButton(
+            icon: Icons.edit_outlined,
+            color: HabisinColors.green,
+            background: HabisinColors.card,
+            border: _C.outline,
+            tooltip: 'Edit ${item.name}',
+            onTap: onEdit,
+          ),
+          const SizedBox(width: 8),
+          _RoundIconButton(
+            icon: Icons.delete_outline,
+            color: HabisinColors.danger,
+            background: _C.dangerBg,
+            tooltip: 'Remove ${item.name}',
+            onTap: onDelete,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _RoundIconButton extends StatelessWidget {
+  const _RoundIconButton({
+    required this.icon,
+    required this.color,
+    required this.background,
+    required this.tooltip,
+    required this.onTap,
+    this.border,
+  });
+
+  final IconData icon;
+  final Color color;
+  final Color background;
+  final Color? border;
+  final String tooltip;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: tooltip,
+      child: Material(
+        color: background,
+        shape: CircleBorder(
+          side: border == null
+              ? BorderSide.none
+              : BorderSide(color: border!, width: 1.5),
+        ),
+        child: InkWell(
+          customBorder: const CircleBorder(),
+          onTap: onTap,
+          child: SizedBox(
+            width: 44,
+            height: 44,
+            child: Icon(icon, color: color, size: 20),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _Segmented<T> extends StatelessWidget {
+  const _Segmented({
+    required this.values,
+    required this.selected,
+    required this.labelOf,
+    required this.onChanged,
+  });
+
+  final List<T> values;
+  final T selected;
+  final String Function(T) labelOf;
+  final ValueChanged<T> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: HabisinColors.chip,
+        borderRadius: BorderRadius.circular(18),
+      ),
+      child: Row(
+        children: [
+          for (final v in values)
+            Expanded(
+              child: Semantics(
+                button: true,
+                selected: v == selected,
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => onChanged(v),
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 180),
+                    height: 44,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: v == selected
+                          ? HabisinColors.card
+                          : Colors.transparent,
+                      borderRadius: BorderRadius.circular(14),
+                      boxShadow: v == selected
+                          ? [
+                              BoxShadow(
+                                color: Colors.black.withValues(alpha: 0.08),
+                                blurRadius: 6,
+                                offset: const Offset(0, 2),
+                              ),
+                            ]
+                          : null,
+                    ),
+                    child: Text(
+                      labelOf(v),
                       style: TextStyle(
-                          fontSize: 28,
-                          fontWeight: FontWeight.w800,
-                          color: HabisinColors.green)),
-                  const SizedBox(height: 12),
-                  Wrap(
-                    spacing: 8,
-                    children: [
-                      for (final s in FridgeSpace.values)
-                        ChoiceChip(
-                          label: Text(s.label),
-                          selected: space == s,
-                          showCheckmark: true,
-                          selectedColor: HabisinColors.chip,
-                          backgroundColor: HabisinColors.card,
-                          onSelected: (_) => setState(() => space = s),
-                        ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  TextField(
-                    onChanged: (v) => setState(() => query = v),
-                    decoration: InputDecoration(
-                      hintText: 'Search items',
-                      prefixIcon: const Icon(Icons.search),
-                      filled: true,
-                      fillColor: HabisinColors.card,
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(10),
-                        borderSide: BorderSide.none,
+                        color:
+                            v == selected ? HabisinColors.green : _C.muted,
+                        fontWeight:
+                            v == selected ? FontWeight.w700 : FontWeight.w500,
+                        fontSize: 15,
                       ),
                     ),
                   ),
-                  const SizedBox(height: 12),
-                  Expanded(
-                    child: list.isEmpty
-                        ? _EmptyState(
-                            space: space,
-                            searching: query.isNotEmpty,
-                            onAdd: addItem,
-                          )
-                        : ListView.separated(
-                            padding: const EdgeInsets.only(bottom: 88),
-                            itemCount: list.length,
-                            separatorBuilder: (_, _) => const SizedBox(height: 8),
-                            itemBuilder: (_, i) => _ItemTile(
-                              item: list[i],
-                              onDelete: () =>
-                                  setState(() => items.remove(list[i])),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SheetScaffold extends StatelessWidget {
+  const _SheetScaffold({
+    required this.title,
+    required this.child,
+    this.subtitle,
+  });
+
+  final String title;
+  final String? subtitle;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+      child: Center(
+        heightFactor: 1,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 600),
+          child: Container(
+            decoration: const BoxDecoration(
+              color: HabisinColors.card,
+              borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+            ),
+            child: SafeArea(
+              top: false,
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(20, 10, 20, 16),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Center(
+                      child: Container(
+                        width: 40,
+                        height: 4,
+                        decoration: BoxDecoration(
+                          color: _C.outline,
+                          borderRadius: BorderRadius.circular(2),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            title,
+                            style: const TextStyle(
+                              color: HabisinColors.green,
+                              fontWeight: FontWeight.w800,
+                              fontSize: 20,
                             ),
                           ),
-                  ),
-                ],
+                        ),
+                        Material(
+                          color: HabisinColors.chip,
+                          shape: const CircleBorder(),
+                          child: InkWell(
+                            customBorder: const CircleBorder(),
+                            onTap: () => Navigator.of(context).pop(),
+                            child: const SizedBox(
+                              width: 44,
+                              height: 44,
+                              child: Icon(Icons.close,
+                                  color: HabisinColors.green),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    if (subtitle != null) ...[
+                      const SizedBox(height: 4),
+                      Text(subtitle!,
+                          style:
+                              const TextStyle(color: _C.muted, fontSize: 14)),
+                    ],
+                    const SizedBox(height: 16),
+                    child,
+                  ],
+                ),
               ),
             ),
           ),
@@ -141,97 +668,22 @@ class _FridgeScreenState extends State<FridgeScreen> {
   }
 }
 
-class _EmptyState extends StatelessWidget {
-  const _EmptyState(
-      {required this.space, required this.searching, required this.onAdd});
-  final FridgeSpace space;
-  final bool searching;
-  final VoidCallback onAdd;
+class _FieldLabel extends StatelessWidget {
+  const _FieldLabel(this.text);
+  final String text;
 
   @override
-  Widget build(BuildContext context) {
-    return Align(
-      alignment: Alignment.topCenter,
-      child: Card(
-        color: HabisinColors.card,
-        elevation: 0,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 16),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(searching
-                  ? 'No matching items.'
-                  : 'No items in ${space.label} yet.'),
-              if (!searching) ...[
-                const SizedBox(height: 14),
-                OutlinedButton.icon(
-                  onPressed: onAdd,
-                  icon: const Icon(Icons.add),
-                  label: const Text('Add your first item'),
-                ),
-              ],
-            ],
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(bottom: 8),
+        child: Text(
+          text,
+          style: const TextStyle(
+            color: HabisinColors.green,
+            fontWeight: FontWeight.w600,
+            fontSize: 14,
           ),
         ),
-      ),
-    );
-  }
-}
-
-class _ItemTile extends StatelessWidget {
-  const _ItemTile({required this.item, required this.onDelete});
-  final FridgeItem item;
-  final VoidCallback onDelete;
-
-  @override
-  Widget build(BuildContext context) {
-    final days = item.daysLeft;
-    final qty = item.quantity % 1 == 0
-        ? item.quantity.toInt().toString()
-        : item.quantity.toString();
-    String? badge;
-    Color badgeColor = HabisinColors.green;
-    if (days != null) {
-      if (days < 0) {
-        badge = 'Kedaluwarsa';
-        badgeColor = HabisinColors.danger;
-      } else if (days <= 3) {
-        badge = days == 0 ? 'Hari ini' : '$days hari lagi';
-        badgeColor = Colors.orange.shade800;
-      } else {
-        badge = '$days hari lagi';
-      }
-    }
-    return Dismissible(
-      key: ValueKey(item.id),
-      direction: DismissDirection.endToStart,
-      onDismissed: (_) => onDelete(),
-      background: Container(
-        alignment: Alignment.centerRight,
-        padding: const EdgeInsets.only(right: 20),
-        decoration: BoxDecoration(
-            color: HabisinColors.danger,
-            borderRadius: BorderRadius.circular(12)),
-        child: const Icon(Icons.delete_outline, color: Colors.white),
-      ),
-      child: Card(
-        color: HabisinColors.card,
-        elevation: 0,
-        margin: EdgeInsets.zero,
-        child: ListTile(
-          title: Text(item.name,
-              style: const TextStyle(fontWeight: FontWeight.w700)),
-          subtitle: Text('$qty ${item.unit}'),
-          trailing: badge == null
-              ? null
-              : Text(badge,
-                  style: TextStyle(
-                      color: badgeColor, fontWeight: FontWeight.w700)),
-        ),
-      ),
-    );
-  }
+      );
 }
 
 class AddItemSheet extends StatefulWidget {
@@ -243,11 +695,9 @@ class AddItemSheet extends StatefulWidget {
 }
 
 class _AddItemSheetState extends State<AddItemSheet> {
-  final formKey = GlobalKey<FormState>();
   final nameCtrl = TextEditingController();
   final qtyCtrl = TextEditingController(text: '1');
   String unit = 'pcs';
-  DateTime? expiry;
   late FridgeSpace space = widget.space;
 
   @override
@@ -257,112 +707,343 @@ class _AddItemSheetState extends State<AddItemSheet> {
     super.dispose();
   }
 
-  Future<void> pickDate() async {
-    final now = DateTime.now();
-    final d = await showDatePicker(
-      context: context,
-      initialDate: expiry ?? now,
-      firstDate: now.subtract(const Duration(days: 30)),
-      lastDate: now.add(const Duration(days: 365 * 3)),
-    );
-    if (d != null) setState(() => expiry = d);
-  }
+  double? get quantity =>
+      double.tryParse(qtyCtrl.text.trim().replaceAll(',', '.'));
 
-  void save() {
-    if (!formKey.currentState!.validate()) return;
-    Navigator.pop(
-      context,
+  bool get valid => nameCtrl.text.trim().isNotEmpty && (quantity ?? 0) > 0;
+
+  Future<void> save() async {
+    if (!valid) return;
+    await FridgeService.instance.add(
       FridgeItem(
         id: DateTime.now().microsecondsSinceEpoch.toString(),
         name: nameCtrl.text.trim(),
-        quantity: double.parse(qtyCtrl.text.replaceAll(',', '.')),
+        quantity: quantity!,
         unit: unit,
         space: space,
-        expiry: expiry,
       ),
     );
+    if (mounted) Navigator.of(context).pop(space);
+  }
+
+  InputDecoration decoration({String? hint}) => InputDecoration(
+        hintText: hint,
+        hintStyle: const TextStyle(color: _C.muted),
+        filled: true,
+        fillColor: HabisinColors.card,
+        contentPadding:
+            const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(16),
+          borderSide: const BorderSide(color: _C.outline, width: 1.5),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(16),
+          borderSide: const BorderSide(color: HabisinColors.green, width: 1.5),
+        ),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    return _SheetScaffold(
+      title: 'Add to your ${space.label.toLowerCase()}',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const _FieldLabel('Ingredient'),
+          TextField(
+            controller: nameCtrl,
+            autofocus: true,
+            textCapitalization: TextCapitalization.sentences,
+            textInputAction: TextInputAction.next,
+            onChanged: (_) => setState(() {}),
+            style: const TextStyle(color: HabisinColors.green, fontSize: 16),
+            decoration: decoration(hint: 'e.g. Seledri'),
+          ),
+          const SizedBox(height: 16),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SizedBox(
+                width: 96,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const _FieldLabel('Amount'),
+                    TextField(
+                      controller: qtyCtrl,
+                      keyboardType:
+                          const TextInputType.numberWithOptions(decimal: true),
+                      onChanged: (_) => setState(() {}),
+                      style: const TextStyle(
+                          color: HabisinColors.green, fontSize: 16),
+                      decoration: decoration(),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const _FieldLabel('Unit'),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        for (final u in _units)
+                          _UnitChip(
+                            label: u,
+                            selected: u == unit,
+                            onTap: () => setState(() => unit = u),
+                          ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          const _FieldLabel('Stored in'),
+          _Segmented<FridgeSpace>(
+            values: FridgeSpace.values,
+            selected: space,
+            labelOf: (s) => s.label,
+            onChanged: (s) => setState(() => space = s),
+          ),
+          const SizedBox(height: 16),
+          SizedBox(
+            width: double.infinity,
+            child: FilledButton(
+              onPressed: valid ? save : null,
+              style: FilledButton.styleFrom(
+                backgroundColor: HabisinColors.green,
+                foregroundColor: Colors.white,
+                disabledBackgroundColor:
+                    HabisinColors.green.withValues(alpha: 0.35),
+                disabledForegroundColor: Colors.white,
+                minimumSize: const Size.fromHeight(54),
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(18)),
+              ),
+              child: Text(
+                'Add to ${space.label}',
+                style:
+                    const TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _UnitChip extends StatelessWidget {
+  const _UnitChip({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      selected: selected,
+      child: GestureDetector(
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 150),
+          height: 36,
+          constraints: const BoxConstraints(minWidth: 36),
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: selected ? HabisinColors.green : HabisinColors.card,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(
+                color: selected ? HabisinColors.green : _C.outline),
+          ),
+          child: Text(
+            label,
+            style: TextStyle(
+              color: selected ? Colors.white : HabisinColors.green,
+              fontWeight: FontWeight.w600,
+              fontSize: 14,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _EditItemSheet extends StatefulWidget {
+  const _EditItemSheet({required this.item});
+  final FridgeItem item;
+
+  @override
+  State<_EditItemSheet> createState() => _EditItemSheetState();
+}
+
+class _EditItemSheetState extends State<_EditItemSheet> {
+  late double quantity = widget.item.quantity;
+  late FridgeSpace space = widget.item.space;
+
+  double get step => _stepFor(widget.item.unit);
+
+  void change(double delta) {
+    final next = ((quantity + delta) * 100).round() / 100;
+    if (next < step) return;
+    setState(() => quantity = next);
+  }
+
+  Future<void> save() async {
+    await FridgeService.instance.update(
+      _copy(widget.item, quantity: quantity, space: space),
+    );
+    if (mounted) Navigator.of(context).pop(false);
   }
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: EdgeInsets.fromLTRB(
-          18, 18, 18, 18 + MediaQuery.of(context).viewInsets.bottom),
-      child: Form(
-        key: formKey,
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+    final item = widget.item;
+    return _SheetScaffold(
+      title: item.name,
+      subtitle: item.space.label,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            decoration: BoxDecoration(
+              color: HabisinColors.chip.withValues(alpha: 0.6),
+              borderRadius: BorderRadius.circular(18),
+            ),
+            child: Row(
+              children: [
+                const Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Amount',
+                          style: TextStyle(
+                            color: HabisinColors.green,
+                            fontWeight: FontWeight.w700,
+                            fontSize: 15,
+                          )),
+                      SizedBox(height: 2),
+                      Text('Used some? Lower it.',
+                          style: TextStyle(color: _C.muted, fontSize: 12)),
+                    ],
+                  ),
+                ),
+                _StepButton(
+                  icon: Icons.remove,
+                  onTap: quantity - step < step ? null : () => change(-step),
+                ),
+                SizedBox(
+                  width: 84,
+                  child: Text(
+                    '${_fmt(quantity)} ${item.unit}',
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      color: HabisinColors.green,
+                      fontWeight: FontWeight.w800,
+                      fontSize: 18,
+                    ),
+                  ),
+                ),
+                _StepButton(icon: Icons.add, onTap: () => change(step)),
+              ],
+            ),
+          ),
+          const SizedBox(height: 20),
+          const _FieldLabel('Move to'),
+          _Segmented<FridgeSpace>(
+            values: FridgeSpace.values,
+            selected: space,
+            labelOf: (s) => s.label,
+            onChanged: (s) => setState(() => space = s),
+          ),
+          const SizedBox(height: 16),
+          Row(
             children: [
-              const Text('Add item',
-                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
-              const SizedBox(height: 12),
-              TextFormField(
-                controller: nameCtrl,
-                textCapitalization: TextCapitalization.sentences,
-                decoration: const InputDecoration(
-                    labelText: 'Nama bahan', border: OutlineInputBorder()),
-                validator: (v) =>
-                    (v == null || v.trim().isEmpty) ? 'Nama wajib diisi' : null,
-              ),
-              const SizedBox(height: 12),
-              Row(
-                children: [
-                  Expanded(
-                    child: TextFormField(
-                      controller: qtyCtrl,
-                      keyboardType:
-                          const TextInputType.numberWithOptions(decimal: true),
-                      decoration: const InputDecoration(
-                          labelText: 'Jumlah', border: OutlineInputBorder()),
-                      validator: (v) {
-                        final n = double.tryParse((v ?? '').replaceAll(',', '.'));
-                        return (n == null || n <= 0) ? 'Angka > 0' : null;
-                      },
-                    ),
+              Expanded(
+                flex: 4,
+                child: OutlinedButton.icon(
+                  onPressed: () => Navigator.of(context).pop(true),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: HabisinColors.danger,
+                    minimumSize: const Size.fromHeight(54),
+                    side: const BorderSide(color: _C.outline, width: 1.5),
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(18)),
                   ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: DropdownButtonFormField<String>(
-                      initialValue: unit,
-                      decoration: const InputDecoration(
-                          labelText: 'Satuan', border: OutlineInputBorder()),
-                      items: const ['pcs', 'g', 'kg', 'ml', 'l', 'pack']
-                          .map((u) => DropdownMenuItem(value: u, child: Text(u)))
-                          .toList(),
-                      onChanged: (v) => setState(() => unit = v ?? unit),
-                    ),
-                  ),
-                ],
+                  icon: const Icon(Icons.delete_outline, size: 20),
+                  label: const Text('Remove',
+                      style: TextStyle(fontWeight: FontWeight.w700)),
+                ),
               ),
-              const SizedBox(height: 12),
-              DropdownButtonFormField<FridgeSpace>(
-                initialValue: space,
-                decoration: const InputDecoration(
-                    labelText: 'Disimpan di', border: OutlineInputBorder()),
-                items: FridgeSpace.values
-                    .map((s) => DropdownMenuItem(value: s, child: Text(s.label)))
-                    .toList(),
-                onChanged: (v) => setState(() => space = v ?? space),
-              ),
-              const SizedBox(height: 12),
-              OutlinedButton.icon(
-                onPressed: pickDate,
-                icon: const Icon(Icons.event),
-                label: Text(expiry == null
-                    ? 'Tanggal kedaluwarsa (opsional)'
-                    : '${expiry!.day}/${expiry!.month}/${expiry!.year}'),
-              ),
-              const SizedBox(height: 16),
-              FilledButton(
-                onPressed: save,
-                style: FilledButton.styleFrom(
+              const SizedBox(width: 12),
+              Expanded(
+                flex: 5,
+                child: FilledButton(
+                  onPressed: save,
+                  style: FilledButton.styleFrom(
                     backgroundColor: HabisinColors.green,
-                    minimumSize: const Size.fromHeight(48)),
-                child: const Text('Save'),
+                    foregroundColor: Colors.white,
+                    minimumSize: const Size.fromHeight(54),
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(18)),
+                  ),
+                  child: const Text('Save',
+                      style:
+                          TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+                ),
               ),
             ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _StepButton extends StatelessWidget {
+  const _StepButton({required this.icon, required this.onTap});
+
+  final IconData icon;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: HabisinColors.card,
+      shape: CircleBorder(
+        side: BorderSide(
+          color: onTap == null ? _C.outline.withValues(alpha: 0.5) : _C.outline,
+          width: 1.5,
+        ),
+      ),
+      child: InkWell(
+        customBorder: const CircleBorder(),
+        onTap: onTap,
+        child: SizedBox(
+          width: 44,
+          height: 44,
+          child: Icon(
+            icon,
+            color: onTap == null
+                ? _C.muted.withValues(alpha: 0.4)
+                : HabisinColors.green,
           ),
         ),
       ),
