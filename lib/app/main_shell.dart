@@ -9,6 +9,8 @@ import 'package:habisin_mobile/features/saved_meals/screens/saved_meals_page.dar
 
 const _fridgeTab = 0;
 const _recipesTab = 2;
+const _plannerTab = 3;
+const _savedMealsTab = 4;
 
 class MainShell extends StatefulWidget {
   const MainShell({super.key});
@@ -48,6 +50,8 @@ class _MainShellState extends State<MainShell> {
             MyHomePage(
               bookmarks: bookmarks,
               onOpenFridge: () => setState(() => tab = _fridgeTab),
+              onOpenPlanner: () => setState(() => tab = _plannerTab),
+              onOpenSavedMeals: () => setState(() => tab = _savedMealsTab),
             ),
           ),
           tabNavigator(3, PlannerScreen(weeks: weeks)),
