@@ -2,9 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:habisin_mobile/features/auth/services/auth_service.dart';
 import 'package:habisin_mobile/features/fridge/models/fridge_item.dart';
 import 'package:habisin_mobile/features/fridge/services/fridge_service.dart';
-import 'package:habisin_mobile/shared/theme/habisin_colors.dart';
 
 class _C {
+  static const green = Color(0xFF2E503E);
+  static const background = Color(0xFFFAF1E3);
+  static const card = Colors.white;
+  static const chip = Color(0xFFF8D9A8);
+  static const danger = Color(0xFFBA1A1A);
   static const muted = Color(0xFF6E7F73);
   static const outline = Color(0xFFE6D3BA);
   static const dangerBg = Color(0xFFF9C7C7);
@@ -78,7 +82,7 @@ class _FridgeScreenState extends State<FridgeScreen> {
       ..showSnackBar(
         SnackBar(
           behavior: SnackBarBehavior.floating,
-          backgroundColor: HabisinColors.green,
+          backgroundColor: _C.green,
           margin: const EdgeInsets.fromLTRB(20, 0, 20, 12),
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
           shape:
@@ -94,7 +98,7 @@ class _FridgeScreenState extends State<FridgeScreen> {
                   shape: BoxShape.circle,
                 ),
                 child: const Icon(Icons.delete_outline,
-                    size: 16, color: HabisinColors.green),
+                    size: 16, color: _C.green),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -128,7 +132,7 @@ class _FridgeScreenState extends State<FridgeScreen> {
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      barrierColor: HabisinColors.green.withValues(alpha: 0.55),
+      barrierColor: _C.green.withValues(alpha: 0.55),
       builder: (_) => AddItemSheet(space: space),
     );
     if (added != null && mounted) setState(() => space = added);
@@ -139,7 +143,7 @@ class _FridgeScreenState extends State<FridgeScreen> {
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      barrierColor: HabisinColors.green.withValues(alpha: 0.55),
+      barrierColor: _C.green.withValues(alpha: 0.55),
       builder: (_) => _EditItemSheet(item: item),
     );
     if (removed == true && mounted) removeItem(item);
@@ -147,15 +151,29 @@ class _FridgeScreenState extends State<FridgeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return Scaffold(
-      backgroundColor: HabisinColors.background,
+      backgroundColor: _C.background,
+      appBar: AppBar(
+        title: const Text('Habisin'),
+        actions: [
+          Padding(
+            padding: const EdgeInsets.only(right: 16),
+            child: CircleAvatar(
+              radius: 16,
+              backgroundColor: colors.secondary,
+              child: Text(initial, style: TextStyle(color: colors.onSecondary)),
+            ),
+          ),
+        ],
+      ),
       floatingActionButton: ListenableBuilder(
         listenable: _service,
         builder: (context, _) => _service.countIn(space) == 0
             ? const SizedBox.shrink()
             : FloatingActionButton.extended(
                 onPressed: addItem,
-                backgroundColor: HabisinColors.green,
+                backgroundColor: _C.green,
                 foregroundColor: Colors.white,
                 elevation: 4,
                 shape: RoundedRectangleBorder(
@@ -181,32 +199,16 @@ class _FridgeScreenState extends State<FridgeScreen> {
                 return Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          const Text(
-                            'Fridge',
-                            style: TextStyle(
-                              color: HabisinColors.green,
-                              fontSize: 34,
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: -0.5,
-                            ),
-                          ),
-                          CircleAvatar(
-                            radius: 22,
-                            backgroundColor: HabisinColors.chip,
-                            child: Text(
-                              initial,
-                              style: const TextStyle(
-                                color: HabisinColors.green,
-                                fontWeight: FontWeight.w800,
-                              ),
-                            ),
-                          ),
-                        ],
+                    const Padding(
+                      padding: EdgeInsets.fromLTRB(20, 8, 20, 16),
+                      child: Text(
+                        'Fridge',
+                        style: TextStyle(
+                          color: _C.green,
+                          fontSize: 34,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: -0.5,
+                        ),
                       ),
                     ),
                     Padding(
@@ -246,13 +248,13 @@ class _FridgeScreenState extends State<FridgeScreen> {
           child: TextField(
             controller: _searchCtrl,
             onChanged: (v) => setState(() => query = v),
-            style: const TextStyle(color: HabisinColors.green, fontSize: 16),
+            style: const TextStyle(color: _C.green, fontSize: 16),
             decoration: InputDecoration(
               hintText: 'Search ingredients',
               hintStyle: const TextStyle(color: _C.muted),
               prefixIcon: const Icon(Icons.search, color: _C.muted),
               filled: true,
-              fillColor: HabisinColors.card,
+              fillColor: _C.card,
               contentPadding: const EdgeInsets.symmetric(vertical: 16),
               enabledBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(28),
@@ -261,7 +263,7 @@ class _FridgeScreenState extends State<FridgeScreen> {
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(28),
                 borderSide:
-                    const BorderSide(color: HabisinColors.green, width: 1.5),
+                    const BorderSide(color: _C.green, width: 1.5),
               ),
             ),
           ),
@@ -274,7 +276,7 @@ class _FridgeScreenState extends State<FridgeScreen> {
               Text(
                 '$total ${total == 1 ? 'item' : 'items'} in ${space.label}',
                 style: const TextStyle(
-                  color: HabisinColors.green,
+                  color: _C.green,
                   fontWeight: FontWeight.w600,
                   fontSize: 14,
                 ),
@@ -343,17 +345,17 @@ class _EmptyState extends StatelessWidget {
               width: 96,
               height: 96,
               decoration: const BoxDecoration(
-                color: HabisinColors.chip,
+                color: _C.chip,
                 shape: BoxShape.circle,
               ),
               child: Icon(_spaceIcon(space),
-                  size: 40, color: HabisinColors.green),
+                  size: 40, color: _C.green),
             ),
             const SizedBox(height: 24),
             Text(
               'Your ${space.label.toLowerCase()} is empty',
               style: const TextStyle(
-                color: HabisinColors.green,
+                color: _C.green,
                 fontWeight: FontWeight.w800,
                 fontSize: 19,
               ),
@@ -369,7 +371,7 @@ class _EmptyState extends StatelessWidget {
             FilledButton.icon(
               onPressed: onAdd,
               style: FilledButton.styleFrom(
-                backgroundColor: HabisinColors.green,
+                backgroundColor: _C.green,
                 foregroundColor: Colors.white,
                 minimumSize: const Size(0, 52),
                 padding: const EdgeInsets.symmetric(horizontal: 28),
@@ -406,7 +408,7 @@ class _ItemCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: HabisinColors.card,
+        color: _C.card,
         borderRadius: BorderRadius.circular(22),
       ),
       child: Row(
@@ -415,11 +417,11 @@ class _ItemCard extends StatelessWidget {
             width: 48,
             height: 48,
             decoration: const BoxDecoration(
-              color: HabisinColors.chip,
+              color: _C.chip,
               shape: BoxShape.circle,
             ),
             child: const Icon(Icons.eco_outlined,
-                color: HabisinColors.green, size: 22),
+                color: _C.green, size: 22),
           ),
           const SizedBox(width: 14),
           Expanded(
@@ -431,7 +433,7 @@ class _ItemCard extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
-                    color: HabisinColors.green,
+                    color: _C.green,
                     fontWeight: FontWeight.w800,
                     fontSize: 17,
                   ),
@@ -446,8 +448,8 @@ class _ItemCard extends StatelessWidget {
           ),
           _RoundIconButton(
             icon: Icons.edit_outlined,
-            color: HabisinColors.green,
-            background: HabisinColors.card,
+            color: _C.green,
+            background: _C.card,
             border: _C.outline,
             tooltip: 'Edit ${item.name}',
             onTap: onEdit,
@@ -455,7 +457,7 @@ class _ItemCard extends StatelessWidget {
           const SizedBox(width: 8),
           _RoundIconButton(
             icon: Icons.delete_outline,
-            color: HabisinColors.danger,
+            color: _C.danger,
             background: _C.dangerBg,
             tooltip: 'Remove ${item.name}',
             onTap: onDelete,
@@ -526,7 +528,7 @@ class _Segmented<T> extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: HabisinColors.chip,
+        color: _C.chip,
         borderRadius: BorderRadius.circular(18),
       ),
       child: Row(
@@ -545,7 +547,7 @@ class _Segmented<T> extends StatelessWidget {
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
                       color: v == selected
-                          ? HabisinColors.card
+                          ? _C.card
                           : Colors.transparent,
                       borderRadius: BorderRadius.circular(14),
                       boxShadow: v == selected
@@ -562,7 +564,7 @@ class _Segmented<T> extends StatelessWidget {
                       labelOf(v),
                       style: TextStyle(
                         color:
-                            v == selected ? HabisinColors.green : _C.muted,
+                            v == selected ? _C.green : _C.muted,
                         fontWeight:
                             v == selected ? FontWeight.w700 : FontWeight.w500,
                         fontSize: 15,
@@ -599,7 +601,7 @@ class _SheetScaffold extends StatelessWidget {
           constraints: const BoxConstraints(maxWidth: 600),
           child: Container(
             decoration: const BoxDecoration(
-              color: HabisinColors.card,
+              color: _C.card,
               borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
             ),
             child: SafeArea(
@@ -627,14 +629,14 @@ class _SheetScaffold extends StatelessWidget {
                           child: Text(
                             title,
                             style: const TextStyle(
-                              color: HabisinColors.green,
+                              color: _C.green,
                               fontWeight: FontWeight.w800,
                               fontSize: 20,
                             ),
                           ),
                         ),
                         Material(
-                          color: HabisinColors.chip,
+                          color: _C.chip,
                           shape: const CircleBorder(),
                           child: InkWell(
                             customBorder: const CircleBorder(),
@@ -643,7 +645,7 @@ class _SheetScaffold extends StatelessWidget {
                               width: 44,
                               height: 44,
                               child: Icon(Icons.close,
-                                  color: HabisinColors.green),
+                                  color: _C.green),
                             ),
                           ),
                         ),
@@ -678,7 +680,7 @@ class _FieldLabel extends StatelessWidget {
         child: Text(
           text,
           style: const TextStyle(
-            color: HabisinColors.green,
+            color: _C.green,
             fontWeight: FontWeight.w600,
             fontSize: 14,
           ),
@@ -730,7 +732,7 @@ class _AddItemSheetState extends State<AddItemSheet> {
         hintText: hint,
         hintStyle: const TextStyle(color: _C.muted),
         filled: true,
-        fillColor: HabisinColors.card,
+        fillColor: _C.card,
         contentPadding:
             const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
         enabledBorder: OutlineInputBorder(
@@ -739,7 +741,7 @@ class _AddItemSheetState extends State<AddItemSheet> {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
-          borderSide: const BorderSide(color: HabisinColors.green, width: 1.5),
+          borderSide: const BorderSide(color: _C.green, width: 1.5),
         ),
       );
 
@@ -757,7 +759,7 @@ class _AddItemSheetState extends State<AddItemSheet> {
             textCapitalization: TextCapitalization.sentences,
             textInputAction: TextInputAction.next,
             onChanged: (_) => setState(() {}),
-            style: const TextStyle(color: HabisinColors.green, fontSize: 16),
+            style: const TextStyle(color: _C.green, fontSize: 16),
             decoration: decoration(hint: 'e.g. Seledri'),
           ),
           const SizedBox(height: 16),
@@ -776,7 +778,7 @@ class _AddItemSheetState extends State<AddItemSheet> {
                           const TextInputType.numberWithOptions(decimal: true),
                       onChanged: (_) => setState(() {}),
                       style: const TextStyle(
-                          color: HabisinColors.green, fontSize: 16),
+                          color: _C.green, fontSize: 16),
                       decoration: decoration(),
                     ),
                   ],
@@ -819,10 +821,10 @@ class _AddItemSheetState extends State<AddItemSheet> {
             child: FilledButton(
               onPressed: valid ? save : null,
               style: FilledButton.styleFrom(
-                backgroundColor: HabisinColors.green,
+                backgroundColor: _C.green,
                 foregroundColor: Colors.white,
                 disabledBackgroundColor:
-                    HabisinColors.green.withValues(alpha: 0.35),
+                    _C.green.withValues(alpha: 0.35),
                 disabledForegroundColor: Colors.white,
                 minimumSize: const Size.fromHeight(54),
                 shape: RoundedRectangleBorder(
@@ -866,15 +868,15 @@ class _UnitChip extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 12),
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: selected ? HabisinColors.green : HabisinColors.card,
+            color: selected ? _C.green : _C.card,
             borderRadius: BorderRadius.circular(18),
             border: Border.all(
-                color: selected ? HabisinColors.green : _C.outline),
+                color: selected ? _C.green : _C.outline),
           ),
           child: Text(
             label,
             style: TextStyle(
-              color: selected ? Colors.white : HabisinColors.green,
+              color: selected ? Colors.white : _C.green,
               fontWeight: FontWeight.w600,
               fontSize: 14,
             ),
@@ -924,7 +926,7 @@ class _EditItemSheetState extends State<_EditItemSheet> {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
             decoration: BoxDecoration(
-              color: HabisinColors.chip.withValues(alpha: 0.6),
+              color: _C.chip.withValues(alpha: 0.6),
               borderRadius: BorderRadius.circular(18),
             ),
             child: Row(
@@ -935,7 +937,7 @@ class _EditItemSheetState extends State<_EditItemSheet> {
                     children: [
                       Text('Amount',
                           style: TextStyle(
-                            color: HabisinColors.green,
+                            color: _C.green,
                             fontWeight: FontWeight.w700,
                             fontSize: 15,
                           )),
@@ -955,7 +957,7 @@ class _EditItemSheetState extends State<_EditItemSheet> {
                     '${_fmt(quantity)} ${item.unit}',
                     textAlign: TextAlign.center,
                     style: const TextStyle(
-                      color: HabisinColors.green,
+                      color: _C.green,
                       fontWeight: FontWeight.w800,
                       fontSize: 18,
                     ),
@@ -981,7 +983,7 @@ class _EditItemSheetState extends State<_EditItemSheet> {
                 child: OutlinedButton.icon(
                   onPressed: () => Navigator.of(context).pop(true),
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: HabisinColors.danger,
+                    foregroundColor: _C.danger,
                     minimumSize: const Size.fromHeight(54),
                     side: const BorderSide(color: _C.outline, width: 1.5),
                     shape: RoundedRectangleBorder(
@@ -998,7 +1000,7 @@ class _EditItemSheetState extends State<_EditItemSheet> {
                 child: FilledButton(
                   onPressed: save,
                   style: FilledButton.styleFrom(
-                    backgroundColor: HabisinColors.green,
+                    backgroundColor: _C.green,
                     foregroundColor: Colors.white,
                     minimumSize: const Size.fromHeight(54),
                     shape: RoundedRectangleBorder(
@@ -1026,7 +1028,7 @@ class _StepButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: HabisinColors.card,
+      color: _C.card,
       shape: CircleBorder(
         side: BorderSide(
           color: onTap == null ? _C.outline.withValues(alpha: 0.5) : _C.outline,
@@ -1043,7 +1045,7 @@ class _StepButton extends StatelessWidget {
             icon,
             color: onTap == null
                 ? _C.muted.withValues(alpha: 0.4)
-                : HabisinColors.green,
+                : _C.green,
           ),
         ),
       ),
