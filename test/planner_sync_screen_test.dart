@@ -102,6 +102,41 @@ void main() {
   );
 
   testWidgets(
+    'refresh reads changes from the website for the same selected week and day',
+    (tester) async {
+      final dates = <String>[];
+      final refreshed = Completer<http.Response>();
+      final client = MockClient((request) async {
+        if (request.url.path.endsWith('/recipes/')) return catalog();
+        expectSync(request.method, 'GET');
+        expectSync(request.url.path, '/api/meals-planner/week/');
+        expectSync(request.headers['Authorization'], 'Token owner');
+        dates.add(request.url.queryParameters['week']!);
+        if (dates.length == 1) return week(dates.first);
+        return refreshed.future;
+      });
+
+      await http.runWithClient(() async {
+        await tester.pumpWidget(MaterialApp(home: PlannerScreen(weeks: {})));
+        await tester.pumpAndSettle();
+        await tap(tester, find.text('Sel'));
+        final button = find.widgetWithText(TextButton, 'Perbarui jadwal');
+        await tester.ensureVisible(button);
+        await tester.pumpAndSettle();
+        await tester.tap(button);
+        await tester.pump();
+        expect(tester.widget<TextButton>(button).onPressed, isNull);
+        expect(dates, [dates.first, dates.first]);
+        refreshed.complete(week(dates.first, name: 'Menu dari web', day: 1));
+        await tester.pumpAndSettle();
+        expect(find.text('Menu dari web'), findsOneWidget);
+        expect(find.text('1 dari 21 waktu makan'), findsOneWidget);
+        await tester.pumpWidget(const SizedBox());
+      }, () => client);
+    },
+  );
+
+  testWidgets(
     'a late week from a previous account cannot replace the new plan, and logout clears private meals',
     (tester) async {
       final firstResponse = Completer<http.Response>();

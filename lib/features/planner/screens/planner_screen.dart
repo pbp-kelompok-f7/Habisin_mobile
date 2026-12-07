@@ -246,19 +246,33 @@ class _PlannerScreenState extends State<PlannerScreen> {
                             ),
                           ),
                         ),
-                        TextButton.icon(
-                          onPressed: auth.isLoggedIn ? auth.logout : signIn,
-                          icon: Icon(
-                            auth.isLoggedIn
-                                ? Icons.logout
-                                : Icons.person_outline,
-                            size: 18,
-                          ),
-                          label: Text(
-                            auth.isLoggedIn
-                                ? 'Keluar'
-                                : 'Masuk untuk menyimpan',
-                          ),
+                        Wrap(
+                          children: [
+                            if (auth.isLoggedIn &&
+                                remoteWeek != null &&
+                                weekError == null)
+                              TextButton.icon(
+                                onPressed: fetchingWeek || saving
+                                    ? null
+                                    : loadWeek,
+                                icon: const Icon(Icons.refresh, size: 18),
+                                label: const Text('Perbarui jadwal'),
+                              ),
+                            TextButton.icon(
+                              onPressed: auth.isLoggedIn ? auth.logout : signIn,
+                              icon: Icon(
+                                auth.isLoggedIn
+                                    ? Icons.logout
+                                    : Icons.person_outline,
+                                size: 18,
+                              ),
+                              label: Text(
+                                auth.isLoggedIn
+                                    ? 'Keluar'
+                                    : 'Masuk untuk menyimpan',
+                              ),
+                            ),
+                          ],
                         ),
                       ],
                     ),
