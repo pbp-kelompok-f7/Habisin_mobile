@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:habisin_mobile/shared/config/api_config.dart';
 import 'package:http/http.dart' as http;
 
@@ -12,11 +13,17 @@ class AuthException implements Exception {
   String toString() => message;
 }
 
-class AuthService {
+class AuthService extends ChangeNotifier {
   AuthService._();
   static final instance = AuthService._();
 
-  String? token;
+  String? _token;
+  String? get token => _token;
+  set token(String? value) {
+    if (_token == value) return;
+    _token = value;
+    notifyListeners();
+  }
   Map<String, dynamic>? profile;
 
   bool get isLoggedIn => token != null;
@@ -42,8 +49,8 @@ class AuthService {
       throw AuthException(parseErrors(res, 'Email atau password salah.'));
     }
     final data = jsonDecode(res.body) as Map<String, dynamic>;
-    token = data['token'] as String?;
     profile = data['profile'] as Map<String, dynamic>?;
+    token = data['token'] as String?;
   }
 
   Future<void> register(Map<String, String> fields) async {
@@ -61,8 +68,8 @@ class AuthService {
 
   Future<void> logout() async {
     final current = headers;
-    token = null;
     profile = null;
+    token = null;
     await http
         .post(url('/api/auth/logout/'), headers: current)
         .then((_) {}, onError: (_) {});
