@@ -72,10 +72,16 @@ Figma: **Coming soon.**
 
 ## ⚙️ How to Run
 
+Kalau Django berjalan di port 8010 di komputer, jalankan perintah berikut dari folder Flutter. Isi `BASE_API_URL` dengan alamat server saja. Setiap modul menambahkan path endpoint sendiri.
+
 ```powershell
 flutter pub get
-flutter run
+flutter run -d chrome --dart-define=BASE_API_URL=http://127.0.0.1:8010
 ```
+
+Di emulator Android, gunakan `http://10.0.2.2:8010` untuk mengakses Django di komputer. Untuk memakai PWS, isi variabel yang sama dengan `https://risyad-athaya-habisin.pws.cs.ui.ac.id`.
+
+Jika menjalankan `flutter run` tanpa variabel, autentikasi memakai PWS, sedangkan Meals Planner dan Komentar menampilkan data contoh.
 
 Untuk verifikasi analisis statis dan pengujian unit/widget:
 
@@ -83,14 +89,8 @@ Untuk verifikasi analisis statis dan pengujian unit/widget:
 flutter analyze
 flutter test
 ```
+
 ## Menjalankan checkpoint Meals Planner
-
-Jalankan dari folder Flutter:
-
-```sh
-flutter pub get
-flutter run -d chrome
-```
 
 Di beranda, pilih **Buka Meals Planner**, pilih hari dan tambah resep untuk sarapan, makan siang, atau makan malam. Cari resep lewat nama atau bahan. Mengganti atau menghapus resep akan memperbarui progres dari 21 waktu makan dan daftar bahan minggu tersebut. Pindah minggu lalu kembali untuk melihat menu yang sudah dipilih. Menutup halaman planner tetap menyimpan rencana selama aplikasi terbuka. Memuat ulang aplikasi mengosongkannya.
 
@@ -112,10 +112,4 @@ python manage.py migrate
 python manage.py runserver 127.0.0.1:8010
 ```
 
-Buka [katalog JSON lokal](http://127.0.0.1:8010/api/meals-planner/recipes/) untuk memeriksa respons. Hubungkan Flutter Web ke katalog dengan:
-
-```sh
-flutter run -d chrome --dart-define=PLANNER_API_URL=http://127.0.0.1:8010/api/meals-planner/recipes/
-```
-
-Untuk emulator Android, pilih device emulator dan ganti host di URL dengan `10.0.2.2`. Tanpa URL API, aplikasi memakai tiga resep contoh dengan foto lokal. Jika API tak dapat dihubungi, pengguna tetap dapat memakai resep contoh atau mencoba memuat katalog lagi.
+Buka [katalog JSON lokal](http://127.0.0.1:8010/api/meals-planner/recipes/) untuk memeriksa respons. Saat `BASE_API_URL` diisi, Meals Planner mengambil katalog dari `/api/meals-planner/recipes/` di server tersebut. Jika katalog gagal dimuat, pengguna bisa memakai tiga resep contoh atau mencoba lagi.
