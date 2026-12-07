@@ -11,6 +11,7 @@ void main() {
 
       Future<void> tap(Finder target) async {
         await tester.ensureVisible(target);
+        await tester.pumpAndSettle();
         await tester.tap(target);
         await tester.pumpAndSettle();
       }
@@ -29,11 +30,11 @@ void main() {
       expect(find.text('Sup Ayam Wortel Kentang'), findsNothing);
       await tap(find.text('Omelet Bayam Keju'));
       expect(find.text('Omelet Bayam Keju'), findsOneWidget);
-      expect(find.text('1 dari 21'), findsOneWidget);
+      expect(find.text('1 dari 21 waktu makan'), findsOneWidget);
       expect(find.text('bayam'), findsOneWidget);
 
       await tap(find.byTooltip('Minggu berikutnya'));
-      expect(find.text('0 dari 21'), findsOneWidget);
+      expect(find.text('0 dari 21 waktu makan'), findsOneWidget);
       expect(find.text('Omelet Bayam Keju'), findsNothing);
       await tap(find.byTooltip('Minggu sebelumnya'));
       await tap(find.text('Sen'));
@@ -42,11 +43,11 @@ void main() {
       await tap(find.byTooltip('Ganti Sarapan'));
       await tap(find.text('Nasi Goreng Sisa Sayur'));
       expect(find.text('Nasi Goreng Sisa Sayur'), findsOneWidget);
-      expect(find.text('1 dari 21'), findsOneWidget);
+      expect(find.text('1 dari 21 waktu makan'), findsOneWidget);
       expect(find.text('bayam'), findsNothing);
       await tap(find.byTooltip('Hapus Sarapan'));
       expect(find.byTooltip('Tambah Sarapan'), findsOneWidget);
-      expect(find.text('0 dari 21'), findsOneWidget);
+      expect(find.text('0 dari 21 waktu makan'), findsOneWidget);
       expect(find.text('Nasi Goreng Sisa Sayur'), findsNothing);
     },
   );
