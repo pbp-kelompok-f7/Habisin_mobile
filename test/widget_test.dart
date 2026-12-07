@@ -75,7 +75,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('My Fridge'), findsOneWidget);
+    expect(find.text('Your fridge is empty'), findsOneWidget);
     expect(find.byType(NavigationBar), findsOneWidget);
   });
 }
