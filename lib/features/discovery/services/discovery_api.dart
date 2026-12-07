@@ -4,6 +4,7 @@ import 'package:http/http.dart' as http;
 import 'package:habisin_mobile/features/auth/services/auth_service.dart';
 import 'package:habisin_mobile/features/discovery/models/discovery.dart';
 import 'package:habisin_mobile/features/recipe_detail/models/recipe_detail.dart';
+import 'package:habisin_mobile/shared/config/api_config.dart';
 
 class ApiException implements Exception {
   const ApiException(this.statusCode);
@@ -19,29 +20,33 @@ class ApiException implements Exception {
 }
 
 class DiscoveryApi {
-  DiscoveryApi({http.Client? client, this.baseUrl = apiBaseUrl})
+  DiscoveryApi({http.Client? client, this.baseUrl})
     : _client = client ?? http.Client();
 
   final http.Client _client;
-  final String baseUrl;
+  final String? baseUrl;
 
   Future<RecipePage> getRecipes({
     String query = '',
     Iterable<String> ingredients = const [],
     int page = 1,
   }) async {
-    final uri = Uri.parse('$baseUrl/api/discovery/recipes/').replace(
-      queryParameters: {
-        if (query.isNotEmpty) 'q': query,
-        if (ingredients.isNotEmpty) 'ingredient': ingredients.toList(),
-        'page': '$page',
-      },
-    );
+    final uri = ApiConfig.endpoint('/api/discovery/recipes/', baseUrl: baseUrl)
+        .replace(
+          queryParameters: {
+            if (query.isNotEmpty) 'q': query,
+            if (ingredients.isNotEmpty) 'ingredient': ingredients.toList(),
+            'page': '$page',
+          },
+        );
     return RecipePage.fromJson(await _get(uri));
   }
 
   Future<RecipeDetail> getRecipeDetail(String id) async {
-    final uri = Uri.parse('$baseUrl/api/discovery/recipes/$id/');
+    final uri = ApiConfig.endpoint(
+      '/api/discovery/recipes/$id/',
+      baseUrl: baseUrl,
+    );
     return RecipeDetail.fromJson(await _get(uri));
   }
 
