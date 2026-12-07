@@ -115,3 +115,9 @@ python manage.py runserver 127.0.0.1:8010
 Buka [katalog JSON lokal](http://127.0.0.1:8010/api/meals-planner/recipes/) untuk memeriksa respons. Jika katalog gagal dimuat, tamu bisa memakai tiga resep contoh. Pengguna yang sudah masuk dapat mencoba lagi untuk memilih resep dari katalog server.
 
 Untuk mendemonstrasikan sinkronisasi, masuk dengan akun yang sama di APK dan [Meals Planner web](https://risyad-athaya-habisin.pws.cs.ui.ac.id/meals-planner/). Tambah satu menu di APK dan muat ulang minggu yang sama di web. Ganti atau hapus menu di web, lalu pindah minggu dan kembali di APK untuk membaca perubahan dari PWS.
+
+### Sumber dan penggunaan AI untuk Meals Planner
+
+Tampilan planner mengacu pada [desain Figma kelompok](https://www.figma.com/design/bCa4vaUjhrcnm6TIb0zDP1/UI-UX?node-id=132-8). Data resep dan foto katalog berasal dari [TheMealDB](https://www.themealdb.com/). Logo aplikasi menggunakan aset dari [repositori web Habisin](https://github.com/pbp-kelompok-f7/Habisin/blob/main/static/svg/favicon.svg).
+
+OpenAI Codex digunakan untuk membantu mengimplementasikan tampilan Flutter, konfigurasi alamat API, dan sinkronisasi menu dengan Django, serta menulis dan menjalankan tes. Pengujian mencakup simpan, ganti, hapus, dan pembacaan ulang menu dari akun yang sama.
