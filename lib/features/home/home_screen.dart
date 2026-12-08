@@ -7,6 +7,7 @@ import 'package:habisin_mobile/features/discovery/widgets/discovery_recipe_card.
 import 'package:habisin_mobile/features/discovery/widgets/fridge_ingredients_card.dart';
 import 'package:habisin_mobile/features/discovery/widgets/save_to_category_sheet.dart';
 import 'package:habisin_mobile/features/recipe_detail/screens/recipe_detail_screen.dart';
+import 'package:habisin_mobile/shared/models/recipe.dart';
 
 class MyHomePage extends StatefulWidget {
   const MyHomePage({
@@ -14,14 +15,14 @@ class MyHomePage extends StatefulWidget {
     required this.bookmarks,
     this.api,
     this.onOpenFridge,
-    this.onOpenPlanner,
+    this.onPlanRecipe,
     this.onOpenSavedMeals,
   });
 
   final BookmarksStore bookmarks;
   final DiscoveryApi? api;
   final VoidCallback? onOpenFridge;
-  final VoidCallback? onOpenPlanner;
+  final ValueChanged<MealRecipe>? onPlanRecipe;
   final VoidCallback? onOpenSavedMeals;
 
   @override
@@ -116,13 +117,16 @@ class _MyHomePageState extends State<MyHomePage> {
   }
 
   void openDetail(DiscoveryRecipe recipe) {
+    final onPlanRecipe = widget.onPlanRecipe;
     Navigator.of(context, rootNavigator: true).push<void>(
       MaterialPageRoute(
         builder: (_) => RecipeDetailScreen(
           recipe: recipe,
           api: api,
           bookmarks: widget.bookmarks,
-          onPlan: widget.onOpenPlanner,
+          onPlan: onPlanRecipe == null
+              ? null
+              : () => onPlanRecipe(recipe.toPlannerRecipe()),
           onOpenSavedMeals: widget.onOpenSavedMeals,
         ),
       ),

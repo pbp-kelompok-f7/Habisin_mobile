@@ -28,8 +28,16 @@ class DiscoveryRecipe {
   int get have => total - missing.length;
   bool get complete => missing.isEmpty;
 
-  MealRecipe toMealRecipe() =>
-      MealRecipe(id: id, name: name, ingredients: ingredients, imageUrl: image);
+  MealRecipe toMealRecipe() => _asMealRecipe(id);
+
+  MealRecipe toPlannerRecipe() => _asMealRecipe('mealdb:$id');
+
+  MealRecipe _asMealRecipe(String recipeId) => MealRecipe(
+    id: recipeId,
+    name: name,
+    ingredients: ingredients,
+    imageUrl: image,
+  );
 }
 
 @JsonSerializable(fieldRename: FieldRename.snake, createToJson: false)

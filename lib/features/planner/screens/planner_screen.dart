@@ -12,10 +12,17 @@ import 'package:habisin_mobile/shared/config/api_config.dart';
 import 'package:habisin_mobile/shared/models/recipe.dart';
 
 class PlannerScreen extends StatefulWidget {
-  const PlannerScreen({super.key, required this.weeks});
+  const PlannerScreen({
+    super.key,
+    required this.weeks,
+    this.recipeToSchedule,
+    this.onFinishScheduling,
+  });
 
   // Guest plans belong to the current app session.
   final Map<DateTime, WeeklyPlan> weeks;
+  final MealRecipe? recipeToSchedule;
+  final VoidCallback? onFinishScheduling;
 
   @override
   State<PlannerScreen> createState() => _PlannerScreenState();
@@ -24,6 +31,7 @@ class PlannerScreen extends StatefulWidget {
 class _PlannerScreenState extends State<PlannerScreen> {
   final auth = AuthService.instance;
   final api = PlannerApi();
+  final scroll = ScrollController();
   late DateTime monday;
   late int day;
   List<MealRecipe> recipes = sampleRecipes;
@@ -52,8 +60,20 @@ class _PlannerScreenState extends State<PlannerScreen> {
   }
 
   @override
+  void didUpdateWidget(PlannerScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.recipeToSchedule != null &&
+        widget.recipeToSchedule != oldWidget.recipeToSchedule) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && scroll.hasClients) scroll.jumpTo(0);
+      });
+    }
+  }
+
+  @override
   void dispose() {
     auth.removeListener(sessionChanged);
+    scroll.dispose();
     super.dispose();
   }
 
@@ -135,7 +155,60 @@ class _PlannerScreenState extends State<PlannerScreen> {
     if (auth.isLoggedIn) loadWeek();
   }
 
+  Future<void> scheduleRecipe(MealSlot slot, MealRecipe incoming) async {
+    final request = weekRequest;
+    final selectedDay = day;
+    final previous = plan?.mealFor(selectedDay, slot);
+    if (previous != null) {
+      final replace = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          scrollable: true,
+          title: const Text('Ganti menu?'),
+          content: Text(
+            '${dayNames[selectedDay]}, ${shortDate(dayOffset(monday, selectedDay))} · ${slot.label}\n'
+            'Ganti ${previous.name} dengan ${incoming.name}?',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('Batal'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: const Text('Ganti menu'),
+            ),
+          ],
+        ),
+      );
+      if (!mounted ||
+          replace != true ||
+          request != weekRequest ||
+          widget.recipeToSchedule != incoming) {
+        return;
+      }
+    }
+    final saved = await updateMeal(selectedDay, slot, incoming);
+    if (mounted && saved && widget.recipeToSchedule == incoming) {
+      widget.onFinishScheduling?.call();
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text(
+              '${incoming.name} dijadwalkan untuk ${dayNames[selectedDay]}, ${slot.label.toLowerCase()}.',
+            ),
+          ),
+        );
+    }
+  }
+
   Future<void> chooseMeal(MealSlot slot) async {
+    final incoming = widget.recipeToSchedule;
+    if (incoming != null) {
+      await scheduleRecipe(slot, incoming);
+      return;
+    }
     final request = weekRequest;
     final selectedDay = day;
     final recipe = await Navigator.push<MealRecipe>(
@@ -152,7 +225,7 @@ class _PlannerScreenState extends State<PlannerScreen> {
     await updateMeal(selectedDay, slot, recipe);
   }
 
-  Future<void> updateMeal(
+  Future<bool> updateMeal(
     int selectedDay,
     MealSlot slot,
     MealRecipe? recipe,
@@ -166,10 +239,10 @@ class _PlannerScreenState extends State<PlannerScreen> {
           guestWeek.assign(selectedDay, slot, recipe);
         }
       });
-      return;
+      return true;
     }
     if (saving || fetchingWeek || weekError != null || remoteWeek == null) {
-      return;
+      return false;
     }
     final request = ++weekRequest;
     final date = dayOffset(monday, selectedDay);
@@ -180,12 +253,14 @@ class _PlannerScreenState extends State<PlannerScreen> {
           : await api.setMeal(date, slot, recipe);
       if (mounted && request == weekRequest) {
         setState(() => remoteWeek = result);
+        return true;
       }
     } on PlannerApiException catch (error) {
       if (mounted && request == weekRequest) setState(() => weekError = error);
     } finally {
       if (mounted && request == weekRequest) setState(() => saving = false);
     }
+    return false;
   }
 
   Future<void> signIn() async {
@@ -214,6 +289,11 @@ class _PlannerScreenState extends State<PlannerScreen> {
     final current = plan;
     final editable =
         current != null && weekError == null && !fetchingWeek && !saving;
+    final canChooseMeal =
+        editable &&
+        (widget.recipeToSchedule != null ||
+            !auth.isLoggedIn ||
+            !fetchingCatalog);
     final selected = dayOffset(monday, day);
     final today = DateUtils.isSameDay(selected, DateTime.now());
     return Theme(
@@ -222,6 +302,7 @@ class _PlannerScreenState extends State<PlannerScreen> {
         backgroundColor: colors.surface,
         body: SafeArea(
           child: SingleChildScrollView(
+            controller: scroll,
             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 28),
             child: Center(
               child: ConstrainedBox(
@@ -287,6 +368,31 @@ class _PlannerScreenState extends State<PlannerScreen> {
                       ),
                     ),
                     const SizedBox(height: 18),
+                    if (widget.recipeToSchedule case final recipe?)
+                      Card(
+                        color: colors.secondary,
+                        child: Padding(
+                          padding: const EdgeInsets.all(14),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                recipe.name,
+                                style: Theme.of(context).textTheme.titleMedium,
+                              ),
+                              const Text(
+                                'Pilih hari dan waktu makan untuk resep ini.',
+                              ),
+                              TextButton(
+                                onPressed: saving
+                                    ? null
+                                    : widget.onFinishScheduling,
+                                child: const Text('Batal'),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
                     WeekStrip(
                       monday: monday,
                       day: day,
@@ -353,10 +459,8 @@ class _PlannerScreenState extends State<PlannerScreen> {
                                   child: MealCard(
                                     slot: slot,
                                     recipe: current.mealFor(day, slot),
-                                    onChoose:
-                                        editable &&
-                                            !(auth.isLoggedIn &&
-                                                fetchingCatalog)
+                                    scheduling: widget.recipeToSchedule != null,
+                                    onChoose: canChooseMeal
                                         ? () => chooseMeal(slot)
                                         : null,
                                     onRemove: editable
