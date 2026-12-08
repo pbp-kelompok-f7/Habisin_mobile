@@ -55,7 +55,7 @@ Tamu bisa mencoba Meals Planner selama aplikasi terbuka. Setelah masuk, pengguna
 
 ## Link Figma
 
-[Desain Meals Planner di Figma](https://www.figma.com/design/bCa4vaUjhrcnm6TIb0zDP1/UI-UX?node-id=132-8)
+[Desain Habisin dari Athaya](https://www.figma.com/design/Xmbc4JFA0lFuRnI7Hdh2Wj/UI-UX-Habisin--Copy-?node-id=15-30) · [Frame Meals Planner pada desain awal](https://www.figma.com/design/bCa4vaUjhrcnm6TIb0zDP1/UI-UX?node-id=132-8)
 
 ## Daftar Endpoint Django REST Framework — Saved Meals & History (Ahsan Rifqi Prasetyo)
 
@@ -95,7 +95,9 @@ flutter test
 
 ## Menggunakan Meals Planner
 
-Buka **Planner**, pilih **Masuk untuk menyimpan**, lalu masuk dengan akun Django. Pilih hari dan waktu makan. Di **Katalog**, cari resep berdasarkan nama atau bahan. Di **Resep tersimpan**, pilih resep TheMealDB yang sebelumnya ditambahkan ke Saved Meals atau Bookmarks di akun Django yang sama. Daftar pribadi diambil saat dibuka dan hanya berada di memori aplikasi.
+Buka **Planner**, masuk dengan akun Django, lalu pilih hari dan waktu makan. Ketik nama resep atau bahan di **Katalog**. Saat sudah masuk, pencarian juga mengambil hasil dari Django sehingga resep di luar daftar awal bisa langsung dijadwalkan. Kalau koneksi terputus, hasil yang cocok dari katalog perangkat tetap ditampilkan.
+
+Untuk memakai bookmark, simpan resep dari tab **Recipes** ke salah satu kategori. Buka slot makan di **Planner**, pilih **Resep tersimpan**, lalu ketuk resep tadi. Daftar ini mengambil bookmark dan resep TheMealDB dari Saved Meals milik akun yang sedang masuk.
 
 Setelah Django mengonfirmasi pilihan, kartu menu, progres dari 21 waktu makan, dan daftar bahan ikut diperbarui. Tombol **Perbarui jadwal** mengambil perubahan dari web untuk minggu yang sedang dibuka dan mempertahankan hari yang dipilih. Menu percobaan tamu hanya bertahan selama sesi aplikasi.
 

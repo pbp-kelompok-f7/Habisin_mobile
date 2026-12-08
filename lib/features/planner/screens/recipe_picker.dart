@@ -76,8 +76,9 @@ class _RecipePickerState extends State<RecipePicker> {
   }
 
   Future<void> _searchCatalog() async {
-    if (_showSaved || _query.isEmpty || !AuthService.instance.isLoggedIn)
+    if (_showSaved || _query.isEmpty || !AuthService.instance.isLoggedIn) {
       return;
+    }
     final version = ++_searchVersion;
     final previous = _page;
     setState(() {
