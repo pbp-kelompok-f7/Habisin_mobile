@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:habisin_mobile/features/auth/services/auth_service.dart';
 import 'package:habisin_mobile/features/bookmarks/models/bookmarks_store.dart';
@@ -31,6 +33,7 @@ class MyHomePage extends StatefulWidget {
 
 class _MyHomePageState extends State<MyHomePage> {
   final _search = TextEditingController();
+  Timer? _searchTimer;
   late final DiscoveryApi api = widget.api ?? DiscoveryApi();
   late List<FridgeIngredient> fridge = _initialFridge();
   final selected = <String>{};
@@ -50,6 +53,7 @@ class _MyHomePageState extends State<MyHomePage> {
 
   @override
   void dispose() {
+    _searchTimer?.cancel();
     widget.bookmarks.removeListener(_refresh);
     AuthService.instance.removeListener(_onAuthChanged);
     _search.dispose();
@@ -97,9 +101,24 @@ class _MyHomePageState extends State<MyHomePage> {
     _reload();
   }
 
+  void applySearch() {
+    final text = _search.text.trim();
+    if (text != query) update(() => query = text);
+  }
+
+  void scheduleSearch(String text) {
+    _searchTimer?.cancel();
+    if (text.trim().isEmpty) {
+      applySearch();
+    } else {
+      _searchTimer = Timer(const Duration(milliseconds: 450), applySearch);
+    }
+  }
+
   void runSearch() {
+    _searchTimer?.cancel();
     FocusScope.of(context).unfocus();
-    update(() => query = _search.text.trim());
+    applySearch();
   }
 
   void toggleIngredient(String name) {
@@ -109,6 +128,7 @@ class _MyHomePageState extends State<MyHomePage> {
   }
 
   void clearFilters() {
+    _searchTimer?.cancel();
     _search.clear();
     update(() {
       query = '';
@@ -250,7 +270,11 @@ class _MyHomePageState extends State<MyHomePage> {
                     style: TextStyle(color: colors.onSurfaceVariant),
                   ),
                   const SizedBox(height: 16),
-                  _SearchField(controller: _search, onSearch: runSearch),
+                  _SearchField(
+                    controller: _search,
+                    onChanged: scheduleSearch,
+                    onSearch: runSearch,
+                  ),
                   const SizedBox(height: 16),
                   FridgeIngredientsCard(
                     fridge: fridge,
@@ -336,9 +360,14 @@ class _RecipeList extends StatelessWidget {
 }
 
 class _SearchField extends StatelessWidget {
-  const _SearchField({required this.controller, required this.onSearch});
+  const _SearchField({
+    required this.controller,
+    required this.onChanged,
+    required this.onSearch,
+  });
 
   final TextEditingController controller;
+  final ValueChanged<String> onChanged;
   final VoidCallback onSearch;
 
   @override
@@ -351,10 +380,15 @@ class _SearchField extends StatelessWidget {
     return TextField(
       controller: controller,
       textInputAction: TextInputAction.search,
+      onChanged: onChanged,
       onSubmitted: (_) => onSearch(),
       decoration: InputDecoration(
         hintText: 'Cari resep atau bahan',
-        prefixIcon: const Icon(Icons.search),
+        prefixIcon: IconButton(
+          tooltip: 'Cari resep',
+          icon: const Icon(Icons.search),
+          onPressed: onSearch,
+        ),
         filled: true,
         fillColor: Colors.white,
         border: border,

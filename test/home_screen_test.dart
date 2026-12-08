@@ -218,6 +218,41 @@ void main() {
     expect(backend.requests, isEmpty);
   });
 
+  testWidgets('typing sends the latest search without pressing Enter', (
+    tester,
+  ) async {
+    await pumpHome(tester);
+    final field = find.byType(TextField);
+    await tester.enterText(field, 'teri');
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.enterText(field, 'teriyaki');
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(backend.requests, isEmpty);
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.pumpAndSettle();
+    expect(backend.requests.single.url.queryParameters['q'], 'teriyaki');
+    expect(find.text('Teriyaki Chicken Casserole'), findsOneWidget);
+
+    await tester.enterText(field, '');
+    await tester.pumpAndSettle();
+    expect(find.text('Mulai cari resep'), findsOneWidget);
+    expect(backend.requests, hasLength(1));
+  });
+
+  testWidgets(
+    'the search icon submits immediately without a duplicate request',
+    (tester) async {
+      await pumpHome(tester);
+      await tester.enterText(find.byType(TextField), 'chicken');
+      await tester.tap(find.byTooltip('Cari resep'));
+      await tester.pump();
+      expect(backend.requests.single.url.queryParameters['q'], 'chicken');
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pumpAndSettle();
+      expect(backend.requests, hasLength(1));
+    },
+  );
+
   testWidgets('Searching loads recipes with the token and pages further', (
     tester,
   ) async {
