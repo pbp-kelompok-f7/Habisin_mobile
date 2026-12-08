@@ -11,7 +11,10 @@ enum MealSlot {
 
 /// Days are indexed from Monday (0) to Sunday (6).
 class WeeklyPlan {
-  WeeklyPlan();
+  WeeklyPlan({this.shoppingIngredients});
+
+  // A missing list means the server has not compared this week with the fridge.
+  final List<String>? shoppingIngredients;
 
   factory WeeklyPlan.fromJson(Map<String, dynamic> json) {
     final recipes = json['recipes'];
@@ -29,7 +32,16 @@ class WeeklyPlan {
       byId[recipe.id] = recipe;
     }
 
-    final plan = WeeklyPlan();
+    final shopping = json['shopping_ingredients'];
+    if (shopping != null &&
+        (shopping is! List || shopping.any((item) => item is! String))) {
+      throw const FormatException('Daftar belanja mingguan tidak sesuai.');
+    }
+    final plan = WeeklyPlan(
+      shoppingIngredients: shopping == null
+          ? null
+          : List<String>.unmodifiable(shopping as List),
+    );
     for (final entry in days.entries) {
       final day = int.tryParse(entry.key);
       final slots = entry.value;
