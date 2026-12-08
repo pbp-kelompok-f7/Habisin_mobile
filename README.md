@@ -55,7 +55,7 @@ Tamu bisa mencoba Meals Planner selama aplikasi terbuka. Setelah masuk, pengguna
 
 ## Link Figma
 
-[Desain Habisin dari Athaya](https://www.figma.com/design/Xmbc4JFA0lFuRnI7Hdh2Wj/UI-UX-Habisin--Copy-?node-id=15-30) · [Frame Meals Planner pada desain awal](https://www.figma.com/design/bCa4vaUjhrcnm6TIb0zDP1/UI-UX?node-id=132-8)
+[Rencana Makan di Figma Athaya](https://www.figma.com/design/Xmbc4JFA0lFuRnI7Hdh2Wj/UI-UX-Habisin--Copy-?node-id=2013-1724)
 
 ## Daftar Endpoint Django REST Framework — Saved Meals & History (Ahsan Rifqi Prasetyo)
 
@@ -95,13 +95,13 @@ flutter test
 
 ## Menggunakan Meals Planner
 
-Buka **Planner**, masuk dengan akun Django, lalu pilih hari dan waktu makan. Ketik nama resep atau bahan di **Katalog**. Saat sudah masuk, pencarian juga mengambil hasil dari Django sehingga resep di luar daftar awal bisa langsung dijadwalkan. Kalau koneksi terputus, hasil yang cocok dari katalog perangkat tetap ditampilkan.
+Buka **Rencana**, masuk dengan akun Django, lalu pilih tanggal dan slot makan. Cari resep di tab **Cocok dengan kulkas**, pilih satu hasil, lalu tekan **Tambahkan ke** slot tersebut. Pencarian akun mengambil resep dari Django, termasuk yang belum ada di katalog awal. Kalau koneksi terputus, hasil yang cocok dari katalog perangkat tetap ditampilkan.
 
-Untuk memakai bookmark, simpan resep dari tab **Recipes** ke salah satu kategori. Buka slot makan di **Planner**, pilih **Resep tersimpan**, lalu ketuk resep tadi. Daftar ini mengambil bookmark dan resep TheMealDB dari Saved Meals milik akun yang sedang masuk.
+Untuk memakai bookmark, simpan resep dari tab **Resep** ke salah satu kategori. Buka slot makan di **Rencana**, pilih tab **Bookmark**, lalu pilih dan tambahkan resep tadi. Daftar ini mengambil bookmark dan resep TheMealDB dari Saved Meals milik akun yang sedang masuk.
 
 Setelah Django mengonfirmasi pilihan, kartu menu, progres dari 21 waktu makan, dan daftar bahan ikut diperbarui. Tombol **Perbarui jadwal** mengambil perubahan dari web untuk minggu yang sedang dibuka dan mempertahankan hari yang dipilih. Menu percobaan tamu hanya bertahan selama sesi aplikasi.
 
-<img src="docs/meals-planner-mobile.png" alt="Planner di layar ponsel setelah Flan disimpan untuk sarapan hari Senin" width="260">
+<img src="docs/meals-planner-mobile.png" alt="Jadwal Selasa dengan sarapan, makan siang, dan slot makan malam kosong" width="260"> <img src="docs/meals-planner-picker.png" alt="Pemilihan resep untuk makan malam sebelum dikonfirmasi" width="260">
 
 ### Endpoint Meals Planner
 
@@ -128,7 +128,7 @@ Untuk menguji sinkronisasi, gunakan satu server Django dan masuk dengan akun yan
 
 ### Sumber dan penggunaan AI untuk Meals Planner
 
-Tampilan planner mengacu pada [desain Figma kelompok](https://www.figma.com/design/bCa4vaUjhrcnm6TIb0zDP1/UI-UX?node-id=132-8). Data resep dan foto katalog berasal dari [TheMealDB](https://www.themealdb.com/). Logo aplikasi menggunakan aset dari [repositori web Habisin](https://github.com/pbp-kelompok-f7/Habisin/blob/main/static/svg/favicon.svg).
+Tampilan planner mengacu pada frame [Rencana Makan](https://www.figma.com/design/Xmbc4JFA0lFuRnI7Hdh2Wj/UI-UX-Habisin--Copy-?node-id=2013-1728), [pemilihan resep](https://www.figma.com/design/Xmbc4JFA0lFuRnI7Hdh2Wj/UI-UX-Habisin--Copy-?node-id=2013-1935), dan [konfirmasi penambahan menu](https://www.figma.com/design/Xmbc4JFA0lFuRnI7Hdh2Wj/UI-UX-Habisin--Copy-?node-id=2013-2087). Data resep dan foto katalog berasal dari [TheMealDB](https://www.themealdb.com/). Logo aplikasi menggunakan aset dari [repositori web Habisin](https://github.com/pbp-kelompok-f7/Habisin/blob/main/static/svg/favicon.svg).
 
 OpenAI Codex digunakan untuk membantu mengimplementasikan tampilan Flutter, konfigurasi alamat API, dan sinkronisasi menu dengan Django, serta menulis dan menjalankan tes. Pengujian mencakup simpan, ganti, hapus, dan pembacaan ulang menu dari akun yang sama.
 
