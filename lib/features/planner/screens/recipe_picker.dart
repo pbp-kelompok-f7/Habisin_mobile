@@ -2,9 +2,12 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:habisin_mobile/features/auth/services/auth_service.dart';
+import 'package:habisin_mobile/features/discovery/models/discovery.dart';
+import 'package:habisin_mobile/features/discovery/services/discovery_api.dart';
 import 'package:habisin_mobile/features/planner/services/recipe_catalog.dart';
 import 'package:habisin_mobile/shared/models/recipe.dart';
 import 'package:habisin_mobile/shared/widgets/recipe_thumbnail.dart';
+import 'package:http/http.dart' as http;
 
 class RecipePicker extends StatefulWidget {
   const RecipePicker({
@@ -28,10 +31,16 @@ class RecipePicker extends StatefulWidget {
 
 class _RecipePickerState extends State<RecipePicker> {
   final _controller = TextEditingController();
+  final _client = http.Client();
+  late final _discovery = DiscoveryApi(client: _client);
   Timer? _debounce;
   String _query = '';
   bool _showSaved = false;
   Future<List<MealRecipe>>? _savedRecipes;
+  RecipePage? _page;
+  bool _searching = false;
+  String? _searchError;
+  int _searchVersion = 0;
 
   @override
   void initState() {
@@ -46,6 +55,7 @@ class _RecipePickerState extends State<RecipePicker> {
       _query = '';
       _savedRecipes = null;
       _showSaved = false;
+      _resetSearch();
     });
   }
 
@@ -54,13 +64,64 @@ class _RecipePickerState extends State<RecipePicker> {
     AuthService.instance.removeListener(_sessionChanged);
     _debounce?.cancel();
     _controller.dispose();
+    _client.close();
     super.dispose();
+  }
+
+  void _resetSearch() {
+    _searchVersion++;
+    _page = null;
+    _searching = false;
+    _searchError = null;
+  }
+
+  Future<void> _searchCatalog() async {
+    if (_showSaved || _query.isEmpty || !AuthService.instance.isLoggedIn)
+      return;
+    final version = ++_searchVersion;
+    final previous = _page;
+    setState(() {
+      _searching = true;
+      _searchError = null;
+    });
+    try {
+      final page = await _discovery.getRecipes(
+        query: _query,
+        page: (previous?.page ?? 0) + 1,
+      );
+      if (mounted && version == _searchVersion) {
+        setState(() => _page = previous?.append(page) ?? page);
+      }
+    } catch (error) {
+      if (mounted && version == _searchVersion) {
+        setState(() => _searchError = describeError(error));
+      }
+    } finally {
+      if (mounted && version == _searchVersion) {
+        setState(() => _searching = false);
+      }
+    }
   }
 
   void _applyQuery(String value) {
     _debounce?.cancel();
     final query = value.trim().toLowerCase();
-    if (query != _query) setState(() => _query = query);
+    if (query == _query) return;
+    setState(() {
+      _query = query;
+      _resetSearch();
+    });
+    _searchCatalog();
+  }
+
+  void _selectSource(Set<bool> selected) {
+    _debounce?.cancel();
+    setState(() {
+      _showSaved = selected.single;
+      _query = _controller.text.trim().toLowerCase();
+      _resetSearch();
+    });
+    _searchCatalog();
   }
 
   void _scheduleSearch(String value) {
@@ -103,7 +164,7 @@ class _RecipePickerState extends State<RecipePicker> {
         ? saved.data ?? const <MealRecipe>[]
         : widget.recipes;
     final terms = _query.split(RegExp(r'\s+'));
-    final recipes = _query.isEmpty
+    final localMatches = _query.isEmpty
         ? source
         : source.where((recipe) {
             final searchable = [
@@ -112,6 +173,18 @@ class _RecipePickerState extends State<RecipePicker> {
             ].join(' ').toLowerCase();
             return terms.every(searchable.contains);
           }).toList();
+    final byId = <String, MealRecipe>{};
+    for (final recipe in _page?.recipes ?? const <DiscoveryRecipe>[]) {
+      final meal = recipe.toPlannerRecipe();
+      byId[meal.id] = meal;
+    }
+    for (final recipe in localMatches) {
+      byId.putIfAbsent(recipe.id, () => recipe);
+    }
+    final recipes = byId.values;
+    final resultCount = _page?.hasNext == true
+        ? '${recipes.length} resep ditampilkan'
+        : '${recipes.length} resep ditemukan';
     return Scaffold(
       backgroundColor: colors.surface,
       appBar: AppBar(title: const Text('Habisin')),
@@ -154,13 +227,13 @@ class _RecipePickerState extends State<RecipePicker> {
                       ),
                     ],
                     selected: {_showSaved},
-                    onSelectionChanged: (selection) =>
-                        setState(() => _showSaved = selection.single),
+                    onSelectionChanged: _selectSource,
                   ),
                   const SizedBox(height: 16),
                 ],
                 TextField(
                   controller: _controller,
+                  maxLength: 100,
                   textInputAction: TextInputAction.search,
                   onSubmitted: (value) {
                     _applyQuery(value);
@@ -169,6 +242,7 @@ class _RecipePickerState extends State<RecipePicker> {
                   onChanged: _scheduleSearch,
                   decoration: InputDecoration(
                     labelText: 'Cari resep atau bahan',
+                    counterText: '',
                     prefixIcon: const Icon(Icons.search),
                     suffixIcon: ValueListenableBuilder<TextEditingValue>(
                       valueListenable: _controller,
@@ -203,12 +277,32 @@ class _RecipePickerState extends State<RecipePicker> {
                     ],
                   )
                 else ...[
+                  if (_searching)
+                    const LinearProgressIndicator(
+                      semanticsLabel: 'Mencari resep di server',
+                    ),
+                  if (_searchError case final error?)
+                    Column(
+                      children: [
+                        Text(error, textAlign: TextAlign.center),
+                        if (recipes.isNotEmpty)
+                          Text(
+                            _page == null
+                                ? 'Menampilkan hasil dari katalog di perangkat.'
+                                : 'Hasil sebelumnya tetap tersedia.',
+                          ),
+                        TextButton(
+                          onPressed: _searchCatalog,
+                          child: const Text('Coba lagi'),
+                        ),
+                      ],
+                    ),
                   if (_query.isNotEmpty && recipes.isNotEmpty)
                     Padding(
                       padding: const EdgeInsets.only(bottom: 10),
                       child: Semantics(
                         liveRegion: true,
-                        label: '${recipes.length} resep ditemukan',
+                        label: resultCount,
                         excludeSemantics: true,
                         child: Align(
                           alignment: Alignment.centerLeft,
@@ -217,8 +311,8 @@ class _RecipePickerState extends State<RecipePicker> {
                                 ? Duration.zero
                                 : const Duration(milliseconds: 140),
                             child: Text(
-                              '${recipes.length} resep ditemukan',
-                              key: ValueKey(recipes.length),
+                              resultCount,
+                              key: ValueKey(resultCount),
                               style: Theme.of(context).textTheme.bodyMedium
                                   ?.copyWith(color: colors.onSurfaceVariant),
                             ),
@@ -226,7 +320,7 @@ class _RecipePickerState extends State<RecipePicker> {
                         ),
                       ),
                     ),
-                  if (recipes.isEmpty)
+                  if (recipes.isEmpty && !_searching && _searchError == null)
                     Padding(
                       padding: const EdgeInsets.all(20),
                       child: Column(
@@ -263,6 +357,13 @@ class _RecipePickerState extends State<RecipePicker> {
                             ? null
                             : () => Navigator.pop<MealRecipe>(context, recipe),
                       ),
+                    ),
+                  if (_page?.hasNext == true &&
+                      !_searching &&
+                      _searchError == null)
+                    TextButton(
+                      onPressed: _searchCatalog,
+                      child: const Text('Muat lebih banyak resep'),
                     ),
                 ],
               ],
