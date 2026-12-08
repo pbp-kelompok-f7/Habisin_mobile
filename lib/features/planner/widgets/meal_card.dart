@@ -112,7 +112,7 @@ class MealCard extends StatelessWidget {
                     );
                     final scale =
                         MediaQuery.textScalerOf(context).scale(16) / 16;
-                    if (bounds.maxWidth < 290 * scale) {
+                    if (scheduling || bounds.maxWidth < 290 * scale) {
                       return Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [label, const SizedBox(height: 4), actions],

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:habisin_mobile/features/auth/services/auth_service.dart';
 import 'package:habisin_mobile/features/bookmarks/models/bookmarks_store.dart';
 import 'package:habisin_mobile/features/bookmarks/screens/bookmarks_screen.dart';
 import 'package:habisin_mobile/features/discovery/services/discovery_api.dart';
@@ -7,6 +8,7 @@ import 'package:habisin_mobile/features/planner/models/weekly_plan.dart';
 import 'package:habisin_mobile/features/home/home_screen.dart';
 import 'package:habisin_mobile/features/planner/screens/planner_screen.dart';
 import 'package:habisin_mobile/features/saved_meals/screens/saved_meals_page.dart';
+import 'package:habisin_mobile/shared/models/recipe.dart';
 
 const _fridgeTab = 0;
 const _recipesTab = 2;
@@ -25,8 +27,32 @@ class MainShell extends StatefulWidget {
 class _MainShellState extends State<MainShell> {
   final weeks = <DateTime, WeeklyPlan>{};
   final bookmarks = BookmarksStore.sample();
+  final recipeToSchedule = ValueNotifier<MealRecipe?>(null);
   final _navigatorKeys = List.generate(5, (_) => GlobalKey<NavigatorState>());
   int tab = _recipesTab;
+
+  @override
+  void initState() {
+    super.initState();
+    AuthService.instance.addListener(cancelScheduling);
+  }
+
+  @override
+  void dispose() {
+    AuthService.instance.removeListener(cancelScheduling);
+    recipeToSchedule.dispose();
+    super.dispose();
+  }
+
+  void cancelScheduling() => recipeToSchedule.value = null;
+
+  void openPlannerFor(MealRecipe recipe) {
+    _navigatorKeys[_plannerTab].currentState?.popUntil(
+      (route) => route.isFirst,
+    );
+    recipeToSchedule.value = recipe;
+    setState(() => tab = _plannerTab);
+  }
 
   Widget tabNavigator(int index, Widget root) {
     final key = _navigatorKeys[index];
@@ -54,17 +80,30 @@ class _MainShellState extends State<MainShell> {
               bookmarks: bookmarks,
               api: widget.discoveryApi,
               onOpenFridge: () => setState(() => tab = _fridgeTab),
-              onOpenPlanner: () => setState(() => tab = _plannerTab),
+              onPlanRecipe: openPlannerFor,
               onOpenSavedMeals: () => setState(() => tab = _savedMealsTab),
             ),
           ),
-          tabNavigator(3, PlannerScreen(weeks: weeks)),
+          tabNavigator(
+            _plannerTab,
+            ValueListenableBuilder<MealRecipe?>(
+              valueListenable: recipeToSchedule,
+              builder: (context, recipe, _) => PlannerScreen(
+                weeks: weeks,
+                recipeToSchedule: recipe,
+                onFinishScheduling: cancelScheduling,
+              ),
+            ),
+          ),
           tabNavigator(4, const SavedMealsPage()),
         ],
       ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: tab,
-        onDestinationSelected: (index) => setState(() => tab = index),
+        onDestinationSelected: (index) {
+          if (index != _plannerTab) cancelScheduling();
+          setState(() => tab = index);
+        },
         backgroundColor: colors.surface,
         indicatorColor: colors.primary,
         destinations: [
