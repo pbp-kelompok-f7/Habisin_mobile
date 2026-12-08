@@ -18,18 +18,23 @@ void main() {
 
       await tester.pumpWidget(const MyApp());
       expect(find.text('Habisin'), findsOneWidget);
-      await tap(find.text('Planner'));
+      await tap(find.text('Rencana'));
       expect(find.byType(BackButton), findsNothing);
       await tap(find.text('Sen'));
       await tap(find.byTooltip('Tambah Sarapan'));
-      expect(find.byType(BackButton), findsOneWidget);
-      expect(find.byType(NavigationBar), findsOneWidget);
+      expect(find.byTooltip('Tutup pilihan resep'), findsOneWidget);
+      final confirmation = find.widgetWithText(
+        FilledButton,
+        'Tambahkan ke sarapan',
+      );
+      expect(tester.widget<FilledButton>(confirmation).onPressed, isNull);
 
       await tester.enterText(find.byType(TextField), 'bayam');
       await tester.pump(const Duration(milliseconds: 180));
       await tester.pumpAndSettle();
       expect(find.text('Sup Ayam Wortel Kentang'), findsNothing);
       await tap(find.text('Omelet Bayam Keju'));
+      await tap(confirmation);
       expect(find.text('Omelet Bayam Keju'), findsOneWidget);
       expect(find.text('1 dari 21 waktu makan'), findsOneWidget);
       expect(find.text('bayam'), findsOneWidget);
@@ -43,6 +48,7 @@ void main() {
 
       await tap(find.byTooltip('Ganti Sarapan'));
       await tap(find.text('Nasi Goreng Sisa Sayur'));
+      await tap(confirmation);
       expect(find.text('Nasi Goreng Sisa Sayur'), findsOneWidget);
       expect(find.text('1 dari 21 waktu makan'), findsOneWidget);
       expect(find.text('bayam'), findsNothing);
@@ -71,7 +77,7 @@ void main() {
     await tester.tap(
       find.descendant(
         of: find.byType(NavigationBar),
-        matching: find.text('Fridge'),
+        matching: find.text('Kulkas'),
       ),
     );
     await tester.pumpAndSettle();

@@ -7,6 +7,23 @@ void main() {
   final friedRice = sampleRecipes[1];
   final omelet = sampleRecipes[2];
 
+  test('distinguishes a stocked fridge from an unchecked inventory', () {
+    final week = <String, dynamic>{'recipes': [], 'meals': <String, dynamic>{}};
+    expect(WeeklyPlan.fromJson(week).shoppingIngredients, isNull);
+    expect(
+      WeeklyPlan.fromJson({...week, 'shopping_ingredients': []})
+          .shoppingIngredients,
+      isEmpty,
+    );
+    expect(
+      WeeklyPlan.fromJson({
+        ...week,
+        'shopping_ingredients': ['Rice'],
+      }).shoppingIngredients,
+      ['Rice'],
+    );
+  });
+
   test('reads saved Django recipes without requiring cooking time', () {
     final recipe = MealRecipe.fromJson({
       'id': 'mealdb:123',

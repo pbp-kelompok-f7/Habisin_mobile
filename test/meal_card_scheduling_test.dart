@@ -86,7 +86,7 @@ void main() {
       onChoose: () => choices++,
       onRemove: () => removals++,
     );
-    await tester.tap(find.text('Ganti'));
+    await tester.tap(find.byTooltip('Ganti Makan siang'));
     await tester.tap(find.byTooltip('Hapus Makan siang'));
     expect(choices, 1);
     expect(removals, 1);

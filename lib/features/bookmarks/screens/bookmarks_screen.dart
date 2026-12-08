@@ -38,7 +38,26 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
     super.dispose();
   }
 
-  void _refresh() => setState(() {});
+  void _refresh() {
+    if (!store.categories.contains(selected)) {
+      final id = selected?.id;
+      selected =
+          store.categories
+              .where((category) => id != null && category.id == id)
+              .firstOrNull ??
+          store.categories.firstOrNull;
+      query = '';
+      _search.clear();
+    }
+    setState(() {});
+  }
+
+  void showFailure(Exception error) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(error.toString())));
+  }
 
   void select(BookmarkCategory category) {
     _search.clear();
@@ -71,15 +90,25 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
   }
 
   Future<void> createCategory() async {
+    final session = store.session;
     final name = await askName(title: 'Kategori baru');
-    if (!mounted || name == null) return;
-    select(store.create(name));
+    if (!mounted || name == null || session != store.session) return;
+    try {
+      final category = await store.create(name);
+      if (mounted) select(category);
+    } on Exception catch (error) {
+      showFailure(error);
+    }
   }
 
   Future<void> renameCategory(BookmarkCategory category) async {
     final name = await askName(title: 'Ganti nama kategori', editing: category);
     if (!mounted || name == null) return;
-    setState(() => store.rename(category, name));
+    try {
+      await store.rename(category, name);
+    } on Exception catch (error) {
+      showFailure(error);
+    }
   }
 
   Future<void> deleteCategory(BookmarkCategory category) async {
@@ -109,17 +138,24 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
       ),
     );
     if (!mounted || confirmed != true) return;
-    store.delete(category);
-    _search.clear();
-    setState(() {
-      selected = store.categories.firstOrNull;
-      query = '';
-    });
+    try {
+      await store.delete(category);
+    } on Exception catch (error) {
+      showFailure(error);
+    }
   }
 
-  void removeRecipe(BookmarkCategory category, MealRecipe recipe) {
-    final index = category.recipes.indexOf(recipe);
-    setState(() => category.recipes.removeAt(index));
+  Future<void> removeRecipe(
+    BookmarkCategory category,
+    MealRecipe recipe,
+  ) async {
+    try {
+      await store.removeRecipe(category, recipe);
+    } on Exception catch (error) {
+      showFailure(error);
+      return;
+    }
+    if (!mounted || !store.categories.contains(category)) return;
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(
@@ -127,9 +163,17 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
           content: Text('${recipe.name} dihapus dari ${category.name}.'),
           action: SnackBarAction(
             label: 'Urungkan',
-            onPressed: () {
+            onPressed: () async {
               if (!mounted || !store.categories.contains(category)) return;
-              setState(() => category.recipes.insert(index, recipe));
+              try {
+                await store.saveTo(recipe, {
+                  for (final candidate in store.categories)
+                    if (candidate == category || candidate.contains(recipe))
+                      candidate,
+                });
+              } on Exception catch (error) {
+                showFailure(error);
+              }
             },
           ),
         ),
@@ -158,14 +202,34 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
                   style: TextStyle(color: colors.onSurfaceVariant),
                 ),
                 const SizedBox(height: 16),
-                _CategoriesCard(
-                  categories: loggedIn ? store.categories : [_guestAll],
-                  selected: loggedIn ? category : _guestAll,
-                  onSelect: loggedIn ? select : (_) {},
-                  onCreate: loggedIn ? createCategory : null,
-                ),
-                const SizedBox(height: 26),
-                if (category != null) ..._categoryContent(category, colors),
+                if (loggedIn && store.loading)
+                  const LinearProgressIndicator()
+                else if (loggedIn && store.loadError != null) ...[
+                  Text(store.loadError!),
+                  TextButton(
+                    onPressed: () => store.load(refresh: true),
+                    child: const Text('Coba lagi'),
+                  ),
+                ] else ...[
+                  AbsorbPointer(
+                    absorbing: store.saving,
+                    child: _CategoriesCard(
+                      categories: loggedIn ? store.categories : [_guestAll],
+                      selected: loggedIn ? category : _guestAll,
+                      onSelect: loggedIn ? select : (_) {},
+                      onCreate: loggedIn ? createCategory : null,
+                    ),
+                  ),
+                  const SizedBox(height: 26),
+                  if (category != null)
+                    AbsorbPointer(
+                      absorbing: store.saving,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: _categoryContent(category, colors),
+                      ),
+                    ),
+                ],
               ],
             ),
           ),
@@ -204,7 +268,9 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
           ),
           IconButton.outlined(
             tooltip: 'Ganti nama kategori',
-            onPressed: () => renameCategory(category),
+            onPressed: category.isDefault
+                ? null
+                : () => renameCategory(category),
             style: IconButton.styleFrom(
               backgroundColor: Colors.white,
               side: BorderSide(color: colors.outlineVariant),
@@ -214,7 +280,9 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
           const SizedBox(width: 8),
           IconButton.outlined(
             tooltip: 'Hapus kategori',
-            onPressed: () => deleteCategory(category),
+            onPressed: category.isDefault
+                ? null
+                : () => deleteCategory(category),
             style: IconButton.styleFrom(
               backgroundColor: Colors.white,
               side: BorderSide(color: colors.outlineVariant),

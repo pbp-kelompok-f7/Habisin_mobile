@@ -455,7 +455,7 @@ void main() {
 
       final displayedWeek = planner.weekReads.last;
       final readCount = planner.weekReads.length;
-      await tap(tester, find.text('Perbarui jadwal'));
+      await tap(tester, find.byTooltip('Perbarui jadwal'));
       expect(planner.weekReads.length, readCount + 1);
       expect(planner.weekReads.last, displayedWeek);
       expect(find.text('Teriyaki tersimpan di Django'), findsOneWidget);
@@ -510,7 +510,7 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(home: MainShell(discoveryApi: backend.api)),
       );
-      await tap(tester, find.text('Planner'));
+      await tap(tester, find.text('Rencana'));
       await tap(tester, find.text('Rab'));
       expect(find.text('0 dari 21 waktu makan'), findsOneWidget);
       expect(find.text('Teriyaki Chicken Casserole'), findsNothing);

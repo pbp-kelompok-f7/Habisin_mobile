@@ -287,7 +287,7 @@ void main() {
   });
 
   group('Navigation between Home, Saved Meals, and Riwayat', () {
-    testWidgets('navigates via untouched bottom nav and segmented TabSwitcher',
+    testWidgets('opens saved meals from the bottom bar and switches to history',
         (WidgetTester tester) async {
       await tester.binding.setSurfaceSize(const Size(430, 950));
       addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -300,7 +300,7 @@ void main() {
       await tester.pumpWidget(const MyApp());
       expect(find.byType(MyHomePage), findsOneWidget);
 
-      await tester.tap(navItem('Saved Meals'));
+      await tester.tap(navItem('Tersimpan'));
       await tester.pumpAndSettle();
 
       expect(find.byType(SavedMealsPage), findsOneWidget);
@@ -316,7 +316,7 @@ void main() {
 
       expect(find.text('Ubah catatan'), findsWidgets);
 
-      await tester.tap(navItem('Recipes'));
+      await tester.tap(navItem('Resep'));
       await tester.pumpAndSettle();
 
       expect(find.byType(MyHomePage), findsOneWidget);

@@ -101,7 +101,10 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final recipe = widget.recipe.toMealRecipe();
-    final saved = widget.bookmarks.isSaved(recipe);
+    final saved = widget.bookmarks.isSaved(
+      recipe,
+      initial: widget.recipe.bookmarked,
+    );
     return Scaffold(
       backgroundColor: colors.surface,
       appBar: AppBar(

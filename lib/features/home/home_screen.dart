@@ -380,7 +380,10 @@ class _RecipeList extends StatelessWidget {
             padding: const EdgeInsets.only(bottom: 12),
             child: DiscoveryRecipeCard(
               recipe: recipe,
-              saved: bookmarks.isSaved(recipe.toMealRecipe()),
+              saved: bookmarks.isSaved(
+                recipe.toMealRecipe(),
+                initial: recipe.bookmarked,
+              ),
               onTap: () => onOpen(recipe),
               onSave: () => showSaveToCategorySheet(
                 context,

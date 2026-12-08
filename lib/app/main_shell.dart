@@ -26,7 +26,7 @@ class MainShell extends StatefulWidget {
 
 class _MainShellState extends State<MainShell> {
   final weeks = <DateTime, WeeklyPlan>{};
-  final bookmarks = BookmarksStore.sample();
+  final bookmarks = BookmarksStore.connected();
   final recipeToSchedule = ValueNotifier<MealRecipe?>(null);
   final _navigatorKeys = List.generate(5, (_) => GlobalKey<NavigatorState>());
   int tab = _recipesTab;
@@ -40,6 +40,7 @@ class _MainShellState extends State<MainShell> {
   @override
   void dispose() {
     AuthService.instance.removeListener(cancelScheduling);
+    bookmarks.dispose();
     recipeToSchedule.dispose();
     super.dispose();
   }
@@ -98,28 +99,57 @@ class _MainShellState extends State<MainShell> {
           tabNavigator(4, const SavedMealsPage()),
         ],
       ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: tab,
-        onDestinationSelected: (index) {
-          if (index != _plannerTab) cancelScheduling();
-          setState(() => tab = index);
-        },
-        backgroundColor: colors.surface,
-        indicatorColor: colors.primary,
-        destinations: [
-          for (final (icon, label) in [
-            (Icons.kitchen_outlined, 'Fridge'),
-            (Icons.bookmark_border, 'Bookmarks'),
-            (Icons.rice_bowl_outlined, 'Recipes'),
-            (Icons.calendar_month_outlined, 'Planner'),
-            (Icons.assignment_turned_in_outlined, 'Saved Meals'),
-          ])
-            NavigationDestination(
-              icon: Icon(icon),
-              selectedIcon: Icon(icon, color: colors.onPrimary),
-              label: label,
+      bottomNavigationBar: DecoratedBox(
+        decoration: const BoxDecoration(
+          border: Border(top: BorderSide(color: Color(0xFFD9D2C7))),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.only(top: 1),
+          child: NavigationBar(
+            height: 64,
+            selectedIndex: tab,
+            onDestinationSelected: (index) {
+              if (index == 1) bookmarks.load(refresh: true);
+              if (index != _plannerTab) cancelScheduling();
+              setState(() => tab = index);
+            },
+            backgroundColor: const Color(0xFFF8EDDD),
+            elevation: 0,
+            indicatorColor: Colors.transparent,
+            labelTextStyle: WidgetStateProperty.resolveWith(
+              (states) => TextStyle(
+                fontSize: 11,
+                fontWeight: states.contains(WidgetState.selected)
+                    ? FontWeight.w700
+                    : FontWeight.w500,
+                color: const Color(0xFF304B3D),
+              ),
             ),
-        ],
+            destinations: [
+              for (final (icon, label) in [
+                (Icons.kitchen_outlined, 'Kulkas'),
+                (Icons.bookmark_border, 'Bookmark'),
+                (Icons.rice_bowl_outlined, 'Resep'),
+                (Icons.calendar_month_outlined, 'Rencana'),
+                (Icons.assignment_turned_in_outlined, 'Tersimpan'),
+              ])
+                NavigationDestination(
+                  icon: Icon(icon, size: 22, color: colors.onSurfaceVariant),
+                  selectedIcon: Container(
+                    width: 56,
+                    height: 28,
+                    alignment: Alignment.center,
+                    decoration: const ShapeDecoration(
+                      color: Color(0xFF304B3D),
+                      shape: StadiumBorder(),
+                    ),
+                    child: Icon(icon, size: 22, color: colors.onPrimary),
+                  ),
+                  label: label,
+                ),
+            ],
+          ),
+        ),
       ),
     );
   }

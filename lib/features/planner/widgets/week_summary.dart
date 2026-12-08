@@ -11,7 +11,8 @@ class WeekSummary extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    final ingredients = plan.ingredients;
+    final missing = plan.shoppingIngredients;
+    final ingredients = missing ?? plan.ingredients;
     final cardDecoration = BoxDecoration(
       color: Colors.white,
       border: Border.all(color: colors.outlineVariant),
@@ -31,13 +32,34 @@ class WeekSummary extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Bahan yang perlu dibeli', style: titleStyle),
+              Row(
+                children: [
+                  Icon(
+                    Icons.shopping_cart_outlined,
+                    color: colors.primary,
+                    size: 19,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      missing == null
+                          ? 'Bahan menu minggu ini'
+                          : 'Perlu dibeli minggu ini',
+                      style: titleStyle,
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  Text('${ingredients.length} bahan', style: bodyStyle),
+                ],
+              ),
               const SizedBox(height: 10),
               if (ingredients.isEmpty)
                 Text(
                   plan.total == 0
                       ? 'Pilih menu untuk melihat daftar bahan.'
-                      : 'Resep yang dipilih belum mencantumkan bahan.',
+                      : plan.ingredients.isEmpty
+                      ? 'Resep yang dipilih belum mencantumkan bahan.'
+                      : 'Semua bahan yang tercantum sudah ada di kulkasmu.',
                   style: bodyStyle,
                 )
               else ...[
@@ -67,11 +89,6 @@ class WeekSummary extends StatelessWidget {
                         ),
                       ),
                   ],
-                ),
-                const SizedBox(height: 9),
-                Text(
-                  'Bahan dari menu yang dipilih minggu ini.',
-                  style: bodyStyle,
                 ),
               ],
             ],
