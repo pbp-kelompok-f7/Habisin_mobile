@@ -18,7 +18,7 @@ void main() {
 
       await tester.pumpWidget(const MyApp());
       expect(find.text('Habisin'), findsOneWidget);
-      await tap(find.text('Planner'));
+      await tap(find.text('Rencana'));
       expect(find.byType(BackButton), findsNothing);
       await tap(find.text('Sen'));
       await tap(find.byTooltip('Tambah Sarapan'));
@@ -71,7 +71,7 @@ void main() {
     await tester.tap(
       find.descendant(
         of: find.byType(NavigationBar),
-        matching: find.text('Fridge'),
+        matching: find.text('Kulkas'),
       ),
     );
     await tester.pumpAndSettle();

@@ -9,7 +9,7 @@ Future<void> openPlanner(WidgetTester tester, Size size) async {
   tester.view.physicalSize = size;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(const MyApp());
-  await tester.tap(find.text('Planner'));
+  await tester.tap(find.text('Rencana'));
   await tester.pumpAndSettle();
 }
 

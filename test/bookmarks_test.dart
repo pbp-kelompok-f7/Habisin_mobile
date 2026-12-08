@@ -15,7 +15,7 @@ void main() {
     await tester.tap(
       find.descendant(
         of: find.byType(NavigationBar),
-        matching: find.text('Bookmarks'),
+        matching: find.text('Bookmark'),
       ),
     );
     await tester.pumpAndSettle();
