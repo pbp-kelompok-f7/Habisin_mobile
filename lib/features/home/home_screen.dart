@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:habisin_mobile/features/auth/screens/login_screen.dart';
 import 'package:habisin_mobile/features/auth/services/auth_service.dart';
 import 'package:habisin_mobile/features/bookmarks/models/bookmarks_store.dart';
 import 'package:habisin_mobile/features/discovery/models/discovery.dart';
@@ -37,6 +38,7 @@ class _MyHomePageState extends State<MyHomePage> {
   late final DiscoveryApi api = widget.api ?? DiscoveryApi();
   late List<FridgeIngredient> fridge = _initialFridge();
   final selected = <String>{};
+  Set<String>? _guestSearchIngredients;
   String query = '';
   Future<RecipePage>? _recipesFuture;
   bool _loadingMore = false;
@@ -66,9 +68,22 @@ class _MyHomePageState extends State<MyHomePage> {
       AuthService.instance.isLoggedIn ? sampleFridge() : [];
 
   void _onAuthChanged() {
+    final retained = AuthService.instance.isLoggedIn
+        ? _guestSearchIngredients
+        : null;
+    _guestSearchIngredients = null;
     update(() {
       fridge = _initialFridge();
       selected.clear();
+      if (retained != null) {
+        selected.addAll(retained);
+        final known = fridge.map((ingredient) => ingredient.name).toSet();
+        fridge.addAll(
+          retained
+              .where((name) => !known.contains(name))
+              .map(FridgeIngredient.new),
+        );
+      }
     });
   }
 
@@ -166,6 +181,27 @@ class _MyHomePageState extends State<MyHomePage> {
     });
   }
 
+  Future<void> _signInForSearch() async {
+    final auth = AuthService.instance;
+    final token = auth.token;
+    final profile = auth.profile;
+    _guestSearchIngredients = token == null ? Set.of(selected) : null;
+    await Navigator.of(context, rootNavigator: true).push<void>(
+      MaterialPageRoute(
+        builder: (_) => const LoginScreen(returnOnSuccess: true),
+      ),
+    );
+    _guestSearchIngredients = null;
+    // A successful login can refresh the profile while reissuing the same token.
+    // A changed token already triggers _onAuthChanged and reloads the search.
+    if (mounted &&
+        token != null &&
+        auth.token == token &&
+        !identical(auth.profile, profile)) {
+      await _reload();
+    }
+  }
+
   Widget _results() {
     if (_recipesFuture == null) {
       return const _Notice(
@@ -185,6 +221,25 @@ class _MyHomePageState extends State<MyHomePage> {
           );
         }
         if (snapshot.hasError) {
+          final error = snapshot.error;
+          if (error is ApiException &&
+              (error.statusCode == 401 || error.statusCode == 403)) {
+            final action = AuthService.instance.isLoggedIn
+                ? 'Masuk lagi'
+                : 'Masuk';
+            return _Notice(
+              icon: Icons.lock_outline,
+              title: '$action untuk mencari resep',
+              message: 'Pencarianmu akan dilanjutkan setelah masuk.',
+              actions: [
+                FilledButton.icon(
+                  onPressed: _signInForSearch,
+                  icon: const Icon(Icons.login),
+                  label: Text(action),
+                ),
+              ],
+            );
+          }
           return _Notice(
             icon: Icons.cloud_off_outlined,
             title: 'Gagal memuat resep',
