@@ -455,7 +455,7 @@ void main() {
 
       final displayedWeek = planner.weekReads.last;
       final readCount = planner.weekReads.length;
-      await tap(tester, find.text('Perbarui jadwal'));
+      await tap(tester, find.byTooltip('Perbarui jadwal'));
       expect(planner.weekReads.length, readCount + 1);
       expect(planner.weekReads.last, displayedWeek);
       expect(find.text('Teriyaki tersimpan di Django'), findsOneWidget);

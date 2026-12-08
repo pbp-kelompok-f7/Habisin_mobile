@@ -47,6 +47,14 @@ void main() {
       lessThan(size.height - keyboardHeight),
     );
     await tester.tap(recipe);
+    await tester.pump();
+    final confirm = find.text('Tambahkan ke sarapan');
+    expect(confirm.hitTestable(), findsOneWidget);
+    expect(
+      tester.getRect(confirm).bottom,
+      lessThan(size.height - keyboardHeight),
+    );
+    await tester.tap(confirm);
     tester.view.resetViewInsets();
     await tester.pumpAndSettle();
 

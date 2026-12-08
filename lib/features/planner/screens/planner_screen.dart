@@ -44,6 +44,7 @@ class _PlannerScreenState extends State<PlannerScreen> {
   bool catalogFromCache = false;
   int weekRequest = 0;
   int catalogRequest = 0;
+  ScaffoldFeatureController<SnackBar, SnackBarClosedReason>? mealFeedback;
 
   WeeklyPlan? get plan => auth.isLoggedIn
       ? remoteWeek
@@ -79,6 +80,7 @@ class _PlannerScreenState extends State<PlannerScreen> {
 
   void sessionChanged() {
     // Ignore pending responses belonging to the previous account.
+    dismissMealFeedback();
     weekRequest++;
     catalogRequest++;
     setState(() {
@@ -127,6 +129,7 @@ class _PlannerScreenState extends State<PlannerScreen> {
   }
 
   Future<void> loadWeek() async {
+    dismissMealFeedback();
     final request = ++weekRequest;
     setState(() {
       fetchingWeek = true;
@@ -147,6 +150,8 @@ class _PlannerScreenState extends State<PlannerScreen> {
   }
 
   void changeWeek(int direction) {
+    dismissMealFeedback();
+    weekRequest++;
     setState(() {
       monday = dayOffset(monday, 7 * direction);
       remoteWeek = null;
@@ -188,19 +193,66 @@ class _PlannerScreenState extends State<PlannerScreen> {
         return;
       }
     }
-    final saved = await updateMeal(selectedDay, slot, incoming);
+    final saved = await saveSelection(selectedDay, slot, incoming);
     if (mounted && saved && widget.recipeToSchedule == incoming) {
       widget.onFinishScheduling?.call();
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(
-            content: Text(
-              '${incoming.name} dijadwalkan untuk ${dayNames[selectedDay]}, ${slot.label.toLowerCase()}.',
-            ),
-          ),
-        );
     }
+  }
+
+  Future<bool> saveSelection(
+    int selectedDay,
+    MealSlot slot,
+    MealRecipe recipe,
+  ) async {
+    final empty = plan?.mealFor(selectedDay, slot) == null;
+    if (!await updateMeal(selectedDay, slot, recipe) || !mounted) return false;
+    final savedWeek = monday;
+    final version = weekRequest;
+    final stored = plan?.mealFor(selectedDay, slot);
+    dismissMealFeedback();
+    final feedback = ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        backgroundColor: const Color(0xFF103D32),
+        behavior: SnackBarBehavior.floating,
+        content: Row(
+          children: [
+            const Icon(Icons.check_circle, color: Color(0xFFFFBE65), size: 22),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                '${recipe.name} ditambahkan ke ${slot.label.toLowerCase()} hari ${dayNames[selectedDay]}.',
+                style: const TextStyle(color: Colors.white),
+              ),
+            ),
+          ],
+        ),
+        action: empty && stored != null
+            ? SnackBarAction(
+                label: 'Urungkan',
+                textColor: const Color(0xFFFFBE65),
+                onPressed: () {
+                  if (mounted &&
+                      version == weekRequest &&
+                      monday == savedWeek &&
+                      day == selectedDay &&
+                      identical(plan?.mealFor(selectedDay, slot), stored)) {
+                    updateMeal(selectedDay, slot, null);
+                  }
+                },
+              )
+            : null,
+      ),
+    );
+    mealFeedback = feedback;
+    feedback.closed.then((_) {
+      if (identical(mealFeedback, feedback)) mealFeedback = null;
+    });
+    return true;
+  }
+
+  void dismissMealFeedback() {
+    mealFeedback?.close();
+    mealFeedback = null;
   }
 
   Future<void> chooseMeal(MealSlot slot) async {
@@ -211,18 +263,15 @@ class _PlannerScreenState extends State<PlannerScreen> {
     }
     final request = weekRequest;
     final selectedDay = day;
-    final recipe = await Navigator.push<MealRecipe>(
+    final recipe = await RecipePicker.showForSlot(
       context,
-      MaterialPageRoute(
-        builder: (_) => RecipePicker(
-          recipes: recipes,
-          dayLabel: dayNames[selectedDay],
-          slotLabel: slot.label,
-        ),
-      ),
+      recipes: recipes,
+      dayLabel:
+          '${dayNames[selectedDay].substring(0, 3)}, ${shortDate(dayOffset(monday, selectedDay))}',
+      slotLabel: slot.label,
     );
     if (!mounted || recipe == null || request != weekRequest) return;
-    await updateMeal(selectedDay, slot, recipe);
+    await saveSelection(selectedDay, slot, recipe);
   }
 
   Future<bool> updateMeal(
@@ -230,7 +279,9 @@ class _PlannerScreenState extends State<PlannerScreen> {
     MealSlot slot,
     MealRecipe? recipe,
   ) async {
+    dismissMealFeedback();
     if (!auth.isLoggedIn) {
+      weekRequest++;
       setState(() {
         final guestWeek = widget.weeks.putIfAbsent(monday, WeeklyPlan.new);
         if (recipe == null) {
@@ -296,6 +347,7 @@ class _PlannerScreenState extends State<PlannerScreen> {
             !fetchingCatalog);
     final selected = dayOffset(monday, day);
     final today = DateUtils.isSameDay(selected, DateTime.now());
+    final count = current?.countFor(day);
     return Theme(
       data: Theme.of(context).copyWith(colorScheme: colors),
       child: Scaffold(
@@ -303,71 +355,69 @@ class _PlannerScreenState extends State<PlannerScreen> {
         body: SafeArea(
           child: SingleChildScrollView(
             controller: scroll,
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 28),
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
             child: Center(
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 1204),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Wrap(
-                      alignment: WrapAlignment.spaceBetween,
-                      crossAxisAlignment: WrapCrossAlignment.center,
+                    Row(
                       children: [
-                        Semantics(
-                          header: true,
-                          child: Text(
-                            'Meals Planner',
-                            style: TextStyle(
-                              fontSize: 38,
-                              height: 1.15,
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: -1.5,
-                              color: colors.onSurface,
+                        Expanded(
+                          child: Semantics(
+                            header: true,
+                            child: Text(
+                              'Rencana Makan',
+                              style: TextStyle(
+                                fontSize: 27,
+                                height: 1.15,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: -0.7,
+                                color: colors.onSurface,
+                              ),
                             ),
                           ),
                         ),
-                        Wrap(
-                          children: [
-                            if (auth.isLoggedIn &&
-                                remoteWeek != null &&
-                                weekError == null)
-                              TextButton.icon(
-                                onPressed: fetchingWeek || saving
-                                    ? null
-                                    : loadWeek,
-                                icon: const Icon(Icons.refresh, size: 18),
-                                label: const Text('Perbarui jadwal'),
-                              ),
-                            TextButton.icon(
-                              onPressed: auth.isLoggedIn ? auth.logout : signIn,
-                              icon: Icon(
-                                auth.isLoggedIn
-                                    ? Icons.logout
-                                    : Icons.person_outline,
-                                size: 18,
-                              ),
-                              label: Text(
-                                auth.isLoggedIn
-                                    ? 'Keluar'
-                                    : 'Masuk untuk menyimpan',
-                              ),
+                        if (auth.isLoggedIn &&
+                            remoteWeek != null &&
+                            weekError == null)
+                          IconButton(
+                            tooltip: 'Perbarui jadwal',
+                            onPressed: fetchingWeek || saving ? null : loadWeek,
+                            icon: const Icon(Icons.refresh, size: 21),
+                          ),
+                        if (auth.isLoggedIn)
+                          PopupMenuButton<String>(
+                            tooltip: 'Akun',
+                            icon: CircleAvatar(
+                              radius: 19,
+                              backgroundColor: colors.secondary,
+                              foregroundColor: colors.primary,
+                              child: const Icon(Icons.person_outline),
                             ),
-                          ],
-                        ),
+                            onSelected: (_) => auth.logout(),
+                            itemBuilder: (_) => [
+                              const PopupMenuItem(
+                                value: 'logout',
+                                child: Text('Keluar'),
+                              ),
+                            ],
+                          )
+                        else
+                          IconButton(
+                            tooltip: 'Masuk untuk menyimpan',
+                            onPressed: signIn,
+                            icon: CircleAvatar(
+                              radius: 19,
+                              backgroundColor: colors.secondary,
+                              foregroundColor: colors.primary,
+                              child: const Icon(Icons.person_outline),
+                            ),
+                          ),
                       ],
                     ),
-                    const SizedBox(height: 8),
-                    Text(
-                      today
-                          ? 'Menu untuk hari ini!'
-                          : 'Menu untuk ${dayNames[day]}, ${shortDate(selected)}',
-                      style: TextStyle(
-                        fontSize: 17,
-                        color: colors.onSurfaceVariant,
-                      ),
-                    ),
-                    const SizedBox(height: 18),
+                    const SizedBox(height: 12),
                     if (widget.recipeToSchedule case final recipe?)
                       Card(
                         color: colors.secondary,
@@ -396,10 +446,35 @@ class _PlannerScreenState extends State<PlannerScreen> {
                     WeekStrip(
                       monday: monday,
                       day: day,
-                      onDay: (value) => setState(() => day = value),
+                      onDay: (value) {
+                        if (value == day) return;
+                        dismissMealFeedback();
+                        setState(() => day = value);
+                      },
                       onWeek: saving ? null : changeWeek,
+                      countFor: current?.countFor,
                     ),
-                    const SizedBox(height: 18),
+                    const SizedBox(height: 17),
+                    Semantics(
+                      header: true,
+                      child: Text(
+                        '${today ? "Hari ini · " : ""}${dayNames[day]}, ${shortDate(selected)}',
+                        style: TextStyle(
+                          color: colors.onSurface,
+                          fontSize: 19,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                    if (count != null)
+                      Text(
+                        '$count dari 3 waktu makan terisi${count == 3 ? " · lengkap" : ""}',
+                        style: TextStyle(
+                          color: colors.onSurfaceVariant,
+                          fontSize: 13,
+                        ),
+                      ),
+                    const SizedBox(height: 13),
                     if (fetchingWeek || saving || fetchingCatalog)
                       Padding(
                         padding: const EdgeInsets.only(bottom: 12),

@@ -86,6 +86,7 @@ void main() {
         await tester.pumpAndSettle();
         await tap(tester, find.byTooltip('Tambah Sarapan'));
         await tap(tester, find.text(catalogName));
+        await tap(tester, find.text('Tambahkan ke sarapan'));
         expect(find.text(savedName), findsOneWidget);
         await tap(tester, find.byTooltip('Hapus Sarapan'));
         expect(find.text(savedName), findsNothing);
@@ -93,6 +94,7 @@ void main() {
         rejectWrite = true;
         await tap(tester, find.byTooltip('Tambah Sarapan'));
         await tap(tester, find.text(catalogName));
+        await tap(tester, find.text('Tambahkan ke sarapan'));
         expect(find.text(catalogName), findsNothing);
         expect(find.byTooltip('Ganti Sarapan'), findsNothing);
         expect(writes, ['PUT', 'DELETE', 'PUT']);
@@ -120,12 +122,15 @@ void main() {
         await tester.pumpWidget(MaterialApp(home: PlannerScreen(weeks: {})));
         await tester.pumpAndSettle();
         await tap(tester, find.text('Sel'));
-        final button = find.widgetWithText(TextButton, 'Perbarui jadwal');
+        final button = find.byWidgetPredicate(
+          (widget) =>
+              widget is IconButton && widget.tooltip == 'Perbarui jadwal',
+        );
         await tester.ensureVisible(button);
         await tester.pumpAndSettle();
         await tester.tap(button);
         await tester.pump();
-        expect(tester.widget<TextButton>(button).onPressed, isNull);
+        expect(tester.widget<IconButton>(button).onPressed, isNull);
         expect(dates, [dates.first, dates.first]);
         refreshed.complete(week(dates.first, name: 'Menu dari web', day: 1));
         await tester.pumpAndSettle();
