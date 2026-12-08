@@ -26,7 +26,7 @@ class MainShell extends StatefulWidget {
 
 class _MainShellState extends State<MainShell> {
   final weeks = <DateTime, WeeklyPlan>{};
-  final bookmarks = BookmarksStore.sample();
+  final bookmarks = BookmarksStore.connected();
   final recipeToSchedule = ValueNotifier<MealRecipe?>(null);
   final _navigatorKeys = List.generate(5, (_) => GlobalKey<NavigatorState>());
   int tab = _recipesTab;
@@ -40,6 +40,7 @@ class _MainShellState extends State<MainShell> {
   @override
   void dispose() {
     AuthService.instance.removeListener(cancelScheduling);
+    bookmarks.dispose();
     recipeToSchedule.dispose();
     super.dispose();
   }
@@ -101,6 +102,7 @@ class _MainShellState extends State<MainShell> {
       bottomNavigationBar: NavigationBar(
         selectedIndex: tab,
         onDestinationSelected: (index) {
+          if (index == 1) bookmarks.load(refresh: true);
           if (index != _plannerTab) cancelScheduling();
           setState(() => tab = index);
         },

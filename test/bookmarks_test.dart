@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:habisin_mobile/features/auth/services/auth_service.dart';
 import 'package:habisin_mobile/features/bookmarks/models/bookmarks_store.dart';
+import 'package:habisin_mobile/features/bookmarks/screens/bookmarks_screen.dart';
 import 'package:habisin_mobile/main.dart';
 
 void main() {
@@ -27,7 +28,7 @@ void main() {
     expect(find.text('Baru'), findsNothing);
   });
 
-  test('category names must be filled, short and unique', () {
+  test('category names must be filled, short and unique', () async {
     final store = BookmarksStore.sample();
     final breakfast = store.categories[1];
 
@@ -37,11 +38,11 @@ void main() {
     expect(store.validateName(' Sarapan ', editing: breakfast), isNull);
     expect(store.validateName('Makan malam'), isNull);
 
-    final dinner = store.create('  Makan malam ');
+    final dinner = await store.create('  Makan malam ');
     expect(dinner.name, 'Makan malam');
-    store.rename(dinner, 'Camilan');
+    await store.rename(dinner, 'Camilan');
     expect(store.categories.last.name, 'Camilan');
-    store.delete(dinner);
+    await store.delete(dinner);
     expect(store.categories.map((c) => c.name), isNot(contains('Camilan')));
   });
 
@@ -55,7 +56,11 @@ void main() {
     }
 
     AuthService.instance.token = 'test-token';
-    await openBookmarks(tester);
+    await tester.binding.setSurfaceSize(const Size(430, 950));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(
+      MaterialApp(home: BookmarksScreen(store: BookmarksStore.sample())),
+    );
     expect(find.text('2 resep tersimpan'), findsOneWidget);
     expect(find.text('Sup Ayam Wortel Kentang'), findsOneWidget);
 
