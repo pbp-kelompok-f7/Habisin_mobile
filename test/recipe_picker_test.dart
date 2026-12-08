@@ -13,6 +13,46 @@ void main() {
   );
   const delay = Duration(milliseconds: 180);
 
+  testWidgets('closing a selected slot sheet leaves the slot untouched', (
+    tester,
+  ) async {
+    MealRecipe? result;
+    var closed = false;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (context) => TextButton(
+            onPressed: () async {
+              result = await RecipePicker.showForSlot(
+                context,
+                recipes: sampleRecipes,
+                dayLabel: 'Min, 6 Des',
+                slotLabel: 'Makan malam',
+              );
+              closed = true;
+            },
+            child: const Text('Buka'),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Buka'));
+    await tester.pumpAndSettle();
+    expect(find.text('Makan malam · Min, 6 Des'), findsOneWidget);
+    final action = find.widgetWithText(
+      FilledButton,
+      'Tambahkan ke makan malam',
+    );
+    expect(tester.widget<FilledButton>(action).onPressed, isNull);
+    await tester.tap(find.text(sampleRecipes.first.name));
+    await tester.pump();
+    expect(tester.widget<FilledButton>(action).onPressed, isNotNull);
+    await tester.tap(find.byTooltip('Tutup pilihan resep'));
+    await tester.pumpAndSettle();
+    expect(closed, isTrue);
+    expect(result, isNull);
+  });
+
   testWidgets('waits for the last search before filtering by ingredients', (
     tester,
   ) async {

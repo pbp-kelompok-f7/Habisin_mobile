@@ -66,8 +66,11 @@ void main() {
               builder: (context) {
                 return TextButton(
                   onPressed: () async {
-                    selected = await Navigator.of(context).push<MealRecipe>(
-                      MaterialPageRoute(builder: (_) => picker),
+                    selected = await RecipePicker.showForSlot(
+                      context,
+                      recipes: [cached],
+                      dayLabel: 'Sen, 7 Des',
+                      slotLabel: 'Sarapan',
                     );
                   },
                   child: const Text('Tambah Sarapan'),
@@ -85,6 +88,9 @@ void main() {
         await tester.pumpAndSettle();
         expect(queries, ['teriyaki']);
         await tester.tap(find.text('Teriyaki Chicken Casserole'));
+        await tester.pumpAndSettle();
+        expect(selected, isNull);
+        await tester.tap(find.text('Tambahkan ke sarapan'));
         await tester.pumpAndSettle();
         expect(selected?.id, 'mealdb:52772');
         expect(selected?.name, 'Teriyaki Chicken Casserole');
