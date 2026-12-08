@@ -95,6 +95,51 @@ class FakeBackend {
   }
 }
 
+class PlannerBackend {
+  PlannerBackend({this.dinner, this.rejectWrite = false});
+
+  String? dinner;
+  final bool rejectWrite;
+  final weekReads = <String>[];
+  final writes = <http.Request>[];
+
+  http.Response week(String monday) => http.Response(
+    jsonEncode({
+      'week': monday,
+      'meals': {
+        if (dinner != null) '2': {'dinner': 'planned:4'},
+      },
+      'recipes': [
+        if (dinner != null)
+          {
+            'id': 'planned:4',
+            'name': dinner,
+            'ingredients': ['Chicken'],
+          },
+      ],
+    }),
+    200,
+  );
+
+  Future<http.Response> handle(http.Request request) async {
+    if (request.url.path == '/api/meals-planner/recipes/') {
+      // The recipe on the Discovery screen is absent from this catalog.
+      return http.Response('{"recipes":[]}', 200);
+    }
+    expectSync(request.headers['Authorization'], 'Token test-token');
+    if (request.url.path == '/api/meals-planner/week/') {
+      final monday = request.url.queryParameters['week']!;
+      weekReads.add(monday);
+      return week(monday);
+    }
+    expectSync(request.method, 'PUT');
+    writes.add(request);
+    if (rejectWrite) return http.Response('{}', 400);
+    dinner = 'Teriyaki tersimpan di Django';
+    return week(weekReads.last);
+  }
+}
+
 void main() {
   late FakeBackend backend;
 
@@ -324,9 +369,7 @@ void main() {
     expect(find.text('Coba lagi'), findsOneWidget);
   });
 
-  testWidgets('Recipe detail hides the bottom navbar and its buttons go back', (
-    tester,
-  ) async {
+  Future<void> openDetailPlanner(WidgetTester tester) async {
     tester.view.physicalSize = const Size(430, 950);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -347,5 +390,114 @@ void main() {
     expect(find.byType(RecipeDetailScreen), findsNothing);
     final bar = tester.widget<NavigationBar>(find.byType(NavigationBar));
     expect(bar.selectedIndex, 3);
+  }
+
+  Future<void> tap(WidgetTester tester, Finder target) async {
+    await tester.ensureVisible(target);
+    await tester.pumpAndSettle();
+    await tester.tap(target);
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('schedules the opened recipe on Wednesday of the next week', (
+    tester,
+  ) async {
+    final planner = PlannerBackend();
+    await http.runWithClient(() async {
+      await openDetailPlanner(tester);
+      await tap(tester, find.byTooltip('Minggu berikutnya'));
+      await tap(tester, find.text('Rab'));
+      await tap(tester, find.byTooltip('Jadwalkan Makan malam'));
+
+      final firstMonday = DateTime.parse(planner.weekReads.first);
+      final wednesday = firstMonday.add(const Duration(days: 9));
+      final date = wednesday.toIso8601String().split('T').first;
+      final write = planner.writes.single;
+      expect(write.url.path, '/api/meals-planner/menu/$date/dinner/');
+      expect(jsonDecode(write.body), {'recipe': 'mealdb:52772'});
+      expect(find.text('Teriyaki tersimpan di Django'), findsOneWidget);
+      expect(find.text('1 dari 21 waktu makan'), findsOneWidget);
+
+      final displayedWeek = planner.weekReads.last;
+      final readCount = planner.weekReads.length;
+      await tap(tester, find.text('Perbarui jadwal'));
+      expect(planner.weekReads.length, readCount + 1);
+      expect(planner.weekReads.last, displayedWeek);
+      expect(find.text('Teriyaki tersimpan di Django'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+    }, () => MockClient(planner.handle));
   });
+
+  testWidgets('cancelling a replacement or a failed write keeps the old meal', (
+    tester,
+  ) async {
+    final planner = PlannerBackend(dinner: 'Menu lama', rejectWrite: true);
+    await http.runWithClient(() async {
+      await openDetailPlanner(tester);
+      await tap(tester, find.text('Rab'));
+      await tap(tester, find.byTooltip('Ganti Makan malam'));
+      final dialog = find.byType(AlertDialog);
+      expect(dialog, findsOneWidget);
+      await tap(
+        tester,
+        find.descendant(of: dialog, matching: find.text('Batal')),
+      );
+      expect(planner.writes, isEmpty);
+      expect(find.text('Menu lama'), findsOneWidget);
+
+      await tap(tester, find.byTooltip('Ganti Makan malam'));
+      await tap(
+        tester,
+        find.descendant(of: dialog, matching: find.text('Ganti menu')),
+      );
+      expect(planner.writes, hasLength(1));
+      expect(
+        find.text('Tanggal atau resep ini tidak tersedia.'),
+        findsOneWidget,
+      );
+      expect(find.text('Menu lama'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+    }, () => MockClient(planner.handle));
+  });
+
+  testWidgets('guest can schedule the opened recipe for this session only', (
+    tester,
+  ) async {
+    AuthService.instance.token = null;
+    final planner = PlannerBackend();
+    await http.runWithClient(() async {
+      await openDetailPlanner(tester);
+      await tap(tester, find.text('Rab'));
+      await tap(tester, find.byTooltip('Jadwalkan Makan malam'));
+      expect(find.text('Teriyaki Chicken Casserole'), findsOneWidget);
+      expect(find.text('1 dari 21 waktu makan'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(
+        MaterialApp(home: MainShell(discoveryApi: backend.api)),
+      );
+      await tap(tester, find.text('Planner'));
+      await tap(tester, find.text('Rab'));
+      expect(find.text('0 dari 21 waktu makan'), findsOneWidget);
+      expect(find.text('Teriyaki Chicken Casserole'), findsNothing);
+      expect(planner.writes, isEmpty);
+      expect(planner.weekReads, isEmpty);
+      await tester.pumpWidget(const SizedBox());
+    }, () => MockClient(planner.handle));
+  });
+
+  testWidgets(
+    'cancelling the selected recipe restores the normal slot actions',
+    (tester) async {
+      final planner = PlannerBackend();
+      await http.runWithClient(() async {
+        await openDetailPlanner(tester);
+        await tap(tester, find.text('Batal'));
+        expect(find.byTooltip('Jadwalkan Sarapan'), findsNothing);
+        expect(find.byTooltip('Tambah Sarapan'), findsOneWidget);
+        expect(find.text('0 dari 21 waktu makan'), findsOneWidget);
+        expect(planner.writes, isEmpty);
+        await tester.pumpWidget(const SizedBox());
+      }, () => MockClient(planner.handle));
+    },
+  );
 }
