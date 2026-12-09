@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:habisin_mobile/features/auth/services/auth_service.dart';
 import 'package:habisin_mobile/shared/config/api_config.dart';
 import 'package:http/http.dart' as http;
@@ -44,7 +45,8 @@ class SavedMealMutationResult {
   }
 }
 
-/// Response payload returned by `DELETE /saved-meals/api/history/<meal_id>/`.
+/// Response payload returned by `DELETE /saved-meals/api/history/<meal_id>/`
+/// or `DELETE /saved-meals/api/meals/<meal_id>/`.
 class DeleteMealResult {
   final int deletedId;
   final SavedMealsMetrics metrics;
@@ -63,6 +65,63 @@ class DeleteMealResult {
       deletedId: (json['deleted_id'] as num?)?.toInt() ?? 0,
       metrics: metrics,
     );
+  }
+}
+
+/// Response payload returned by `POST /saved-meals/api/meals/from-recipe/<recipe_id>/`.
+class AddFromRecipeResult {
+  final bool created;
+  final SavedMeal meal;
+
+  const AddFromRecipeResult({
+    required this.created,
+    required this.meal,
+  });
+
+  factory AddFromRecipeResult.fromJson(Map<String, dynamic> json) {
+    final rawMeal = json['meal'];
+    if (rawMeal is! Map<String, dynamic>) {
+      throw const FormatException('Invalid meal response payload.');
+    }
+    return AddFromRecipeResult(
+      created: (json['created'] as bool?) ?? false,
+      meal: SavedMeal.fromJson(rawMeal),
+    );
+  }
+}
+
+/// Broadcasts saved-meal additions/removals (e.g. from "Cook this recipe")
+/// so `SavedMealsPage` updates immediately without modifying `MainShell`.
+class SavedMealsSync extends ChangeNotifier {
+  SavedMealsSync._();
+  static final SavedMealsSync instance = SavedMealsSync._();
+
+  SavedMeal? _lastAdded;
+  int? _lastRemovedId;
+  bool _refreshRequested = false;
+
+  SavedMeal? get lastAdded => _lastAdded;
+  int? get lastRemovedId => _lastRemovedId;
+  bool get refreshRequested => _refreshRequested;
+
+  void notifyAdded(SavedMeal meal, {bool shouldRefresh = false}) {
+    _lastAdded = meal;
+    _lastRemovedId = null;
+    _refreshRequested = shouldRefresh;
+    notifyListeners();
+  }
+
+  void notifyRemoved(int mealId, {bool shouldRefresh = false}) {
+    _lastAdded = null;
+    _lastRemovedId = mealId;
+    _refreshRequested = shouldRefresh;
+    notifyListeners();
+  }
+
+  void reset() {
+    _lastAdded = null;
+    _lastRemovedId = null;
+    _refreshRequested = false;
   }
 }
 
@@ -238,6 +297,20 @@ class SavedMealsApi {
     return SavedMealMutationResult.fromJson(body);
   }
 
+  /// `POST /saved-meals/api/meals/from-recipe/<recipe_id>/`
+  Future<AddFromRecipeResult> addFromRecipe(int recipeId) async {
+    final uri = _uri(SavedMealsEndpoints.addFromRecipe(recipeId));
+    final response = await _send(
+      () => _client.post(uri, headers: _headers()),
+    );
+    final body = _decodeResponse(
+      response,
+      expectedStatuses: const {200, 201},
+      fallbackError: 'Failed to add recipe to saved meals.',
+    );
+    return AddFromRecipeResult.fromJson(body);
+  }
+
   /// `POST /saved-meals/api/meals/<meal_id>/complete/`
   Future<SavedMealMutationResult> markMealDone(
     int mealId, {
@@ -288,6 +361,20 @@ class SavedMealsApi {
       fallbackError: 'Failed to update history notes.',
     );
     return SavedMealMutationResult.fromJson(body);
+  }
+
+  /// `DELETE /saved-meals/api/meals/<meal_id>/`
+  Future<DeleteMealResult> deleteSavedMeal(int mealId) async {
+    final uri = _uri(SavedMealsEndpoints.mealDetail(mealId));
+    final response = await _send(
+      () => _client.delete(uri, headers: _headers()),
+    );
+    final body = _decodeResponse(
+      response,
+      expectedStatuses: const {200},
+      fallbackError: 'Failed to delete saved meal.',
+    );
+    return DeleteMealResult.fromJson(body);
   }
 
   /// `DELETE /saved-meals/api/history/<meal_id>/`
