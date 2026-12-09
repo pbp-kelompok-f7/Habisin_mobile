@@ -1,17 +1,21 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:habisin_mobile/features/auth/services/auth_service.dart';
+import 'package:habisin_mobile/shared/widgets/screen_header.dart';
 
 import '../models/saved_meal.dart';
+import '../services/saved_meals_api.dart';
 import '../widgets/history_meal_card.dart';
 import '../widgets/meal_filter_bar.dart';
 import '../widgets/metrics_summary_section.dart';
 import '../widgets/saved_meal_card.dart';
 import '../widgets/saved_meals_sheets.dart';
 import '../widgets/saved_meals_tab_switcher.dart';
-import 'package:habisin_mobile/shared/widgets/screen_header.dart';
 
 /// Main Saved Meals & History page (`Saved Meals`).
 ///
-/// Switches in-place between `Tersimpan` and `Riwayat` so marking a meal as
+/// Switches in-place between `Saved` and `History` so marking a meal as
 /// cooked, editing notes, or deleting/undoing history updates the impact
 /// metrics immediately without losing session state.
 class SavedMealsPage extends StatefulWidget {
@@ -20,6 +24,7 @@ class SavedMealsPage extends StatefulWidget {
   final VoidCallback? onOpenHistory;
   final List<SavedMeal>? initialSavedMeals;
   final List<SavedMeal>? initialHistoryMeals;
+  final SavedMealsApi? api;
 
   const SavedMealsPage({
     super.key,
@@ -28,6 +33,7 @@ class SavedMealsPage extends StatefulWidget {
     this.onOpenHistory,
     this.initialSavedMeals,
     this.initialHistoryMeals,
+    this.api,
   });
 
   @override
@@ -42,27 +48,104 @@ class _SavedMealsPageState extends State<SavedMealsPage> {
   late SavedMealsTab _activeTab;
   late List<SavedMeal> _savedMeals;
   late List<SavedMeal> _historyMeals;
+  SavedMealsApi? _api;
+  SavedMealsMetrics? _serverMetrics;
+  bool _isLoading = false;
+  String? _loadError;
   String _savedQuery = '';
   String _historyQuery = '';
   int _nextManualId = 1000;
+
+  bool get _hasInitialInjectedData =>
+      widget.initialSavedMeals != null || widget.initialHistoryMeals != null;
+
+  bool get _isRemoteMode =>
+      widget.api != null ||
+      (!_hasInitialInjectedData && AuthService.instance.isLoggedIn);
+
+  SavedMealsApi get _resolvedApi => _api ??= (widget.api ?? SavedMealsApi());
 
   @override
   void initState() {
     super.initState();
     _activeTab = widget.initialTab;
-    _savedMeals = List<SavedMeal>.from(
-      widget.initialSavedMeals ?? SavedMealsSampleData.initialSavedMeals(),
-    );
-    _historyMeals = List<SavedMeal>.from(
-      widget.initialHistoryMeals ?? SavedMealsSampleData.initialHistoryMeals(),
-    );
+    if (widget.api == null && !_hasInitialInjectedData) {
+      AuthService.instance.addListener(_onAuthChanged);
+    }
+
+    if (_isRemoteMode) {
+      _savedMeals = <SavedMeal>[];
+      _historyMeals = <SavedMeal>[];
+      unawaited(_loadOverview());
+    } else {
+      _savedMeals = List<SavedMeal>.from(
+        widget.initialSavedMeals ?? SavedMealsSampleData.initialSavedMeals(),
+      );
+      _historyMeals = List<SavedMeal>.from(
+        widget.initialHistoryMeals ??
+            SavedMealsSampleData.initialHistoryMeals(),
+      );
+    }
   }
 
   @override
   void dispose() {
+    if (widget.api == null && !_hasInitialInjectedData) {
+      AuthService.instance.removeListener(_onAuthChanged);
+    }
     _savedSearchController.dispose();
     _historySearchController.dispose();
     super.dispose();
+  }
+
+  void _onAuthChanged() {
+    if (!mounted) return;
+    if (AuthService.instance.isLoggedIn) {
+      setState(() {
+        _savedMeals = <SavedMeal>[];
+        _historyMeals = <SavedMeal>[];
+        _serverMetrics = null;
+      });
+      unawaited(_loadOverview());
+    } else {
+      setState(() {
+        _isLoading = false;
+        _loadError = null;
+        _serverMetrics = null;
+        _savedMeals = List<SavedMeal>.from(
+          SavedMealsSampleData.initialSavedMeals(),
+        );
+        _historyMeals = List<SavedMeal>.from(
+          SavedMealsSampleData.initialHistoryMeals(),
+        );
+      });
+    }
+  }
+
+  Future<void> _loadOverview() async {
+    if (!mounted) return;
+    setState(() {
+      _isLoading = true;
+      _loadError = null;
+    });
+
+    try {
+      final overview = await _resolvedApi.fetchOverview();
+      if (!mounted) return;
+      setState(() {
+        _savedMeals = List<SavedMeal>.from(overview.savedMeals);
+        _historyMeals = List<SavedMeal>.from(overview.historyMeals);
+        _serverMetrics = overview.metrics;
+        _isLoading = false;
+        _loadError = null;
+      });
+    } on Exception catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _isLoading = false;
+        _loadError = error.toString();
+      });
+    }
   }
 
   void _selectSavedTab() {
@@ -92,6 +175,31 @@ class _SavedMealsPageState extends State<SavedMealsPage> {
       builder: (_) => const AddSavedMealBottomSheet(),
     );
     if (result == null || !mounted) return;
+
+    if (_isRemoteMode) {
+      try {
+        final created = await _resolvedApi.createSavedMeal(
+          recipeName: result.recipeName,
+          ingredients: result.ingredients,
+          cookingTimeMinutes: result.cookingTimeMinutes,
+          portionsSaved: result.portionsSaved,
+          caloriesKcal: result.caloriesKcal,
+          proteinGrams: (result.portionsSaved * 10).clamp(5, 999),
+        );
+        if (!mounted) return;
+        setState(() {
+          _savedMeals.insert(0, created.meal);
+          _serverMetrics = created.metrics;
+        });
+        _showFloatingBanner(
+          message: '\u201c${created.meal.recipeName}\u201d added to Saved Meals.',
+        );
+      } on Exception catch (error) {
+        if (!mounted) return;
+        _showFloatingBanner(message: error.toString(), isError: true);
+      }
+      return;
+    }
 
     final newMeal = SavedMeal(
       id: _nextManualId++,
@@ -130,6 +238,31 @@ class _SavedMealsPageState extends State<SavedMealsPage> {
     if (result == null || !mounted) return;
 
     final portions = result.portions < 1 ? 1 : result.portions;
+
+    if (_isRemoteMode) {
+      try {
+        final completed = await _resolvedApi.markMealDone(
+          meal.id,
+          portionsSaved: portions,
+          notes: result.notes,
+        );
+        if (!mounted) return;
+        setState(() {
+          _savedMeals.removeWhere((item) => item.id == meal.id);
+          _historyMeals.removeWhere((item) => item.id == completed.meal.id);
+          _historyMeals.insert(0, completed.meal);
+          _serverMetrics = completed.metrics;
+        });
+        _showFloatingBanner(
+          message: '\u201c${completed.meal.recipeName}\u201d saved to History.',
+        );
+      } on Exception catch (error) {
+        if (!mounted) return;
+        _showFloatingBanner(message: error.toString(), isError: true);
+      }
+      return;
+    }
+
     final oldPortions = meal.portionsSaved < 1 ? 1 : meal.portionsSaved;
     final scaledWeight = double.parse((portions * 0.2).toStringAsFixed(1));
     final scaledCalories =
@@ -169,6 +302,27 @@ class _SavedMealsPageState extends State<SavedMealsPage> {
     );
     if (updatedNotes == null || !mounted) return;
 
+    if (_isRemoteMode) {
+      try {
+        final updated = await _resolvedApi.updateHistoryNote(
+          meal.id,
+          updatedNotes,
+        );
+        if (!mounted) return;
+        setState(() {
+          final index = _historyMeals.indexWhere((item) => item.id == meal.id);
+          if (index != -1) {
+            _historyMeals[index] = updated.meal;
+          }
+          _serverMetrics = updated.metrics;
+        });
+      } on Exception catch (error) {
+        if (!mounted) return;
+        _showFloatingBanner(message: error.toString(), isError: true);
+      }
+      return;
+    }
+
     setState(() {
       final index = _historyMeals.indexWhere((item) => item.id == meal.id);
       if (index != -1) {
@@ -177,9 +331,29 @@ class _SavedMealsPageState extends State<SavedMealsPage> {
     });
   }
 
-  void _handleDeleteHistory(SavedMeal meal) {
+  Future<void> _handleDeleteHistory(SavedMeal meal) async {
     final removedIndex = _historyMeals.indexWhere((item) => item.id == meal.id);
     if (removedIndex == -1) return;
+
+    if (_isRemoteMode) {
+      try {
+        final deleted = await _resolvedApi.deleteHistoryMeal(meal.id);
+        if (!mounted) return;
+        setState(() {
+          _historyMeals.removeWhere((item) => item.id == meal.id);
+          _serverMetrics = deleted.metrics;
+        });
+        _showFloatingBanner(
+          message: '\u201c${meal.recipeName}\u201d removed from History.',
+          actionLabel: 'Undo',
+          onAction: () => _restoreDeletedHistory(meal, removedIndex),
+        );
+      } on Exception catch (error) {
+        if (!mounted) return;
+        _showFloatingBanner(message: error.toString(), isError: true);
+      }
+      return;
+    }
 
     setState(() {
       _historyMeals.removeAt(removedIndex);
@@ -198,10 +372,42 @@ class _SavedMealsPageState extends State<SavedMealsPage> {
     );
   }
 
+  Future<void> _restoreDeletedHistory(SavedMeal meal, int removedIndex) async {
+    try {
+      final created = await _resolvedApi.createSavedMeal(
+        recipeName: meal.recipeName,
+        recipeId: meal.recipeId,
+        ingredients: meal.ingredients,
+        cookingTimeMinutes: meal.cookingTimeMinutes,
+        portionsSaved: meal.portionsSaved,
+        caloriesKcal: meal.caloriesKcal,
+        proteinGrams: meal.proteinGrams,
+        imageUrl: meal.imageUrl,
+        notes: meal.notes,
+      );
+      final restored = await _resolvedApi.markMealDone(
+        created.meal.id,
+        portionsSaved: meal.portionsSaved,
+        notes: meal.notes,
+      );
+      if (!mounted) return;
+      setState(() {
+        final targetIndex = removedIndex.clamp(0, _historyMeals.length);
+        _historyMeals.removeWhere((item) => item.id == restored.meal.id);
+        _historyMeals.insert(targetIndex, restored.meal);
+        _serverMetrics = restored.metrics;
+      });
+    } on Exception catch (error) {
+      if (!mounted) return;
+      _showFloatingBanner(message: error.toString(), isError: true);
+    }
+  }
+
   void _showFloatingBanner({
     required String message,
     String? actionLabel,
     VoidCallback? onAction,
+    bool isError = false,
   }) {
     final colors = Theme.of(context).colorScheme;
     ScaffoldMessenger.of(context)
@@ -209,7 +415,7 @@ class _SavedMealsPageState extends State<SavedMealsPage> {
       ..showSnackBar(
         SnackBar(
           behavior: SnackBarBehavior.floating,
-          backgroundColor: colors.onSurface,
+          backgroundColor: isError ? colors.error : colors.onSurface,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(14),
           ),
@@ -220,11 +426,13 @@ class _SavedMealsPageState extends State<SavedMealsPage> {
                 width: 28,
                 height: 28,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFE08B3A),
+                  color: isError
+                      ? Colors.white.withValues(alpha: 0.2)
+                      : const Color(0xFFE08B3A),
                   borderRadius: BorderRadius.circular(8),
                 ),
-                child: const Icon(
-                  Icons.inventory_2_outlined,
+                child: Icon(
+                  isError ? Icons.error_outline : Icons.inventory_2_outlined,
                   size: 16,
                   color: Colors.white,
                 ),
@@ -256,7 +464,8 @@ class _SavedMealsPageState extends State<SavedMealsPage> {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    final metrics = SavedMealsMetrics.fromHistoryMeals(_historyMeals);
+    final metrics =
+        _serverMetrics ?? SavedMealsMetrics.fromHistoryMeals(_historyMeals);
     final isSavedTab = _activeTab == SavedMealsTab.saved;
     final visibleMeals = isSavedTab
         ? filterMeals(_savedMeals, query: _savedQuery)
@@ -272,149 +481,234 @@ class _SavedMealsPageState extends State<SavedMealsPage> {
           alignment: Alignment.topCenter,
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 680),
-            child: ListView(
-              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-              padding: const EdgeInsets.fromLTRB(20, 18, 20, 32),
-              children: [
-                const ScreenHeader(title: 'Saved Meals'),
-                const SizedBox(height: 16),
-                MetricsSummarySection(metrics: metrics),
-                const SizedBox(height: 16),
-                SavedMealsTabSwitcher(
-                  activeTab: _activeTab,
-                  onSelectSaved: _selectSavedTab,
-                  onSelectHistory: _selectHistoryTab,
-                ),
-                const SizedBox(height: 14),
-                Row(
-                  children: [
-                    Expanded(
-                      child: TextField(
-                        controller: activeController,
-                        textInputAction: TextInputAction.search,
-                        onSubmitted: (_) => FocusScope.of(context).unfocus(),
-                        onChanged: (value) => setState(() {
-                          if (isSavedTab) {
-                            _savedQuery = value;
-                          } else {
-                            _historyQuery = value;
-                          }
-                        }),
-                        decoration: InputDecoration(
-                          hintText: isSavedTab
-                              ? 'Search saved meals'
-                              : 'Search history',
-                          hintStyle: TextStyle(
-                            fontSize: 14,
-                            color: colors.onSurfaceVariant,
-                          ),
-                          prefixIcon: Icon(
-                            Icons.search,
-                            size: 20,
-                            color: colors.onSurfaceVariant,
-                          ),
-                          suffixIcon: activeQuery.isEmpty
-                              ? null
-                              : IconButton(
-                                  tooltip: 'Clear search',
-                                  onPressed: () {
-                                    activeController.clear();
-                                    setState(() {
-                                      if (isSavedTab) {
-                                        _savedQuery = '';
-                                      } else {
-                                        _historyQuery = '';
-                                      }
-                                    });
-                                  },
-                                  icon: const Icon(Icons.close, size: 18),
-                                ),
-                          isDense: true,
-                          filled: true,
-                          fillColor: Colors.white,
-                          contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 14,
-                            vertical: 12,
-                          ),
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(999),
-                            borderSide: BorderSide(
-                              color: colors.outlineVariant.withValues(
-                                alpha: 0.7,
-                              ),
-                            ),
-                          ),
-                          enabledBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(999),
-                            borderSide: BorderSide(
-                              color: colors.outlineVariant.withValues(
-                                alpha: 0.7,
-                              ),
-                            ),
-                          ),
-                          focusedBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(999),
-                            borderSide: BorderSide(
-                              color: colors.primary,
-                              width: 1.5,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                    if (isSavedTab) ...[
-                      const SizedBox(width: 10),
-                      SizedBox(
-                        width: 44,
-                        height: 44,
-                        child: IconButton(
-                          tooltip: 'Add meal',
-                          onPressed: _openAddMealSheet,
-                          style: IconButton.styleFrom(
-                            backgroundColor: colors.primary,
-                            foregroundColor: colors.onPrimary,
-                            shape: const CircleBorder(),
-                          ),
-                          icon: const Icon(Icons.add, size: 22),
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-                const SizedBox(height: 16),
-                if (visibleMeals.isEmpty)
-                  _EmptyMealsCard(
-                    message: activeQuery.trim().isNotEmpty
-                        ? 'No matching meals.'
-                        : isSavedTab
-                            ? 'No saved meals yet.'
-                            : 'No cooking history yet.',
-                  )
-                else if (isSavedTab)
-                  ...visibleMeals.map(
-                    (meal) => Padding(
-                      padding: const EdgeInsets.only(bottom: 12),
-                      child: SavedMealCard(
-                        meal: meal,
-                        onMarkDone: () => _openMarkCookedSheet(meal),
-                      ),
-                    ),
-                  )
-                else
-                  ...visibleMeals.map(
-                    (meal) => Padding(
-                      padding: const EdgeInsets.only(bottom: 12),
-                      child: HistoryMealCard(
-                        meal: meal,
-                        onEdit: () => _openEditNoteSheet(meal),
-                        onDelete: () => _handleDeleteHistory(meal),
-                      ),
-                    ),
+            child: RefreshIndicator(
+              onRefresh: _isRemoteMode ? _loadOverview : () async {},
+              child: ListView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                keyboardDismissBehavior:
+                    ScrollViewKeyboardDismissBehavior.onDrag,
+                padding: const EdgeInsets.fromLTRB(20, 18, 20, 32),
+                children: [
+                  const ScreenHeader(title: 'Saved Meals'),
+                  const SizedBox(height: 16),
+                  MetricsSummarySection(metrics: metrics),
+                  const SizedBox(height: 16),
+                  SavedMealsTabSwitcher(
+                    activeTab: _activeTab,
+                    onSelectSaved: _selectSavedTab,
+                    onSelectHistory: _selectHistoryTab,
                   ),
-              ],
+                  const SizedBox(height: 14),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: TextField(
+                          controller: activeController,
+                          textInputAction: TextInputAction.search,
+                          onSubmitted: (_) => FocusScope.of(context).unfocus(),
+                          onChanged: (value) => setState(() {
+                            if (isSavedTab) {
+                              _savedQuery = value;
+                            } else {
+                              _historyQuery = value;
+                            }
+                          }),
+                          decoration: InputDecoration(
+                            hintText: isSavedTab
+                                ? 'Search saved meals'
+                                : 'Search history',
+                            hintStyle: TextStyle(
+                              fontSize: 14,
+                              color: colors.onSurfaceVariant,
+                            ),
+                            prefixIcon: Icon(
+                              Icons.search,
+                              size: 20,
+                              color: colors.onSurfaceVariant,
+                            ),
+                            suffixIcon: activeQuery.isEmpty
+                                ? null
+                                : IconButton(
+                                    tooltip: 'Clear search',
+                                    onPressed: () {
+                                      activeController.clear();
+                                      setState(() {
+                                        if (isSavedTab) {
+                                          _savedQuery = '';
+                                        } else {
+                                          _historyQuery = '';
+                                        }
+                                      });
+                                    },
+                                    icon: const Icon(Icons.close, size: 18),
+                                  ),
+                            isDense: true,
+                            filled: true,
+                            fillColor: Colors.white,
+                            contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 12,
+                            ),
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(999),
+                              borderSide: BorderSide(
+                                color: colors.outlineVariant.withValues(
+                                  alpha: 0.7,
+                                ),
+                              ),
+                            ),
+                            enabledBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(999),
+                              borderSide: BorderSide(
+                                color: colors.outlineVariant.withValues(
+                                  alpha: 0.7,
+                                ),
+                              ),
+                            ),
+                            focusedBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(999),
+                              borderSide: BorderSide(
+                                color: colors.primary,
+                                width: 1.5,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                      if (isSavedTab) ...[
+                        const SizedBox(width: 10),
+                        SizedBox(
+                          width: 44,
+                          height: 44,
+                          child: IconButton(
+                            tooltip: 'Add meal',
+                            onPressed: _openAddMealSheet,
+                            style: IconButton.styleFrom(
+                              backgroundColor: colors.primary,
+                              foregroundColor: colors.onPrimary,
+                              shape: const CircleBorder(),
+                            ),
+                            icon: const Icon(Icons.add, size: 22),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                  if (_isLoading && _savedMeals.isEmpty && _historyMeals.isEmpty)
+                    const _LoadingMealsCard()
+                  else if (_loadError != null && !_isLoading)
+                    _ErrorMealsCard(
+                      message: _loadError!,
+                      onRetry: _loadOverview,
+                    )
+                  else if (visibleMeals.isEmpty)
+                    _EmptyMealsCard(
+                      message: activeQuery.trim().isNotEmpty
+                          ? 'No matching meals.'
+                          : isSavedTab
+                              ? 'No saved meals yet.'
+                              : 'No cooking history yet.',
+                    )
+                  else if (isSavedTab)
+                    ...visibleMeals.map(
+                      (meal) => Padding(
+                        padding: const EdgeInsets.only(bottom: 12),
+                        child: SavedMealCard(
+                          meal: meal,
+                          onMarkDone: () => _openMarkCookedSheet(meal),
+                        ),
+                      ),
+                    )
+                  else
+                    ...visibleMeals.map(
+                      (meal) => Padding(
+                        padding: const EdgeInsets.only(bottom: 12),
+                        child: HistoryMealCard(
+                          meal: meal,
+                          onEdit: () => _openEditNoteSheet(meal),
+                          onDelete: () => _handleDeleteHistory(meal),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _LoadingMealsCard extends StatelessWidget {
+  const _LoadingMealsCard();
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 40, horizontal: 20),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: colors.outlineVariant.withValues(alpha: 0.7),
+        ),
+      ),
+      child: Center(
+        child: CircularProgressIndicator(color: colors.primary),
+      ),
+    );
+  }
+}
+
+class _ErrorMealsCard extends StatelessWidget {
+  final String message;
+  final VoidCallback onRetry;
+
+  const _ErrorMealsCard({
+    required this.message,
+    required this.onRetry,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 20),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: colors.outlineVariant.withValues(alpha: 0.7),
+        ),
+      ),
+      child: Column(
+        children: [
+          Icon(Icons.cloud_off_outlined, size: 32, color: colors.error),
+          const SizedBox(height: 10),
+          Text(
+            message,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 13.5,
+              color: colors.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: 14),
+          FilledButton(
+            onPressed: onRetry,
+            style: FilledButton.styleFrom(
+              backgroundColor: colors.primary,
+              foregroundColor: colors.onPrimary,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+            ),
+            child: const Text('Try again'),
+          ),
+        ],
       ),
     );
   }
