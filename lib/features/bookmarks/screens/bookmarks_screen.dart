@@ -199,10 +199,6 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
               children: [
                 const ScreenHeader(title: 'Bookmark'),
                 const SizedBox(height: 4),
-                Text(
-                  'Resep yang kamu simpan, dikelompokkan per kategori.',
-                  style: TextStyle(color: colors.onSurfaceVariant),
-                ),
                 const SizedBox(height: 16),
                 if (loggedIn && store.loading)
                   const LinearProgressIndicator()
