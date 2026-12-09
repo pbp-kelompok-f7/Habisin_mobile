@@ -24,10 +24,7 @@ class SavedMealMutationResult {
   final SavedMeal meal;
   final SavedMealsMetrics metrics;
 
-  const SavedMealMutationResult({
-    required this.meal,
-    required this.metrics,
-  });
+  const SavedMealMutationResult({required this.meal, required this.metrics});
 
   factory SavedMealMutationResult.fromJson(Map<String, dynamic> json) {
     final rawMeal = json['meal'];
@@ -51,10 +48,7 @@ class DeleteMealResult {
   final int deletedId;
   final SavedMealsMetrics metrics;
 
-  const DeleteMealResult({
-    required this.deletedId,
-    required this.metrics,
-  });
+  const DeleteMealResult({required this.deletedId, required this.metrics});
 
   factory DeleteMealResult.fromJson(Map<String, dynamic> json) {
     final rawMetrics = json['metrics'];
@@ -73,10 +67,7 @@ class AddFromRecipeResult {
   final bool created;
   final SavedMeal meal;
 
-  const AddFromRecipeResult({
-    required this.created,
-    required this.meal,
-  });
+  const AddFromRecipeResult({required this.created, required this.meal});
 
   factory AddFromRecipeResult.fromJson(Map<String, dynamic> json) {
     final rawMeal = json['meal'];
@@ -133,8 +124,8 @@ class SavedMealsApi {
     http.Client? client,
     this.baseUrl,
     String? Function()? tokenProvider,
-  })  : _client = client ?? http.Client(),
-        _tokenProvider = tokenProvider ?? (() => AuthService.instance.token);
+  }) : _client = client ?? http.Client(),
+       _tokenProvider = tokenProvider ?? (() => AuthService.instance.token);
 
   final http.Client _client;
   final String? baseUrl;
@@ -236,17 +227,12 @@ class SavedMealsApi {
     String timeFilter = '',
     String calorieFilter = '',
   }) async {
-    final uri = _uri(
-      SavedMealsEndpoints.overview,
-      {
-        'q': query,
-        'time_filter': timeFilter,
-        'calorie_filter': calorieFilter,
-      },
-    );
-    final response = await _send(
-      () => _client.get(uri, headers: _headers()),
-    );
+    final uri = _uri(SavedMealsEndpoints.overview, {
+      'q': query,
+      'time_filter': timeFilter,
+      'calorie_filter': calorieFilter,
+    });
+    final response = await _send(() => _client.get(uri, headers: _headers()));
     final body = _decodeResponse(
       response,
       expectedStatuses: const {200},
@@ -300,9 +286,7 @@ class SavedMealsApi {
   /// `POST /saved-meals/api/meals/from-recipe/<recipe_id>/`
   Future<AddFromRecipeResult> addFromRecipe(int recipeId) async {
     final uri = _uri(SavedMealsEndpoints.addFromRecipe(recipeId));
-    final response = await _send(
-      () => _client.post(uri, headers: _headers()),
-    );
+    final response = await _send(() => _client.post(uri, headers: _headers()));
     final body = _decodeResponse(
       response,
       expectedStatuses: const {200, 201},

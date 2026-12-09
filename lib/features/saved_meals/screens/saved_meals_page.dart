@@ -225,7 +225,8 @@ class _SavedMealsPageState extends State<SavedMealsPage> {
           _serverMetrics = created.metrics;
         });
         _showFloatingBanner(
-          message: '\u201c${created.meal.recipeName}\u201d added to Saved Meals.',
+          message:
+              '\u201c${created.meal.recipeName}\u201d added to Saved Meals.',
         );
       } on Exception catch (error) {
         if (!mounted) return;
@@ -240,8 +241,9 @@ class _SavedMealsPageState extends State<SavedMealsPage> {
       ingredients: result.ingredients,
       cookingTimeMinutes: result.cookingTimeMinutes,
       portionsSaved: result.portionsSaved,
-      ingredientsSavedKg:
-          double.parse((result.portionsSaved * 0.2).toStringAsFixed(1)),
+      ingredientsSavedKg: double.parse(
+        (result.portionsSaved * 0.2).toStringAsFixed(1),
+      ),
       caloriesKcal: result.caloriesKcal,
       proteinGrams: (result.portionsSaved * 10).clamp(5, 999),
       status: SavedMealStatus.saved,
@@ -315,10 +317,12 @@ class _SavedMealsPageState extends State<SavedMealsPage> {
 
     final oldPortions = meal.portionsSaved < 1 ? 1 : meal.portionsSaved;
     final scaledWeight = double.parse((portions * 0.2).toStringAsFixed(1));
-    final scaledCalories =
-        ((meal.caloriesKcal / oldPortions) * portions).round().clamp(10, 99999);
-    final scaledProtein =
-        ((meal.proteinGrams / oldPortions) * portions).round().clamp(0, 99999);
+    final scaledCalories = ((meal.caloriesKcal / oldPortions) * portions)
+        .round()
+        .clamp(10, 99999);
+    final scaledProtein = ((meal.proteinGrams / oldPortions) * portions)
+        .round()
+        .clamp(0, 99999);
 
     final cookedMeal = meal.copyWith(
       status: SavedMealStatus.history,
@@ -629,8 +633,9 @@ class _SavedMealsPageState extends State<SavedMealsPage> {
     final visibleMeals = isSavedTab
         ? filterMeals(_savedMeals, query: _savedQuery)
         : filterMeals(_historyMeals, query: _historyQuery);
-    final activeController =
-        isSavedTab ? _savedSearchController : _historySearchController;
+    final activeController = isSavedTab
+        ? _savedSearchController
+        : _historySearchController;
     final activeQuery = isSavedTab ? _savedQuery : _historyQuery;
 
     return Scaffold(
@@ -754,7 +759,9 @@ class _SavedMealsPageState extends State<SavedMealsPage> {
                     ],
                   ),
                   const SizedBox(height: 16),
-                  if (_isLoading && _savedMeals.isEmpty && _historyMeals.isEmpty)
+                  if (_isLoading &&
+                      _savedMeals.isEmpty &&
+                      _historyMeals.isEmpty)
                     const _LoadingMealsCard()
                   else if (_loadError != null && !_isLoading)
                     _ErrorMealsCard(
@@ -766,8 +773,8 @@ class _SavedMealsPageState extends State<SavedMealsPage> {
                       message: activeQuery.trim().isNotEmpty
                           ? 'No matching meals.'
                           : isSavedTab
-                              ? 'No saved meals yet.'
-                              : 'No cooking history yet.',
+                          ? 'No saved meals yet.'
+                          : 'No cooking history yet.',
                     )
                   else if (isSavedTab)
                     ...visibleMeals.map(
@@ -812,13 +819,9 @@ class _LoadingMealsCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: colors.outlineVariant.withValues(alpha: 0.7),
-        ),
+        border: Border.all(color: colors.outlineVariant.withValues(alpha: 0.7)),
       ),
-      child: Center(
-        child: CircularProgressIndicator(color: colors.primary),
-      ),
+      child: Center(child: CircularProgressIndicator(color: colors.primary)),
     );
   }
 }
@@ -827,10 +830,7 @@ class _ErrorMealsCard extends StatelessWidget {
   final String message;
   final VoidCallback onRetry;
 
-  const _ErrorMealsCard({
-    required this.message,
-    required this.onRetry,
-  });
+  const _ErrorMealsCard({required this.message, required this.onRetry});
 
   @override
   Widget build(BuildContext context) {
@@ -840,9 +840,7 @@ class _ErrorMealsCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: colors.outlineVariant.withValues(alpha: 0.7),
-        ),
+        border: Border.all(color: colors.outlineVariant.withValues(alpha: 0.7)),
       ),
       child: Column(
         children: [
@@ -851,10 +849,7 @@ class _ErrorMealsCard extends StatelessWidget {
           Text(
             message,
             textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 13.5,
-              color: colors.onSurfaceVariant,
-            ),
+            style: TextStyle(fontSize: 13.5, color: colors.onSurfaceVariant),
           ),
           const SizedBox(height: 14),
           FilledButton(
@@ -887,17 +882,12 @@ class _EmptyMealsCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: colors.outlineVariant.withValues(alpha: 0.7),
-        ),
+        border: Border.all(color: colors.outlineVariant.withValues(alpha: 0.7)),
       ),
       child: Center(
         child: Text(
           message,
-          style: TextStyle(
-            fontSize: 14,
-            color: colors.onSurfaceVariant,
-          ),
+          style: TextStyle(fontSize: 14, color: colors.onSurfaceVariant),
         ),
       ),
     );

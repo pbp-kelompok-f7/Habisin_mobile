@@ -1,4 +1,5 @@
 import 'dart:convert';
+
 import 'package:flutter/foundation.dart';
 import 'package:habisin_mobile/features/auth/services/auth_service.dart';
 import 'package:habisin_mobile/features/fridge/models/fridge_item.dart';
@@ -34,10 +35,13 @@ class FridgeService extends ChangeNotifier {
     bool ascending = true,
   }) {
     final q = query.trim().toLowerCase();
-    final list = _items
-        .where((i) => i.space == space && i.name.toLowerCase().contains(q))
-        .toList()
-      ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+    final list =
+        _items
+            .where((i) => i.space == space && i.name.toLowerCase().contains(q))
+            .toList()
+          ..sort(
+            (a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()),
+          );
     return ascending ? list : list.reversed.toList();
   }
 
@@ -65,8 +69,8 @@ class FridgeService extends ChangeNotifier {
         final List<dynamic> rawList = decoded is List
             ? decoded
             : (decoded is Map<String, dynamic> && decoded['results'] is List
-                ? decoded['results'] as List<dynamic>
-                : []);
+                  ? decoded['results'] as List<dynamic>
+                  : []);
         _items
           ..clear()
           ..addAll(
@@ -87,19 +91,16 @@ class FridgeService extends ChangeNotifier {
     final http.Response res;
     try {
       res = await http
-          .post(
-            _endpoint(),
-            headers: _headers,
-            body: jsonEncode(item.toJson()),
-          )
+          .post(_endpoint(), headers: _headers, body: jsonEncode(item.toJson()))
           .timeout(const Duration(seconds: 15));
     } on Exception {
       throw Exception('Could not connect to the server. Try again.');
     }
 
     if (res.statusCode == 201) {
-      final created =
-          FridgeItem.fromJson(jsonDecode(res.body) as Map<String, dynamic>);
+      final created = FridgeItem.fromJson(
+        jsonDecode(res.body) as Map<String, dynamic>,
+      );
       _items.add(created);
       notifyListeners();
       return;
@@ -126,8 +127,9 @@ class FridgeService extends ChangeNotifier {
     }
 
     if (res.statusCode == 200) {
-      final updated =
-          FridgeItem.fromJson(jsonDecode(res.body) as Map<String, dynamic>);
+      final updated = FridgeItem.fromJson(
+        jsonDecode(res.body) as Map<String, dynamic>,
+      );
       _items[index] = updated;
       notifyListeners();
       return;

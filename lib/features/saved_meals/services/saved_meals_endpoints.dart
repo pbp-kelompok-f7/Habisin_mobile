@@ -11,7 +11,8 @@ abstract final class SavedMealsEndpoints {
   static String markMealDone(int mealId) =>
       '/saved-meals/api/meals/$mealId/complete/';
   static const String history = '/saved-meals/api/history/';
-  static String historyDetail(int mealId) => '/saved-meals/api/history/$mealId/';
+  static String historyDetail(int mealId) =>
+      '/saved-meals/api/history/$mealId/';
 
   static String buildUrl(String path, {String? baseUrl}) =>
       ApiConfig.endpoint(path, baseUrl: baseUrl).toString();

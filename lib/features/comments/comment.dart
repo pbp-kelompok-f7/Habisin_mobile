@@ -286,10 +286,7 @@ class CommentsStore {
     final nextCount = nextLiked
         ? current.likeCount + 1
         : (current.likeCount > 0 ? current.likeCount - 1 : 0);
-    final updated = current.copyWith(
-      isLiked: nextLiked,
-      likeCount: nextCount,
-    );
+    final updated = current.copyWith(isLiked: nextLiked, likeCount: nextCount);
     list[index] = updated;
     return updated;
   }
@@ -328,8 +325,7 @@ class CommentsStore {
           id: 101,
           recipeId: 52772,
           user: rachel,
-          content:
-              'The broth is savory even with just leftover carrots and potatoes from the fridge. Adding celery at the end makes it smell great!',
+          content: 'The broth is savory even with just leftover carrots and potatoes from the fridge. Adding celery at the end makes it smell great!',
           createdAt: DateTime.now().subtract(const Duration(hours: 2)),
           timeAgo: '2 hours ago',
           likeCount: 3,
@@ -340,8 +336,7 @@ class CommentsStore {
           id: 102,
           recipeId: 52772,
           user: ahsan,
-          content:
-              'Tip: sauté the garlic until slightly golden before adding the stock.',
+          content: 'Tip: sauté the garlic until slightly golden before adding the stock.',
           createdAt: DateTime.now().subtract(const Duration(days: 1)),
           timeAgo: 'Yesterday',
           likeCount: 1,
@@ -354,8 +349,7 @@ class CommentsStore {
           id: 103,
           recipeId: 52940,
           user: umar,
-          content:
-              'Perfect for using up last night\'s rice and leftover veggies. A must-try for students!',
+          content: 'Perfect for using up last night\'s rice and leftover veggies. A must-try for students!',
           createdAt: DateTime.now().subtract(const Duration(minutes: 25)),
           timeAgo: '25 mins ago',
           likeCount: 2,

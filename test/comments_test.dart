@@ -33,68 +33,71 @@ void main() {
     expect(comments, isEmpty);
   });
 
-  test('parses flat CommentSerializer payload returned by live Django API', () async {
-    final client = MockClient((request) async {
-      if (request.method == 'GET') {
+  test(
+    'parses flat CommentSerializer payload returned by live Django API',
+    () async {
+      final client = MockClient((request) async {
+        if (request.method == 'GET') {
+          return http.Response(
+            jsonEncode({
+              'count': 1,
+              'comments': [
+                {
+                  'id': 2,
+                  'recipe_id': 52940,
+                  'username': 'amelindafedora09',
+                  'content': 'halo',
+                  'like_count': 0,
+                  'is_liked': false,
+                  'is_owner': true,
+                  'created_at': '2026-11-01T13:58:03.813482Z',
+                },
+              ],
+            }),
+            200,
+          );
+        }
+        expect(request.method, 'POST');
         return http.Response(
           jsonEncode({
-            'count': 1,
-            'comments': [
-              {
-                'id': 2,
-                'recipe_id': 52940,
-                'username': 'amelindafedora09',
-                'content': 'halo',
-                'like_count': 0,
-                'is_liked': false,
-                'is_owner': true,
-                'created_at': '2026-11-01T13:58:03.813482Z',
-              },
-            ],
+            'id': 3,
+            'recipe_id': 52940,
+            'username': 'amelindafedora09',
+            'content': 'test',
+            'like_count': 0,
+            'is_liked': false,
+            'is_owner': true,
+            'created_at': '2026-12-09T13:25:00Z',
           }),
-          200,
+          201,
         );
-      }
-      expect(request.method, 'POST');
-      return http.Response(
-        jsonEncode({
-          'id': 3,
-          'recipe_id': 52940,
-          'username': 'amelindafedora09',
-          'content': 'test',
-          'like_count': 0,
-          'is_liked': false,
-          'is_owner': true,
-          'created_at': '2026-12-09T13:25:00Z',
-        }),
-        201,
+      });
+
+      final fetched = await fetchRecipeComments(
+        'https://habisin.test',
+        52940,
+        client: client,
       );
-    });
+      expect(fetched, hasLength(1));
+      expect(fetched.first.id, 2);
+      expect(fetched.first.user.username, 'amelindafedora09');
+      expect(fetched.first.user.displayName, 'amelindafedora09');
+      expect(fetched.first.user.initials, 'AM');
+      expect(fetched.first.canDelete, isTrue);
 
-    final fetched = await fetchRecipeComments(
-      'https://habisin.test',
-      52940,
-      client: client,
-    );
-    expect(fetched, hasLength(1));
-    expect(fetched.first.id, 2);
-    expect(fetched.first.user.username, 'amelindafedora09');
-    expect(fetched.first.user.displayName, 'amelindafedora09');
-    expect(fetched.first.user.initials, 'AM');
-    expect(fetched.first.canDelete, isTrue);
-
-    final created = await postRecipeComment(
-      'https://habisin.test',
-      52940,
-      'test',
-      token: 'test-token',
-      client: client,
-    );
-    expect(created.id, 3);
-    expect(created.content, 'test');
-    expect(created.user.username, 'amelindafedora09');
-    expect(created.canDelete, isTrue);
-  });
+      final created = await postRecipeComment(
+        'https://habisin.test',
+        52940,
+        'test',
+        token: 'test-token',
+        client: client,
+      );
+      expect(created.id, 3);
+      expect(created.content, 'test');
+      expect(created.user.username, 'amelindafedora09');
+      expect(created.canDelete, isTrue);
+    },
+  );
 
   test('parses RecipeComment from Django DRF JSON payload', () {
     final comment = RecipeComment.fromJson({
@@ -123,58 +126,59 @@ void main() {
     expect(comment.canDelete, isTrue);
   });
 
-  testWidgets('Open Community Reviews, add comment, like, switch recipe, and delete', (
-    tester,
-  ) async {
-    await tester.binding.setSurfaceSize(const Size(430, 950));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
+  testWidgets(
+    'Open Community Reviews, add comment, like, switch recipe, and delete',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(430, 950));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
 
-    Future<void> tap(Finder target) async {
-      await tester.ensureVisible(target);
-      await tester.tap(target);
+      Future<void> tap(Finder target) async {
+        await tester.ensureVisible(target);
+        await tester.tap(target);
+        await tester.pumpAndSettle();
+      }
+
+      await tester.pumpWidget(
+        MaterialApp(home: CommentsScreen(store: CommentsStore())),
+      );
       await tester.pumpAndSettle();
-    }
 
-    await tester.pumpWidget(
-      MaterialApp(home: CommentsScreen(store: CommentsStore())),
-    );
-    await tester.pumpAndSettle();
+      expect(find.text('Comments'), findsOneWidget);
+      expect(find.text('Rachel'), findsOneWidget);
 
-    expect(find.text('Comments'), findsOneWidget);
-    expect(find.text('Rachel'), findsOneWidget);
+      // Submitting empty comment shows validation alert
+      await tap(find.byKey(const Key('comment-send-button')));
+      expect(find.text('Comment cannot be empty.'), findsOneWidget);
 
-    // Submitting empty comment shows validation alert
-    await tap(find.byKey(const Key('comment-send-button')));
-    expect(find.text('Comment cannot be empty.'), findsOneWidget);
+      // Write and send a comment
+      await tester.enterText(
+        find.byKey(const Key('comment-input')),
+        'Bumbu bawang putihnya pas banget!',
+      );
+      await tester.pumpAndSettle();
+      await tap(find.byKey(const Key('comment-send-button')));
 
-    // Write and send a comment
-    await tester.enterText(
-      find.byKey(const Key('comment-input')),
-      'Bumbu bawang putihnya pas banget!',
-    );
-    await tester.pumpAndSettle();
-    await tap(find.byKey(const Key('comment-send-button')));
+      expect(find.text('Bumbu bawang putihnya pas banget!'), findsOneWidget);
+      expect(find.text('Amelinda Fedora'), findsOneWidget);
 
-    expect(find.text('Bumbu bawang putihnya pas banget!'), findsOneWidget);
-    expect(find.text('Amelinda Fedora'), findsOneWidget);
+      // Like an existing comment (id 101 has 3 likes initially)
+      await tap(find.byKey(const Key('like-comment-101')));
+      expect(find.text('4'), findsOneWidget);
 
-    // Like an existing comment (id 101 has 3 likes initially)
-    await tap(find.byKey(const Key('like-comment-101')));
-    expect(find.text('4'), findsOneWidget);
+      // Delete our newly added comment (id 1000)
+      await tap(find.byKey(const Key('delete-comment-1000')));
+      expect(find.text('Bumbu bawang putihnya pas banget!'), findsNothing);
 
-    // Delete our newly added comment (id 1000)
-    await tap(find.byKey(const Key('delete-comment-1000')));
-    expect(find.text('Bumbu bawang putihnya pas banget!'), findsNothing);
-
-    // Switch to empty recipe chip ("Spinach Cheese Omelet")
-    await tap(find.text('Spinach Cheese Omelet'));
-    expect(
-      find.text(
-        'No comments yet. Be the first to share tips for this recipe!',
-      ),
-      findsOneWidget,
-    );
-  });
+      // Switch to empty recipe chip ("Spinach Cheese Omelet")
+      await tap(find.text('Spinach Cheese Omelet'));
+      expect(
+        find.text(
+          'No comments yet. Be the first to share tips for this recipe!',
+        ),
+        findsOneWidget,
+      );
+    },
+  );
 
   testWidgets(
     'RecipeDetailScreen shows Comments section below Steps and supports add, like, delete',
@@ -350,92 +354,93 @@ void main() {
     },
   );
 
-  testWidgets('Guest sees comments publicly and a Sign in prompt on RecipeDetailScreen', (
-    tester,
-  ) async {
-    await tester.binding.setSurfaceSize(const Size(430, 950));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
+  testWidgets(
+    'Guest sees comments publicly and a Sign in prompt on RecipeDetailScreen',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(430, 950));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
 
-    AuthService.instance.token = null;
+      AuthService.instance.token = null;
 
-    final mockClient = MockClient((request) async {
-      if (request.url.path == '/api/discovery/recipes/52772/') {
-        return http.Response(
-          jsonEncode({
-            'id': '52772',
-            'name': 'Brown Stew Chicken',
-            'image': 'https://img.test/52772.jpg',
-            'ingredients': ['Chicken'],
-            'ingredient_count': 1,
-            'ingredient_measures': [
-              {'name': 'Chicken', 'measure': '500 g'},
-            ],
-            'instructions': ['Cook it.'],
-            'bookmarked': false,
-            'in_saved_meals': false,
-          }),
-          200,
-        );
-      }
-      if (request.url.path == '/api/comments/recipes/52772/') {
-        return http.Response(
-          jsonEncode({
-            'recipe_id': 52772,
-            'total': 1,
-            'comments': [
-              {
-                'id': 1,
-                'recipe_id': 52772,
-                'user': {
+      final mockClient = MockClient((request) async {
+        if (request.url.path == '/api/discovery/recipes/52772/') {
+          return http.Response(
+            jsonEncode({
+              'id': '52772',
+              'name': 'Brown Stew Chicken',
+              'image': 'https://img.test/52772.jpg',
+              'ingredients': ['Chicken'],
+              'ingredient_count': 1,
+              'ingredient_measures': [
+                {'name': 'Chicken', 'measure': '500 g'},
+              ],
+              'instructions': ['Cook it.'],
+              'bookmarked': false,
+              'in_saved_meals': false,
+            }),
+            200,
+          );
+        }
+        if (request.url.path == '/api/comments/recipes/52772/') {
+          return http.Response(
+            jsonEncode({
+              'recipe_id': 52772,
+              'total': 1,
+              'comments': [
+                {
                   'id': 1,
-                  'username': 'linda',
-                  'display_name': 'linda',
-                  'initials': 'LI',
+                  'recipe_id': 52772,
+                  'user': {
+                    'id': 1,
+                    'username': 'linda',
+                    'display_name': 'linda',
+                    'initials': 'LI',
+                  },
+                  'content': 'demn menarik',
+                  'created_at': '2026-11-01T10:00:00Z',
+                  'time_ago': '01/11/2026',
+                  'like_count': 1,
+                  'is_liked': false,
+                  'can_delete': false,
                 },
-                'content': 'demn menarik',
-                'created_at': '2026-11-01T10:00:00Z',
-                'time_ago': '01/11/2026',
-                'like_count': 1,
-                'is_liked': false,
-                'can_delete': false,
-              },
-            ],
-          }),
-          200,
-        );
-      }
-      return http.Response('{}', 404);
-    });
+              ],
+            }),
+            200,
+          );
+        }
+        return http.Response('{}', 404);
+      });
 
-    await tester.pumpWidget(
-      MaterialApp(
-        home: RecipeDetailScreen(
-          recipe: const DiscoveryRecipe(
-            id: '52772',
-            name: 'Brown Stew Chicken',
-            image: 'https://img.test/52772.jpg',
-            ingredients: ['Chicken'],
+      await tester.pumpWidget(
+        MaterialApp(
+          home: RecipeDetailScreen(
+            recipe: const DiscoveryRecipe(
+              id: '52772',
+              name: 'Brown Stew Chicken',
+              image: 'https://img.test/52772.jpg',
+              ingredients: ['Chicken'],
+            ),
+            api: DiscoveryApi(
+              client: mockClient,
+              baseUrl: 'https://habisin.test',
+            ),
+            bookmarks: BookmarksStore.sample(),
+            commentsClient: mockClient,
           ),
-          api: DiscoveryApi(
-            client: mockClient,
-            baseUrl: 'https://habisin.test',
-          ),
-          bookmarks: BookmarksStore.sample(),
-          commentsClient: mockClient,
         ),
-      ),
-    );
-    await tester.pumpAndSettle();
+      );
+      await tester.pumpAndSettle();
 
-    await tester.scrollUntilVisible(
-      find.text('demn menarik'),
-      300,
-      scrollable: find.byType(Scrollable).first,
-    );
-    await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        find.text('demn menarik'),
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
 
-    expect(find.text('Sign in'), findsOneWidget);
-    expect(find.text('Write a comment'), findsNothing);
-    expect(find.text('demn menarik'), findsOneWidget);
-  });
+      expect(find.text('Sign in'), findsOneWidget);
+      expect(find.text('Write a comment'), findsNothing);
+      expect(find.text('demn menarik'), findsOneWidget);
+    },
+  );
 }

@@ -45,7 +45,6 @@ void main() {
       expect(find.byTooltip('Log in'), findsOneWidget);
       expect(find.byType(AppBar), findsNothing);
     });
-
   });
 
   group('AddItemSheet validasi', () {

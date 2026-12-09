@@ -7,10 +7,7 @@ import '../models/saved_meal.dart';
 class MetricsSummarySection extends StatelessWidget {
   final SavedMealsMetrics metrics;
 
-  const MetricsSummarySection({
-    super.key,
-    required this.metrics,
-  });
+  const MetricsSummarySection({super.key, required this.metrics});
 
   @override
   Widget build(BuildContext context) {
@@ -133,10 +130,7 @@ class _MetricCard extends StatelessWidget {
   final String title;
   final Widget child;
 
-  const _MetricCard({
-    required this.title,
-    required this.child,
-  });
+  const _MetricCard({required this.title, required this.child});
 
   @override
   Widget build(BuildContext context) {
@@ -147,9 +141,7 @@ class _MetricCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(
-          color: colors.outlineVariant.withValues(alpha: 0.7),
-        ),
+        border: Border.all(color: colors.outlineVariant.withValues(alpha: 0.7)),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.03),

@@ -203,7 +203,8 @@ class _LoginScreenState extends State<LoginScreen> {
                       validator: (v) {
                         final s = v?.trim() ?? '';
                         if (s.isEmpty) return 'Email is required';
-                        if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(s)) {
+                        if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$')
+                            .hasMatch(s)) {
                           return 'Invalid email format';
                         }
                         return null;
@@ -240,8 +241,9 @@ class _LoginScreenState extends State<LoginScreen> {
                           onPressed: () => setState(() => hidePass = !hidePass),
                         ),
                       ),
-                      validator: (v) =>
-                          (v == null || v.isEmpty) ? 'Password is required' : null,
+                      validator: (v) => (v == null || v.isEmpty)
+                          ? 'Password is required'
+                          : null,
                     ),
                     if (error != null) ...[
                       const SizedBox(height: 8),

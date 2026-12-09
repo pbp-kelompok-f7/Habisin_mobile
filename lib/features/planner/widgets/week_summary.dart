@@ -49,7 +49,10 @@ class WeekSummary extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: 6),
-                  Text('${ingredients.length} ${ingredients.length == 1 ? 'ingredient' : 'ingredients'}', style: bodyStyle),
+                  Text(
+                    '${ingredients.length} ${ingredients.length == 1 ? 'ingredient' : 'ingredients'}',
+                    style: bodyStyle,
+                  ),
                 ],
               ),
               const SizedBox(height: 10),

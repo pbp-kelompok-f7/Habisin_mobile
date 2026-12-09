@@ -20,10 +20,7 @@ typedef AddSavedMealResult = ({
 class MarkCookedBottomSheet extends StatefulWidget {
   final SavedMeal meal;
 
-  const MarkCookedBottomSheet({
-    super.key,
-    required this.meal,
-  });
+  const MarkCookedBottomSheet({super.key, required this.meal});
 
   @override
   State<MarkCookedBottomSheet> createState() => _MarkCookedBottomSheetState();
@@ -144,13 +141,10 @@ class _MarkCookedBottomSheetState extends State<MarkCookedBottomSheet> {
             ),
             const SizedBox(height: 18),
             FilledButton.icon(
-              onPressed: () => Navigator.pop<MarkCookedResult>(
-                context,
-                (
-                  portions: _portions,
-                  notes: _notesController.text.trim(),
-                ),
-              ),
+              onPressed: () => Navigator.pop<MarkCookedResult>(context, (
+                portions: _portions,
+                notes: _notesController.text.trim(),
+              )),
               style: FilledButton.styleFrom(
                 backgroundColor: colors.primary,
                 foregroundColor: colors.onPrimary,
@@ -162,10 +156,7 @@ class _MarkCookedBottomSheetState extends State<MarkCookedBottomSheet> {
               icon: const Icon(Icons.check, size: 18),
               label: const Text(
                 'Save to History',
-                style: TextStyle(
-                  fontSize: 14.5,
-                  fontWeight: FontWeight.w700,
-                ),
+                style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700),
               ),
             ),
           ],
@@ -179,10 +170,7 @@ class _MarkCookedBottomSheetState extends State<MarkCookedBottomSheet> {
 class EditNoteBottomSheet extends StatefulWidget {
   final SavedMeal meal;
 
-  const EditNoteBottomSheet({
-    super.key,
-    required this.meal,
-  });
+  const EditNoteBottomSheet({super.key, required this.meal});
 
   @override
   State<EditNoteBottomSheet> createState() => _EditNoteBottomSheetState();
@@ -242,10 +230,7 @@ class _EditNoteBottomSheetState extends State<EditNoteBottomSheet> {
             const SizedBox(height: 4),
             Text(
               '${widget.meal.recipeName} \u00b7 cooked $shortDate',
-              style: TextStyle(
-                fontSize: 13,
-                color: colors.onSurfaceVariant,
-              ),
+              style: TextStyle(fontSize: 13, color: colors.onSurfaceVariant),
             ),
             const SizedBox(height: 16),
             Text(
@@ -279,10 +264,7 @@ class _EditNoteBottomSheetState extends State<EditNoteBottomSheet> {
                   ),
                   child: const Text(
                     'Cancel',
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
-                    ),
+                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -304,10 +286,7 @@ class _EditNoteBottomSheetState extends State<EditNoteBottomSheet> {
                   ),
                   child: const Text(
                     'Save notes',
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w700,
-                    ),
+                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
                   ),
                 ),
               ],
@@ -349,16 +328,13 @@ class _AddSavedMealBottomSheetState extends State<AddSavedMealBottomSheet> {
     if (!(_formKey.currentState?.validate() ?? false)) return;
     final minutes = int.tryParse(_minutesController.text.trim()) ?? 30;
     final calories = int.tryParse(_caloriesController.text.trim()) ?? 350;
-    Navigator.pop<AddSavedMealResult>(
-      context,
-      (
-        recipeName: _nameController.text.trim(),
-        ingredients: _ingredientsController.text.trim(),
-        cookingTimeMinutes: minutes < 1 ? 1 : minutes,
-        portionsSaved: _portions,
-        caloriesKcal: calories < 10 ? 10 : calories,
-      ),
-    );
+    Navigator.pop<AddSavedMealResult>(context, (
+      recipeName: _nameController.text.trim(),
+      ingredients: _ingredientsController.text.trim(),
+      cookingTimeMinutes: minutes < 1 ? 1 : minutes,
+      portionsSaved: _portions,
+      caloriesKcal: calories < 10 ? 10 : calories,
+    ));
   }
 
   @override
@@ -470,8 +446,9 @@ class _AddSavedMealBottomSheetState extends State<AddSavedMealBottomSheet> {
                   ),
                   _PortionStepper(
                     value: _portions,
-                    onDecrement:
-                        _portions > 1 ? () => setState(() => _portions--) : null,
+                    onDecrement: _portions > 1
+                        ? () => setState(() => _portions--)
+                        : null,
                     onIncrement: () {
                       if (_portions < 99) setState(() => _portions++);
                     },
@@ -491,10 +468,7 @@ class _AddSavedMealBottomSheetState extends State<AddSavedMealBottomSheet> {
                 ),
                 child: const Text(
                   'Save meal',
-                  style: TextStyle(
-                    fontSize: 14.5,
-                    fontWeight: FontWeight.w700,
-                  ),
+                  style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700),
                 ),
               ),
             ],
@@ -598,7 +572,9 @@ class _StepperIconButton extends StatelessWidget {
         style: IconButton.styleFrom(
           backgroundColor: Colors.white,
           foregroundColor: colors.onSurface,
-          disabledForegroundColor: colors.onSurfaceVariant.withValues(alpha: 0.4),
+          disabledForegroundColor: colors.onSurfaceVariant.withValues(
+            alpha: 0.4,
+          ),
           side: BorderSide(color: colors.outlineVariant),
         ),
         icon: Icon(icon, size: 18),
@@ -611,10 +587,7 @@ class _NoteTextField extends StatelessWidget {
   final TextEditingController controller;
   final String hintText;
 
-  const _NoteTextField({
-    required this.controller,
-    required this.hintText,
-  });
+  const _NoteTextField({required this.controller, required this.hintText});
 
   @override
   Widget build(BuildContext context) {
@@ -654,10 +627,7 @@ class _NoteTextField extends StatelessWidget {
           alignment: Alignment.centerRight,
           child: Text(
             '${controller.text.length} / $_maxNoteLength',
-            style: TextStyle(
-              fontSize: 12,
-              color: colors.onSurfaceVariant,
-            ),
+            style: TextStyle(fontSize: 12, color: colors.onSurfaceVariant),
           ),
         ),
       ],

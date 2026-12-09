@@ -36,9 +36,9 @@ class AuthService extends ChangeNotifier {
   int get mealsMade => (profile?['meals_made'] as num?)?.toInt() ?? 0;
 
   Map<String, String> get headers => {
-        'Content-Type': 'application/json',
-        if (token != null) 'Authorization': 'Token $token',
-      };
+    'Content-Type': 'application/json',
+    if (token != null) 'Authorization': 'Token $token',
+  };
 
   Uri url(String path) => ApiConfig.endpoint(path);
 
@@ -114,8 +114,9 @@ class AuthService extends ChangeNotifier {
 
     final http.Response res;
     try {
-      final streamed =
-          await request.send().timeout(const Duration(seconds: 20));
+      final streamed = await request.send().timeout(
+        const Duration(seconds: 20),
+      );
       res = await http.Response.fromStream(streamed);
     } on Exception {
       throw AuthException('Could not connect to the server. Try again.');
@@ -126,10 +127,7 @@ class AuthService extends ChangeNotifier {
       final updated = data['profile'] is Map<String, dynamic>
           ? data['profile'] as Map<String, dynamic>
           : data;
-      profile = {
-        ...?profile,
-        ...updated,
-      };
+      profile = {...?profile, ...updated};
       localPhotoBytes = null;
       notifyListeners();
       return;

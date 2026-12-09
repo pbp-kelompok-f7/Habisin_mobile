@@ -15,8 +15,8 @@ List<SavedMeal> filterMeals(
     if (normalizedQuery.isNotEmpty) {
       final matchesText =
           meal.recipeName.toLowerCase().contains(normalizedQuery) ||
-              meal.ingredients.toLowerCase().contains(normalizedQuery) ||
-              meal.notes.toLowerCase().contains(normalizedQuery);
+          meal.ingredients.toLowerCase().contains(normalizedQuery) ||
+          meal.notes.toLowerCase().contains(normalizedQuery);
       if (!matchesText) return false;
     }
 
@@ -85,10 +85,7 @@ class MealFilterBar extends StatelessWidget {
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(999),
-        borderSide: BorderSide(
-          color: colors.primary,
-          width: 1.5,
-        ),
+        borderSide: BorderSide(color: colors.primary, width: 1.5),
       ),
     );
   }
@@ -129,10 +126,7 @@ class MealFilterBar extends StatelessWidget {
                     value: 'medium',
                     child: Text('Medium (21-35m)'),
                   ),
-                  DropdownMenuItem(
-                    value: 'long',
-                    child: Text('Long (> 35m)'),
-                  ),
+                  DropdownMenuItem(value: 'long', child: Text('Long (> 35m)')),
                 ],
                 onChanged: (value) => onTimeFilterChanged(value ?? ''),
               ),
@@ -145,18 +139,12 @@ class MealFilterBar extends StatelessWidget {
                 decoration: _pillDecoration(colors),
                 items: const [
                   DropdownMenuItem(value: '', child: Text('All Calories')),
-                  DropdownMenuItem(
-                    value: 'low',
-                    child: Text('Low (<= 350)'),
-                  ),
+                  DropdownMenuItem(value: 'low', child: Text('Low (<= 350)')),
                   DropdownMenuItem(
                     value: 'medium',
                     child: Text('Med (351-500)'),
                   ),
-                  DropdownMenuItem(
-                    value: 'high',
-                    child: Text('High (> 500)'),
-                  ),
+                  DropdownMenuItem(value: 'high', child: Text('High (> 500)')),
                 ],
                 onChanged: (value) => onCalorieFilterChanged(value ?? ''),
               ),

@@ -61,7 +61,9 @@ class PlannerApi {
     try {
       response = await send(auth.headers).timeout(const Duration(seconds: 15));
     } on TimeoutException {
-      throw const PlannerApiException('The server is not responding. Try again.');
+      throw const PlannerApiException(
+        'The server is not responding. Try again.',
+      );
     } on http.ClientException {
       throw const PlannerApiException(
         'Could not connect to the server. Try again.',

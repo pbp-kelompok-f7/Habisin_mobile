@@ -123,8 +123,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Future<void> _fetchBookmarksCount(String token) async {
     try {
       final categories = await BookmarksApi().categories(token);
-      final uniqueIds =
-          categories.expand((c) => c.recipes).map((r) => r.id).toSet();
+      final uniqueIds = categories
+          .expand((c) => c.recipes)
+          .map((r) => r.id)
+          .toSet();
       if (mounted) {
         setState(() => _bookmarksCount = uniqueIds.length);
       }
@@ -136,10 +138,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Future<void> _fetchSavedMealsOverview(AuthService auth) async {
     try {
       final res = await http
-          .get(
-            auth.url(SavedMealsEndpoints.overview),
-            headers: auth.headers,
-          )
+          .get(auth.url(SavedMealsEndpoints.overview), headers: auth.headers)
           .timeout(const Duration(seconds: 15));
 
       if (res.statusCode == 200) {
@@ -180,19 +179,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Widget _buildAvatar(String displayName) {
     const primaryColor = Color(0xFF213D30);
     final auth = AuthService.instance;
-    final initial =
-        displayName.isNotEmpty ? displayName[0].toUpperCase() : 'U';
+    final initial = displayName.isNotEmpty ? displayName[0].toUpperCase() : 'U';
 
     Widget fallbackInitial() => Center(
-          child: Text(
-            initial,
-            style: const TextStyle(
-              fontSize: 26,
-              fontWeight: FontWeight.w800,
-              color: primaryColor,
-            ),
-          ),
-        );
+      child: Text(
+        initial,
+        style: const TextStyle(
+          fontSize: 26,
+          fontWeight: FontWeight.w800,
+          color: primaryColor,
+        ),
+      ),
+    );
 
     final localBytes = auth.localPhotoBytes;
     if (localBytes != null) {
@@ -429,8 +427,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                     final barHeight = count == 0
                                         ? 4.0
                                         : (maxCount <= 4
-                                            ? count * 12.0
-                                            : (count / maxCount) * 52.0);
+                                              ? count * 12.0
+                                              : (count / maxCount) * 52.0);
                                     return Expanded(
                                       child: Column(
                                         mainAxisSize: MainAxisSize.min,
@@ -548,10 +546,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
 }
 
 class _StatCard extends StatelessWidget {
-  const _StatCard({
-    required this.value,
-    required this.label,
-  });
+  const _StatCard({required this.value, required this.label});
 
   final String value;
   final String label;

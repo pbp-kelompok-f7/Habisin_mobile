@@ -24,9 +24,7 @@ class SavedMealCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: colors.outlineVariant.withValues(alpha: 0.7),
-        ),
+        border: Border.all(color: colors.outlineVariant.withValues(alpha: 0.7)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -62,7 +60,8 @@ class SavedMealCard extends StatelessWidget {
                         ),
                         _MetaItem(
                           icon: Icons.people_outline,
-                          label: '${meal.portionsSaved} ${meal.portionsSaved == 1 ? 'serving' : 'servings'}',
+                          label:
+                              '${meal.portionsSaved} ${meal.portionsSaved == 1 ? 'serving' : 'servings'}',
                         ),
                         _MetaItem(
                           icon: Icons.local_fire_department_outlined,
@@ -131,10 +130,7 @@ class _MetaItem extends StatelessWidget {
   final IconData icon;
   final String label;
 
-  const _MetaItem({
-    required this.icon,
-    required this.label,
-  });
+  const _MetaItem({required this.icon, required this.label});
 
   @override
   Widget build(BuildContext context) {
