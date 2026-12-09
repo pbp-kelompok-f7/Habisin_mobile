@@ -349,7 +349,7 @@ void main() {
 
     final breakfast = store.categories.firstWhere((c) => c.name == 'Breakfast');
     expect(breakfast.recipes.map((r) => r.id), contains('52772'));
-    expect(find.byIcon(Icons.favorite), findsOneWidget);
+    expect(find.byIcon(Icons.bookmark), findsOneWidget);
   });
 
   testWidgets('Recipe card opens its detail page loaded from the API', (
