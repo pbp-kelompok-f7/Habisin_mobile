@@ -59,8 +59,6 @@ Namun, pada aplikasi mobile, pengguna harus log in menggunakan akunnya untuk bis
 
 Figma: https://www.figma.com/design/Xmbc4JFA0lFuRnI7Hdh2Wj/UI-UX-Habisin--Copy-?node-id=15-30&t=pHEBqaq0jxlRnFiP-1
 
-Bitrise: 
-
 Video: https://youtu.be/WExbLTMQiWU
 
 ## ⚙️ How to Run
