@@ -63,16 +63,36 @@ class RecipeComment {
     final id = json['id'];
     final recipeId = json['recipe_id'];
     final userMap = json['user'];
+    final rawUsername = json['username'];
     final content = json['content'];
     final createdAtStr = json['created_at'];
     final timeAgo = json['time_ago'];
     final likeCount = json['like_count'] ?? 0;
     final isLiked = json['is_liked'] ?? false;
-    final canDelete = json['can_delete'] ?? false;
+    final canDelete = json['can_delete'] ?? json['is_owner'] ?? false;
+
+    final CommentUser user;
+    if (userMap is Map<String, dynamic>) {
+      user = CommentUser.fromJson(userMap);
+    } else if (rawUsername is String && rawUsername.trim().isNotEmpty) {
+      final username = rawUsername.trim();
+      final rawDisplayName = json['display_name'];
+      final displayName =
+          (rawDisplayName is String && rawDisplayName.trim().isNotEmpty)
+          ? rawDisplayName.trim()
+          : username;
+      user = CommentUser(
+        id: username.codeUnits.fold(0, (acc, unit) => acc * 31 + unit),
+        username: username,
+        displayName: displayName,
+        initials: CommentUser.computeInitials(displayName),
+      );
+    } else {
+      throw const FormatException('Invalid comment author.');
+    }
 
     if (id is! int ||
         recipeId is! int ||
-        userMap is! Map<String, dynamic> ||
         content is! String ||
         likeCount is! int ||
         isLiked is! bool ||
@@ -87,7 +107,7 @@ class RecipeComment {
     return RecipeComment(
       id: id,
       recipeId: recipeId,
-      user: CommentUser.fromJson(userMap),
+      user: user,
       content: content,
       createdAt: parsedDate,
       timeAgo: (timeAgo is String && timeAgo.trim().isNotEmpty)

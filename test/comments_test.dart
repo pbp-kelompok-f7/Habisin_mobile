@@ -33,6 +33,69 @@ void main() {
     expect(comments, isEmpty);
   });
 
+  test('parses flat CommentSerializer payload returned by live Django API', () async {
+    final client = MockClient((request) async {
+      if (request.method == 'GET') {
+        return http.Response(
+          jsonEncode({
+            'count': 1,
+            'comments': [
+              {
+                'id': 2,
+                'recipe_id': 52940,
+                'username': 'amelindafedora09',
+                'content': 'halo',
+                'like_count': 0,
+                'is_liked': false,
+                'is_owner': true,
+                'created_at': '2026-11-01T13:58:03.813482Z',
+              },
+            ],
+          }),
+          200,
+        );
+      }
+      expect(request.method, 'POST');
+      return http.Response(
+        jsonEncode({
+          'id': 3,
+          'recipe_id': 52940,
+          'username': 'amelindafedora09',
+          'content': 'test',
+          'like_count': 0,
+          'is_liked': false,
+          'is_owner': true,
+          'created_at': '2026-12-09T13:25:00Z',
+        }),
+        201,
+      );
+    });
+
+    final fetched = await fetchRecipeComments(
+      'https://habisin.test',
+      52940,
+      client: client,
+    );
+    expect(fetched, hasLength(1));
+    expect(fetched.first.id, 2);
+    expect(fetched.first.user.username, 'amelindafedora09');
+    expect(fetched.first.user.displayName, 'amelindafedora09');
+    expect(fetched.first.user.initials, 'AM');
+    expect(fetched.first.canDelete, isTrue);
+
+    final created = await postRecipeComment(
+      'https://habisin.test',
+      52940,
+      'test',
+      token: 'test-token',
+      client: client,
+    );
+    expect(created.id, 3);
+    expect(created.content, 'test');
+    expect(created.user.username, 'amelindafedora09');
+    expect(created.canDelete, isTrue);
+  });
+
   test('parses RecipeComment from Django DRF JSON payload', () {
     final comment = RecipeComment.fromJson({
       'id': 42,

@@ -102,10 +102,14 @@ Future<RecipeComment> postRecipeComment(
       );
     }
     final body = jsonDecode(utf8.decode(response.bodyBytes));
-    if (body is! Map || body['comment'] is! Map<String, dynamic>) {
-      throw const FormatException('Invalid comment response format.');
+    if (body is Map<String, dynamic>) {
+      final nested = body['comment'];
+      if (nested is Map<String, dynamic>) {
+        return RecipeComment.fromJson(nested);
+      }
+      return RecipeComment.fromJson(body);
     }
-    return RecipeComment.fromJson(body['comment'] as Map<String, dynamic>);
+    throw const FormatException('Invalid comment response format.');
   } finally {
     if (client == null) httpClient.close();
   }
@@ -131,10 +135,14 @@ Future<RecipeComment> toggleCommentLike(
       );
     }
     final body = jsonDecode(utf8.decode(response.bodyBytes));
-    if (body is! Map || body['comment'] is! Map<String, dynamic>) {
-      throw const FormatException('Invalid like response format.');
+    if (body is Map<String, dynamic>) {
+      final nested = body['comment'];
+      if (nested is Map<String, dynamic>) {
+        return RecipeComment.fromJson(nested);
+      }
+      return RecipeComment.fromJson(body);
     }
-    return RecipeComment.fromJson(body['comment'] as Map<String, dynamic>);
+    throw const FormatException('Invalid like response format.');
   } finally {
     if (client == null) httpClient.close();
   }
