@@ -358,6 +358,95 @@ class _SavedMealsPageState extends State<SavedMealsPage> {
     return null;
   }
 
+  Future<void> _handleDeleteSaved(SavedMeal meal) async {
+    final removedIndex = _savedMeals.indexWhere((item) => item.id == meal.id);
+    if (removedIndex == -1) return;
+
+    if (_isRemoteMode) {
+      try {
+        DeleteMealResult deleted;
+        try {
+          deleted = await _resolvedApi.deleteSavedMeal(meal.id);
+        } on SavedMealsApiException catch (error) {
+          if (error.statusCode != 404) rethrow;
+          final resolvedId = await _resolveServerSavedMealId(meal);
+          if (resolvedId == null) rethrow;
+          deleted = await _resolvedApi.deleteSavedMeal(resolvedId);
+        }
+        if (!mounted) return;
+        setState(() {
+          _savedMeals.removeWhere(
+            (item) =>
+                item.id == meal.id ||
+                (meal.recipeId != null && item.recipeId == meal.recipeId),
+          );
+          _serverMetrics = deleted.metrics;
+        });
+        _showFloatingBanner(
+          message: '\u201c${meal.recipeName}\u201d removed from Saved Meals.',
+          actionLabel: 'Undo',
+          onAction: () => _restoreDeletedSaved(meal, removedIndex),
+        );
+      } on Exception catch (error) {
+        if (!mounted) return;
+        _showFloatingBanner(message: error.toString(), isError: true);
+      }
+      return;
+    }
+
+    setState(() {
+      _savedMeals.removeAt(removedIndex);
+    });
+
+    _showFloatingBanner(
+      message: '\u201c${meal.recipeName}\u201d removed from Saved Meals.',
+      actionLabel: 'Undo',
+      onAction: () {
+        if (!mounted) return;
+        setState(() {
+          final targetIndex = removedIndex.clamp(0, _savedMeals.length);
+          _savedMeals.insert(targetIndex, meal);
+        });
+      },
+    );
+  }
+
+  Future<void> _restoreDeletedSaved(SavedMeal meal, int removedIndex) async {
+    try {
+      SavedMeal restoredMeal;
+      SavedMealsMetrics? restoredMetrics;
+      if (meal.recipeId != null) {
+        final added = await _resolvedApi.addFromRecipe(meal.recipeId!);
+        restoredMeal = added.meal;
+      } else {
+        final created = await _resolvedApi.createSavedMeal(
+          recipeName: meal.recipeName,
+          ingredients: meal.ingredients,
+          cookingTimeMinutes: meal.cookingTimeMinutes,
+          portionsSaved: meal.portionsSaved,
+          caloriesKcal: meal.caloriesKcal,
+          proteinGrams: meal.proteinGrams,
+          imageUrl: meal.imageUrl,
+          notes: meal.notes,
+        );
+        restoredMeal = created.meal;
+        restoredMetrics = created.metrics;
+      }
+      if (!mounted) return;
+      setState(() {
+        final targetIndex = removedIndex.clamp(0, _savedMeals.length);
+        _savedMeals.removeWhere((item) => item.id == restoredMeal.id);
+        _savedMeals.insert(targetIndex, restoredMeal);
+        if (restoredMetrics != null) {
+          _serverMetrics = restoredMetrics;
+        }
+      });
+    } on Exception catch (error) {
+      if (!mounted) return;
+      _showFloatingBanner(message: error.toString(), isError: true);
+    }
+  }
+
   Future<void> _openEditNoteSheet(SavedMeal meal) async {
     final updatedNotes = await showModalBottomSheet<String>(
       context: context,
@@ -685,6 +774,7 @@ class _SavedMealsPageState extends State<SavedMealsPage> {
                         child: SavedMealCard(
                           meal: meal,
                           onMarkDone: () => _openMarkCookedSheet(meal),
+                          onDelete: () => _handleDeleteSaved(meal),
                         ),
                       ),
                     )

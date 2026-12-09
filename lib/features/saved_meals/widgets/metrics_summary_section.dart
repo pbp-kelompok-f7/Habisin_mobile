@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../models/saved_meal.dart';
 
-/// Displays the 3 impact metric cards side-by-side:
-/// rescued portions, rescued food weight (kg), and cooked recipes count.
+/// Displays the 3 summary cards matching the web dashboard:
+/// Portions saved (with kg rescued), Recipes completed, and Protein & calories saved.
 class MetricsSummarySection extends StatelessWidget {
   final SavedMealsMetrics metrics;
 
@@ -14,83 +14,164 @@ class MetricsSummarySection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return IntrinsicHeight(
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Expanded(
-            child: _MetricCard(
-              value: '${metrics.totalPortions}',
-              label: 'Servings\nsaved',
+    final colors = Theme.of(context).colorScheme;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final isWide = constraints.maxWidth >= 600;
+        final portionsCard = _MetricCard(
+          title: 'Portions saved',
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Text(
+                '${metrics.totalPortions}',
+                style: TextStyle(
+                  fontSize: 32,
+                  fontWeight: FontWeight.w800,
+                  color: colors.onSurface,
+                  height: 1.0,
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  '\u00b1 ${formatWeightKg(metrics.totalWeight)} of ingredients saved',
+                  style: TextStyle(
+                    fontSize: 12,
+                    height: 1.25,
+                    color: colors.onSurfaceVariant,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+
+        final recipesCard = _MetricCard(
+          title: 'Recipes completed',
+          child: Text(
+            '${metrics.recipesFinished}',
+            style: TextStyle(
+              fontSize: 32,
+              fontWeight: FontWeight.w800,
+              color: colors.onSurface,
+              height: 1.0,
             ),
           ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: _MetricCard(
-              value: formatWeightKg(metrics.totalWeight),
-              label: 'Food\nsaved',
+        );
+
+        final nutritionCard = _MetricCard(
+          title: 'Protein & calories saved',
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  '${metrics.totalProtein}g',
+                  style: TextStyle(
+                    fontSize: 24,
+                    fontWeight: FontWeight.w800,
+                    color: colors.onSurface,
+                    height: 1.1,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Text(
+                  '${metrics.totalCalories}kcal',
+                  style: TextStyle(
+                    fontSize: 24,
+                    fontWeight: FontWeight.w800,
+                    color: colors.onSurface,
+                    height: 1.1,
+                  ),
+                ),
+              ],
             ),
           ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: _MetricCard(
-              value: '${metrics.recipesFinished}',
-              label: 'Recipes cooked',
+        );
+
+        if (isWide) {
+          return IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(child: portionsCard),
+                const SizedBox(width: 10),
+                Expanded(child: recipesCard),
+                const SizedBox(width: 10),
+                Expanded(child: nutritionCard),
+              ],
             ),
-          ),
-        ],
-      ),
+          );
+        }
+
+        return Column(
+          children: [
+            portionsCard,
+            const SizedBox(height: 10),
+            IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(child: recipesCard),
+                  const SizedBox(width: 10),
+                  Expanded(child: nutritionCard),
+                ],
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 }
 
 class _MetricCard extends StatelessWidget {
-  final String value;
-  final String label;
+  final String title;
+  final Widget child;
 
   const _MetricCard({
-    required this.value,
-    required this.label,
+    required this.title,
+    required this.child,
   });
 
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(18),
         border: Border.all(
           color: colors.outlineVariant.withValues(alpha: 0.7),
         ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.03),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: Text(
-              value,
-              style: TextStyle(
-                fontSize: 22,
-                fontWeight: FontWeight.w800,
-                color: colors.onSurface,
-                height: 1.1,
-              ),
-            ),
-          ),
-          const SizedBox(height: 6),
           Text(
-            label,
+            title,
             style: TextStyle(
-              fontSize: 11.5,
-              height: 1.25,
-              fontWeight: FontWeight.w500,
-              color: colors.onSurfaceVariant,
+              fontSize: 12.5,
+              fontWeight: FontWeight.w700,
+              color: colors.onSurface,
             ),
           ),
+          const SizedBox(height: 12),
+          child,
         ],
       ),
     );

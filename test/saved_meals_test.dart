@@ -544,11 +544,13 @@ void main() {
 
       expect(find.text('Saved Meals'), findsOneWidget);
       expect(find.text('7'), findsOneWidget);
-      expect(find.text('1.3 kg'), findsOneWidget);
+      expect(find.text('\u00b1 1.3 kg of ingredients saved'), findsOneWidget);
       expect(find.text('3'), findsOneWidget);
-      expect(find.text('Servings\nsaved'), findsOneWidget);
-      expect(find.text('Food\nsaved'), findsOneWidget);
-      expect(find.text('Recipes cooked'), findsOneWidget);
+      expect(find.text('Portions saved'), findsOneWidget);
+      expect(find.text('Recipes completed'), findsOneWidget);
+      expect(find.text('Protein & calories saved'), findsOneWidget);
+      expect(find.text('76g'), findsOneWidget);
+      expect(find.text('950kcal'), findsOneWidget);
 
       expect(find.text('Honey Grilled Chicken'), findsOneWidget);
       expect(find.text('Chicken Carrot Potato Soup'), findsOneWidget);
@@ -588,7 +590,7 @@ void main() {
         );
 
         expect(find.text('0'), findsNWidgets(2));
-        expect(find.text('0.0 kg'), findsOneWidget);
+        expect(find.text('\u00b1 0.0 kg of ingredients saved'), findsOneWidget);
 
         await tester.tap(find.text('Mark as cooked'));
         await tester.pumpAndSettle();
@@ -612,7 +614,7 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.text('4'), findsOneWidget);
-        expect(find.text('0.8 kg'), findsOneWidget);
+        expect(find.text('\u00b1 0.8 kg of ingredients saved'), findsOneWidget);
         expect(find.text('1'), findsOneWidget);
         expect(find.text('No saved meals yet.'), findsOneWidget);
 
@@ -674,7 +676,7 @@ void main() {
       );
 
       expect(find.text('4'), findsOneWidget);
-      expect(find.text('0.8 kg'), findsOneWidget);
+      expect(find.text('\u00b1 0.8 kg of ingredients saved'), findsOneWidget);
       expect(find.text('2'), findsOneWidget);
 
       await tester.tap(find.text('Edit notes').first);
@@ -707,7 +709,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Honey Grilled Chicken'), findsNothing);
-      expect(find.text('0.2 kg'), findsOneWidget);
+      expect(find.text('\u00b1 0.2 kg of ingredients saved'), findsOneWidget);
       expect(find.text('Undo'), findsOneWidget);
 
       await tester.tap(find.text('Undo'));
@@ -715,7 +717,7 @@ void main() {
 
       expect(find.text('Honey Grilled Chicken'), findsOneWidget);
       expect(find.text('4'), findsOneWidget);
-      expect(find.text('0.8 kg'), findsOneWidget);
+      expect(find.text('\u00b1 0.8 kg of ingredients saved'), findsOneWidget);
     });
 
     testWidgets('adds a new saved meal via + button',
@@ -745,6 +747,45 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Leftover Veggie Fried Rice'), findsOneWidget);
+    });
+
+    testWidgets('deletes a saved meal before marking cooked and supports Undo',
+        (WidgetTester tester) async {
+      await tester.binding.setSurfaceSize(const Size(430, 950));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: SavedMealsPage(
+            initialSavedMeals: [
+              SavedMeal(
+                id: 1,
+                recipeName: 'Honey Grilled Chicken',
+                cookingTimeMinutes: 40,
+                portionsSaved: 3,
+                ingredientsSavedKg: 0.6,
+                caloriesKcal: 420,
+                proteinGrams: 34,
+                ingredients: 'Chicken, Honey, Water',
+              ),
+            ],
+            initialHistoryMeals: [],
+          ),
+        ),
+      );
+
+      expect(find.text('Honey Grilled Chicken'), findsOneWidget);
+      await tester.tap(find.byTooltip('Delete saved meal'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Honey Grilled Chicken'), findsNothing);
+      expect(find.text('No saved meals yet.'), findsOneWidget);
+      expect(find.text('Undo'), findsOneWidget);
+
+      await tester.tap(find.text('Undo'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Honey Grilled Chicken'), findsOneWidget);
     });
   });
 
@@ -814,8 +855,10 @@ void main() {
 
       expect(find.text('Server Teriyaki'), findsOneWidget);
       expect(find.text('5'), findsOneWidget);
-      expect(find.text('1.0 kg'), findsOneWidget);
+      expect(find.text('\u00b1 1.0 kg of ingredients saved'), findsOneWidget);
       expect(find.text('2'), findsOneWidget);
+      expect(find.text('45g'), findsOneWidget);
+      expect(find.text('800kcal'), findsOneWidget);
     });
 
     testWidgets(
@@ -984,7 +1027,7 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.text('3'), findsOneWidget);
-        expect(find.text('0.6 kg'), findsOneWidget);
+        expect(find.text('\u00b1 0.6 kg of ingredients saved'), findsOneWidget);
         expect(find.text('1'), findsOneWidget);
 
         // 3. Switch to History tab & edit note
@@ -1014,12 +1057,12 @@ void main() {
         await tester.tap(find.byTooltip('Remove from History'));
         await tester.pumpAndSettle();
         expect(find.text('API Fried Rice'), findsNothing);
-        expect(find.text('0.0 kg'), findsOneWidget);
+        expect(find.text('\u00b1 0.0 kg of ingredients saved'), findsOneWidget);
 
         await tester.tap(find.text('Undo'));
         await tester.pumpAndSettle();
         expect(find.text('API Fried Rice'), findsOneWidget);
-        expect(find.text('0.6 kg'), findsOneWidget);
+        expect(find.text('\u00b1 0.6 kg of ingredients saved'), findsOneWidget);
       },
     );
 
@@ -1146,12 +1189,128 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.text('No saved meals yet.'), findsOneWidget);
-        expect(find.text('0.2 kg'), findsOneWidget);
+        expect(find.text('\u00b1 0.2 kg of ingredients saved'), findsOneWidget);
         expect(calls, [
           'GET /saved-meals/api/overview/',
           'POST /saved-meals/api/meals/52846/complete/',
           'GET /saved-meals/api/overview/',
           'POST /saved-meals/api/meals/49/complete/',
+        ]);
+      },
+    );
+
+    testWidgets(
+      'deletes a saved meal via DELETE /saved-meals/api/meals/<id>/ and restores on Undo',
+      (WidgetTester tester) async {
+        await tester.binding.setSurfaceSize(const Size(430, 950));
+        addTearDown(() => tester.binding.setSurfaceSize(null));
+
+        final calls = <String>[];
+        final client = MockClient((request) async {
+          calls.add('${request.method} ${request.url.path}');
+          if (request.method == 'GET' &&
+              request.url.path == '/saved-meals/api/overview/') {
+            return http.Response(
+              jsonEncode({
+                'saved_meals': [
+                  {
+                    'id': 77,
+                    'recipe_id': 52846,
+                    'recipe_name': 'Chicken & Mushroom Hotpot',
+                    'image_url':
+                        'https://www.themealdb.com/images/media/meals/uuuspp1511297945.jpg',
+                    'cooking_time_minutes': 30,
+                    'portions_saved': 1,
+                    'ingredients_saved_kg': 0.2,
+                    'calories_kcal': 183,
+                    'protein_grams': 9,
+                    'ingredients': 'Chicken, Mushrooms',
+                    'notes': '',
+                    'status': 'SAVED',
+                  },
+                ],
+                'history_meals': const [],
+                'metrics': {
+                  'total_portions': 0,
+                  'total_weight': 0.0,
+                  'recipes_finished': 0,
+                  'total_protein': 0,
+                  'total_calories': 0,
+                },
+              }),
+              200,
+            );
+          }
+
+          if (request.method == 'DELETE' &&
+              request.url.path == '/saved-meals/api/meals/77/') {
+            return http.Response(
+              jsonEncode({
+                'deleted_id': 77,
+                'metrics': {
+                  'total_portions': 0,
+                  'total_weight': 0.0,
+                  'recipes_finished': 0,
+                  'total_protein': 0,
+                  'total_calories': 0,
+                },
+              }),
+              200,
+            );
+          }
+
+          if (request.method == 'POST' &&
+              request.url.path == '/saved-meals/api/meals/from-recipe/52846/') {
+            return http.Response(
+              jsonEncode({
+                'created': true,
+                'meal': {
+                  'id': 78,
+                  'recipe_id': 52846,
+                  'recipe_name': 'Chicken & Mushroom Hotpot',
+                  'image_url':
+                      'https://www.themealdb.com/images/media/meals/uuuspp1511297945.jpg',
+                  'cooking_time_minutes': 30,
+                  'portions_saved': 1,
+                  'ingredients_saved_kg': 0.2,
+                  'calories_kcal': 183,
+                  'protein_grams': 9,
+                  'ingredients': 'Chicken, Mushrooms',
+                  'notes': '',
+                  'status': 'SAVED',
+                },
+              }),
+              201,
+            );
+          }
+
+          return http.Response('{"detail": "Not found"}', 404);
+        });
+
+        final api = SavedMealsApi(
+          client: client,
+          baseUrl: 'https://example.test',
+          tokenProvider: () => 'tok',
+        );
+
+        await tester.pumpWidget(MaterialApp(home: SavedMealsPage(api: api)));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Chicken & Mushroom Hotpot'), findsOneWidget);
+        await tester.tap(find.byTooltip('Delete saved meal'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Chicken & Mushroom Hotpot'), findsNothing);
+        expect(find.text('Undo'), findsOneWidget);
+
+        await tester.tap(find.text('Undo'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Chicken & Mushroom Hotpot'), findsOneWidget);
+        expect(calls, [
+          'GET /saved-meals/api/overview/',
+          'DELETE /saved-meals/api/meals/77/',
+          'POST /saved-meals/api/meals/from-recipe/52846/',
         ]);
       },
     );
