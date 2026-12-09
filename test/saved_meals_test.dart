@@ -104,6 +104,7 @@ void main() {
                 'recipe_name': 'Honey Grilled Chicken',
                 'image_url':
                     'https://www.themealdb.com/images/media/meals/wvpsxx1468256321.jpg',
+                'image_url': '',
                 'cooking_time_minutes': 40,
                 'portions_saved': 3,
                 'ingredients_saved_kg': 0.6,
@@ -242,6 +243,9 @@ void main() {
         () async {
       final calls =
           <({String method, String path, Map<String, dynamic>? body})>[];
+    test('create, complete, patch history, and delete send expected payloads',
+        () async {
+      final calls = <({String method, String path, Map<String, dynamic>? body})>[];
 
       final client = MockClient((request) async {
         final decodedBody = request.body.isEmpty
@@ -637,6 +641,11 @@ void main() {
         (WidgetTester tester) async {
       await tester.binding.setSurfaceSize(const Size(430, 950));
       addTearDown(() => tester.binding.setSurfaceSize(null));
+    testWidgets(
+      'edits history note and deletes with Undo restoring metrics',
+      (WidgetTester tester) async {
+        await tester.binding.setSurfaceSize(const Size(430, 950));
+        addTearDown(() => tester.binding.setSurfaceSize(null));
 
       await tester.pumpWidget(
         MaterialApp(
@@ -751,6 +760,7 @@ void main() {
   group('SavedMealsPage remote API integration with MockClient', () {
     testWidgets(
         'shows loading indicator then server overview, and retries on error',
+    testWidgets('shows loading indicator then server overview, and retries on error',
         (WidgetTester tester) async {
       await tester.binding.setSurfaceSize(const Size(430, 950));
       addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -874,6 +884,7 @@ void main() {
               'portions_saved': portions,
               'ingredients_saved_kg':
                   double.parse((portions * 0.2).toStringAsFixed(1)),
+              'ingredients_saved_kg': double.parse((portions * 0.2).toStringAsFixed(1)),
               'calories_kcal': body['calories_kcal'] ?? 350,
               'protein_grams': body['protein_grams'] ?? 20,
               'notes': body['notes'] ?? '',

@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:habisin_mobile/features/auth/services/auth_service.dart';
 import 'package:habisin_mobile/features/bookmarks/models/bookmarks_store.dart';
+import 'package:habisin_mobile/features/comments/widgets/recipe_comments_section.dart';
 import 'package:habisin_mobile/features/discovery/models/discovery.dart';
 import 'package:habisin_mobile/features/discovery/services/discovery_api.dart';
 import 'package:habisin_mobile/features/discovery/widgets/save_to_category_sheet.dart';
 import 'package:habisin_mobile/features/recipe_detail/models/recipe_detail.dart';
 import 'package:habisin_mobile/features/saved_meals/models/saved_meal.dart';
 import 'package:habisin_mobile/features/saved_meals/services/saved_meals_api.dart';
+import 'package:http/http.dart' as http;
 
 const _warning = Color(0xFFF0997B);
 
@@ -16,6 +18,7 @@ class RecipeDetailScreen extends StatefulWidget {
     required this.recipe,
     required this.api,
     required this.bookmarks,
+    this.commentsClient,
     this.onPlan,
     this.onOpenSavedMeals,
   });
@@ -23,6 +26,7 @@ class RecipeDetailScreen extends StatefulWidget {
   final DiscoveryRecipe recipe;
   final DiscoveryApi api;
   final BookmarksStore bookmarks;
+  final http.Client? commentsClient;
   final VoidCallback? onPlan;
   final VoidCallback? onOpenSavedMeals;
 
@@ -239,7 +243,11 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
                   onRetry: _reload,
                 );
               }
-              return _DetailBody(detail: snapshot.data!);
+              return _DetailBody(
+                detail: snapshot.data!,
+                commentsBaseUrl: widget.api.baseUrl,
+                commentsClient: widget.commentsClient,
+              );
             },
           ),
         ),
@@ -286,17 +294,25 @@ class _CircleButton extends StatelessWidget {
 }
 
 class _DetailBody extends StatelessWidget {
-  const _DetailBody({required this.detail});
+  const _DetailBody({
+    required this.detail,
+    this.commentsBaseUrl,
+    this.commentsClient,
+  });
 
   final RecipeDetail detail;
+  final String? commentsBaseUrl;
+  final http.Client? commentsClient;
 
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final metaStyle = TextStyle(color: colors.onSurfaceVariant, fontSize: 14);
     final fridge = detail.fridge;
+    final recipeId = int.tryParse(detail.id);
     return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
       children: [
         _HeroImage(url: detail.image),
         const SizedBox(height: 18),
@@ -344,6 +360,14 @@ class _DetailBody extends StatelessWidget {
         const SizedBox(height: 12),
         for (final (index, step) in detail.instructions.indexed)
           _StepRow(number: index + 1, text: step),
+        if (recipeId != null) ...[
+          const SizedBox(height: 24),
+          RecipeCommentsSection(
+            recipeId: recipeId,
+            baseUrl: commentsBaseUrl,
+            client: commentsClient,
+          ),
+        ],
       ],
     );
   }

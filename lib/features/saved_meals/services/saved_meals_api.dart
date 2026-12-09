@@ -47,6 +47,7 @@ class SavedMealMutationResult {
 
 /// Response payload returned by `DELETE /saved-meals/api/history/<meal_id>/`
 /// or `DELETE /saved-meals/api/meals/<meal_id>/`.
+/// Response payload returned by `DELETE /saved-meals/api/history/<meal_id>/`.
 class DeleteMealResult {
   final int deletedId;
   final SavedMealsMetrics metrics;
