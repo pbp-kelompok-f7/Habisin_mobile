@@ -51,24 +51,17 @@ sehari-hari berdasarkan resep yang sudah disimpan.
 
 ## Jenis Pengguna
 
-Tamu bisa mencoba Meals Planner selama aplikasi terbuka. Setelah masuk, pengguna dapat menyimpan rencana mingguan di akun Django dan membukanya kembali dari perangkat lain.
+Pada website, tamu bisa mencoba Meals Planner selama aplikasi terbuka. Setelah masuk, pengguna dapat menyimpan rencana mingguan di akun Django dan membukanya kembali dari perangkat lain.
 
-## Link Figma
+Namun, pada aplikasi mobile, pengguna harus log in menggunakan akunnya untuk bisa menggunakan semua fitur di Habisin.
 
-[Rencana Makan di Figma Athaya](https://www.figma.com/design/Xmbc4JFA0lFuRnI7Hdh2Wj/UI-UX-Habisin--Copy-?node-id=2013-1724)
+## Link
 
-## Daftar Endpoint Django REST Framework — Saved Meals & History (Ahsan Rifqi Prasetyo)
+Figma: https://www.figma.com/design/Xmbc4JFA0lFuRnI7Hdh2Wj/UI-UX-Habisin--Copy-?node-id=15-30&t=pHEBqaq0jxlRnFiP-1
 
-| Method | Endpoint | Deskripsi |
-|---|---|---|
-| `GET` | `/saved-meals/api/overview/` | Mengambil daftar `saved_meals`, `history_meals`, dan `metrics` (mendukung filter `?q=`, `?time_filter=`, `?calorie_filter=`). |
-| `GET` | `/saved-meals/api/metrics/` | Mengambil 5 metrik dampak pengurangan limbah makanan & nutrisi dari seluruh `HISTORY` milik pengguna. |
-| `GET`, `POST` | `/saved-meals/api/meals/` | `GET`: daftar meal (`?status=SAVED\|HISTORY`, filter). `POST`: menambah `SAVED` meal manual dengan estimasi nutrisi otomatis via OpenFoodFacts. |
-| `GET`, `PATCH`, `DELETE` | `/saved-meals/api/meals/<meal_id>/` | Mengambil detail, memperbarui sebagian (auto-scale nutrisi saat porsi berubah), atau menghapus item meal milik pengguna. |
-| `POST` | `/saved-meals/api/meals/from-recipe/<recipe_id>/` | Menambahkan resep dari TheMealDB ke `SAVED` secara idempotent. |
-| `POST` | `/saved-meals/api/meals/<meal_id>/complete/` | Memindahkan item `SAVED` ke `HISTORY` (atau mengakumulasi porsi & nutrisi jika resep identik sudah ada di `HISTORY`). |
-| `GET` | `/saved-meals/api/history/` | Mengambil daftar masakan berstatus `HISTORY` (mendukung filter) beserta `metrics`. |
-| `PATCH`, `DELETE` | `/saved-meals/api/history/<meal_id>/` | Mengedit porsi (auto-scale nutrisi) dan catatan pribadi, atau menghapus entri dari `HISTORY`. |
+Bitrise: 
+
+Video: https://youtu.be/WExbLTMQiWU
 
 ## ⚙️ How to Run
 
@@ -77,7 +70,7 @@ Kalau Django berjalan di port 8010 di komputer, jalankan perintah berikut dari f
 ```powershell
 flutter pub get
 dart run build_runner build
-flutter run -d chrome --dart-define=BASE_API_URL=http://127.0.0.1:8010
+flutter run -d chrome --dart-define=BASE_API_URL=https://risyad-athaya-habisin.pws.cs.ui.ac.id/
 ```
 
 Jalankan `build_runner` saat pertama kali mengambil repo dan setelah model JSON Discovery berubah. Untuk pemakaian berikutnya, cukup jalankan perintah `flutter run` di atas.
@@ -93,40 +86,49 @@ flutter analyze
 flutter test
 ```
 
-## Menggunakan Meals Planner
+## Daftar Endpoint
 
-Buka **Rencana**, masuk dengan akun Django, lalu pilih tanggal dan slot makan. Cari resep di tab **Cocok dengan kulkas**, pilih satu hasil, lalu tekan **Tambahkan ke** slot tersebut. Pencarian akun mengambil resep dari Django, termasuk yang belum ada di katalog awal. Kalau koneksi terputus, hasil yang cocok dari katalog perangkat tetap ditampilkan.
+Seluruh endpoint Django yang dipakai aplikasi ini. Endpoint dengan akses **Login** membutuhkan header `Authorization: Token <token>` yang didapat dari `POST /api/auth/login/`.
 
-Untuk memakai bookmark, simpan resep dari tab **Resep** ke salah satu kategori. Buka slot makan di **Rencana**, pilih tab **Bookmark**, lalu pilih dan tambahkan resep tadi. Daftar ini mengambil bookmark dan resep TheMealDB dari Saved Meals milik akun yang sedang masuk.
+| Method | Endpoint | Modul | Akses | Deskripsi |
+|---|---|---|---|---|
+| `POST` | `/api/auth/register/` | Authentication | Publik | Mendaftarkan akun baru. |
+| `POST` | `/api/auth/login/` | Authentication | Publik | Masuk dan mendapatkan token. |
+| `POST` | `/api/auth/logout/` | Authentication | Login | Keluar dan menghapus token. |
+| `GET` | `/api/auth/profile/` | Profile | Login | Mengambil data profil pengguna. |
+| `PATCH` | `/api/auth/profile/` | Profile | Login | Memperbarui profil, termasuk foto (multipart). |
+| `POST` | `/api/auth/change-password/` | Profile | Login | Mengganti password. |
+| `GET` | `/api/fridge/items/` | Fridge Inventory | Login | Mengambil semua bahan di fridge, freezer, dan pantry. |
+| `POST` | `/api/fridge/items/` | Fridge Inventory | Login | Menambah bahan. |
+| `PATCH` | `/api/fridge/items/<item_id>/` | Fridge Inventory | Login | Mengubah jumlah atau tempat penyimpanan bahan. |
+| `DELETE` | `/api/fridge/items/<item_id>/` | Fridge Inventory | Login | Menghapus bahan. |
+| `GET` | `/api/discovery/recipes/` | Recipe Discovery | Publik | Mencari resep (`?q=`, `?ingredient=` yang bisa diulang, `?page=`). |
+| `GET` | `/api/discovery/recipes/<recipe_id>/` | Recipe Discovery | Publik | Mengambil detail resep. |
+| `GET` | `/api/bookmarks/categories/` | Bookmarks | Login | Mengambil daftar kategori bookmark. |
+| `POST` | `/api/bookmarks/categories/` | Bookmarks | Login | Membuat kategori baru. |
+| `PUT` | `/api/bookmarks/categories/<category_id>/` | Bookmarks | Login | Mengganti nama kategori. |
+| `DELETE` | `/api/bookmarks/categories/<category_id>/` | Bookmarks | Login | Menghapus kategori. |
+| `GET` | `/api/bookmarks/categories/<category_id>/recipes/` | Bookmarks | Login | Mengambil resep dalam kategori (`?page=`). |
+| `DELETE` | `/api/bookmarks/categories/<category_id>/recipes/<recipe_id>/` | Bookmarks | Login | Menghapus resep dari kategori. |
+| `PUT` | `/api/bookmarks/recipes/<recipe_id>/categories/` | Bookmarks | Login | Mengatur kategori tempat resep disimpan (`category_ids`). |
+| `GET` | `/api/comments/recipes/<recipe_id>/` | Community Reviews | Publik | Mengambil komentar sebuah resep. |
+| `POST` | `/api/comments/recipes/<recipe_id>/` | Community Reviews | Login | Menambah komentar. |
+| `POST` | `/api/comments/<comment_id>/like/` | Community Reviews | Login | Menyukai atau batal menyukai komentar. |
+| `DELETE` | `/api/comments/<comment_id>/` | Community Reviews | Login | Menghapus komentar milik pengguna. |
+| `GET` | `/saved-meals/api/overview/` | Saved Meals | Login | Mengambil `saved_meals`, `history_meals`, dan `metrics` (`?q=`, `?time_filter=`, `?calorie_filter=`). |
+| `POST` | `/saved-meals/api/meals/` | Saved Meals | Login | Menambah saved meal manual. |
+| `POST` | `/saved-meals/api/meals/from-recipe/<recipe_id>/` | Saved Meals | Login | Menambahkan resep TheMealDB ke saved meals. |
+| `POST` | `/saved-meals/api/meals/<meal_id>/complete/` | Saved Meals | Login | Menandai saved meal sudah dimasak dan memindahkannya ke history. |
+| `DELETE` | `/saved-meals/api/meals/<meal_id>/` | Saved Meals | Login | Menghapus saved meal. |
+| `PATCH` | `/saved-meals/api/history/<meal_id>/` | Saved Meals | Login | Mengubah porsi atau catatan entri history. |
+| `DELETE` | `/saved-meals/api/history/<meal_id>/` | Saved Meals | Login | Menghapus entri history. |
+| `GET` | `/api/meals-planner/recipes/` | Meals Planner | Publik | Mengambil katalog resep planner. |
+| `GET` | `/api/meals-planner/saved-recipes/` | Meals Planner | Login | Mengambil resep dari Saved Meals dan Bookmarks milik akun. |
+| `GET` | `/api/meals-planner/week/` | Meals Planner | Login | Mengambil rencana mingguan (`?week=YYYY-MM-DD`, tanggal Senin). |
+| `PUT` | `/api/meals-planner/menu/<YYYY-MM-DD>/<slot>/` | Meals Planner | Login | Mengisi atau mengganti menu pada slot `breakfast`, `lunch`, atau `dinner`. |
+| `DELETE` | `/api/meals-planner/menu/<YYYY-MM-DD>/<slot>/` | Meals Planner | Login | Menghapus menu pada slot tersebut. |
 
-Setelah Django mengonfirmasi pilihan, kartu menu, progres dari 21 waktu makan, dan daftar bahan ikut diperbarui. Tombol **Perbarui jadwal** mengambil perubahan dari web untuk minggu yang sedang dibuka dan mempertahankan hari yang dipilih. Menu percobaan tamu hanya bertahan selama sesi aplikasi.
-
-<img src="docs/meals-planner-mobile.png" alt="Jadwal Selasa dengan sarapan, makan siang, dan slot makan malam kosong" width="260"> <img src="docs/meals-planner-picker.png" alt="Pemilihan resep untuk makan malam sebelum dikonfirmasi" width="260">
-
-### Endpoint Meals Planner
-
-| Metode | Path Django | Akses | Respons |
-| --- | --- | --- | --- |
-| GET | `/api/meals-planner/recipes/` | Publik | Objek `recipes` berisi daftar resep dengan `id`, `name`, `ingredients`, dan `image_url`. |
-| GET | `/api/meals-planner/saved-recipes/` | Login | Resep TheMealDB dari Saved Meals dan Bookmarks milik akun. Resep yang sama muncul satu kali. |
-| GET | `/api/meals-planner/week/?week=YYYY-MM-DD` | Login | Rencana makan mingguan pengguna. Gunakan tanggal Senin atau hilangkan parameter `week` untuk minggu berjalan di zona waktu Jakarta. |
-| PUT | `/api/meals-planner/menu/YYYY-MM-DD/{slot}/` | Login | Isi atau ganti resep pada slot tersebut dengan body JSON, misalnya `{"recipe":"mealdb:52772"}`. |
-| DELETE | `/api/meals-planner/menu/YYYY-MM-DD/{slot}/` | Login | Hapus menu pada slot tersebut. Kirim permintaan tanpa body. |
-
-Flutter mengambil token dari `POST /api/auth/login/` dan mengirimkannya sebagai `Authorization: Token <token>` ke endpoint pribadi. Nilai `slot` dapat berupa `breakfast`, `lunch`, atau `dinner`. Permintaan PUT dan DELETE yang berhasil mengembalikan rencana mingguan terbaru.
-
-Untuk demo Flutter Web, gunakan [branch utama Django Habisin](https://github.com/pbp-kelompok-f7/Habisin/tree/main). Pasang requirements dan atur `.env` lokal sesuai README Django, lalu jalankan perintah berikut di terminal terpisah.
-
-```sh
-python manage.py migrate
-python manage.py runserver 127.0.0.1:8010
-```
-
-Buka [katalog JSON lokal](http://127.0.0.1:8010/api/meals-planner/recipes/) untuk memeriksa respons. Setelah katalog publik berhasil dimuat, salinannya dapat dibaca saat koneksi putus. Layar memberi tahu saat menampilkan salinan dan menyediakan tombol untuk memuat data terbaru. Jika belum ada salinan, tamu bisa memakai tiga resep contoh. Perubahan menu akun dikonfirmasi oleh Django sebelum tampil sebagai tersimpan.
-
-Untuk menguji sinkronisasi, gunakan satu server Django dan masuk dengan akun yang sama di aplikasi dan web. Tambah satu menu di aplikasi, lalu muat ulang minggu yang sama di web. Ganti atau hapus menu di web dan tekan **Perbarui jadwal** di aplikasi. Untuk demo kelompok, pilih server [PWS Habisin](https://risyad-athaya-habisin.pws.cs.ui.ac.id/meals-planner/) setelah versi backend yang akan didemokan terpasang.
-
-### Sumber dan penggunaan AI untuk Meals Planner
+## Sumber dan penggunaan AI
 
 Tampilan planner mengacu pada frame [Rencana Makan](https://www.figma.com/design/Xmbc4JFA0lFuRnI7Hdh2Wj/UI-UX-Habisin--Copy-?node-id=2013-1728), [pemilihan resep](https://www.figma.com/design/Xmbc4JFA0lFuRnI7Hdh2Wj/UI-UX-Habisin--Copy-?node-id=2013-1935), dan [konfirmasi penambahan menu](https://www.figma.com/design/Xmbc4JFA0lFuRnI7Hdh2Wj/UI-UX-Habisin--Copy-?node-id=2013-2087). Data resep dan foto katalog berasal dari [TheMealDB](https://www.themealdb.com/). Logo aplikasi menggunakan aset dari [repositori web Habisin](https://github.com/pbp-kelompok-f7/Habisin/blob/main/static/svg/favicon.svg).
 
