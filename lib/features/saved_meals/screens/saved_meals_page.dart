@@ -7,6 +7,7 @@ import '../widgets/metrics_summary_section.dart';
 import '../widgets/saved_meal_card.dart';
 import '../widgets/saved_meals_sheets.dart';
 import '../widgets/saved_meals_tab_switcher.dart';
+import 'package:habisin_mobile/shared/widgets/screen_header.dart';
 
 /// Main Saved Meals & History page (`Masakan Tersimpan`).
 ///
@@ -265,8 +266,7 @@ class _SavedMealsPageState extends State<SavedMealsPage> {
     final activeQuery = isSavedTab ? _savedQuery : _historyQuery;
 
     return Scaffold(
-      backgroundColor: colors.surface,
-      appBar: AppBar(title: const Text('Habisin')),
+      backgroundColor: screenBackground,
       body: SafeArea(
         child: Align(
           alignment: Alignment.topCenter,
@@ -274,16 +274,9 @@ class _SavedMealsPageState extends State<SavedMealsPage> {
             constraints: const BoxConstraints(maxWidth: 680),
             child: ListView(
               keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-              padding: const EdgeInsets.fromLTRB(18, 16, 18, 32),
+              padding: const EdgeInsets.fromLTRB(20, 18, 20, 32),
               children: [
-                Text(
-                  'Masakan Tersimpan',
-                  style: TextStyle(
-                    fontSize: 28,
-                    fontWeight: FontWeight.w800,
-                    color: colors.onSurface,
-                  ),
-                ),
+                const ScreenHeader(title: 'Masakan Tersimpan'),
                 const SizedBox(height: 16),
                 MetricsSummarySection(metrics: metrics),
                 const SizedBox(height: 16),

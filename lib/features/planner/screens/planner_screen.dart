@@ -10,6 +10,7 @@ import 'package:habisin_mobile/features/planner/widgets/week_strip.dart';
 import 'package:habisin_mobile/features/planner/widgets/week_summary.dart';
 import 'package:habisin_mobile/shared/config/api_config.dart';
 import 'package:habisin_mobile/shared/models/recipe.dart';
+import 'package:habisin_mobile/shared/widgets/screen_header.dart';
 
 class PlannerScreen extends StatefulWidget {
   const PlannerScreen({
@@ -362,23 +363,10 @@ class _PlannerScreenState extends State<PlannerScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Semantics(
-                            header: true,
-                            child: Text(
-                              'Rencana Makan',
-                              style: TextStyle(
-                                fontSize: 27,
-                                height: 1.15,
-                                fontWeight: FontWeight.w800,
-                                letterSpacing: -0.7,
-                                color: colors.onSurface,
-                              ),
-                            ),
-                          ),
-                        ),
+                    ScreenHeader(
+                      title: 'Rencana Makan',
+                      onSignIn: signIn,
+                      actions: [
                         if (auth.isLoggedIn &&
                             remoteWeek != null &&
                             weekError == null)
@@ -386,34 +374,6 @@ class _PlannerScreenState extends State<PlannerScreen> {
                             tooltip: 'Perbarui jadwal',
                             onPressed: fetchingWeek || saving ? null : loadWeek,
                             icon: const Icon(Icons.refresh, size: 21),
-                          ),
-                        if (auth.isLoggedIn)
-                          PopupMenuButton<String>(
-                            tooltip: 'Akun',
-                            icon: CircleAvatar(
-                              radius: 19,
-                              backgroundColor: colors.secondary,
-                              foregroundColor: colors.primary,
-                              child: const Icon(Icons.person_outline),
-                            ),
-                            onSelected: (_) => auth.logout(),
-                            itemBuilder: (_) => [
-                              const PopupMenuItem(
-                                value: 'logout',
-                                child: Text('Keluar'),
-                              ),
-                            ],
-                          )
-                        else
-                          IconButton(
-                            tooltip: 'Masuk untuk menyimpan',
-                            onPressed: signIn,
-                            icon: CircleAvatar(
-                              radius: 19,
-                              backgroundColor: colors.secondary,
-                              foregroundColor: colors.primary,
-                              child: const Icon(Icons.person_outline),
-                            ),
                           ),
                       ],
                     ),

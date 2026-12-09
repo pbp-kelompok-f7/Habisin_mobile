@@ -59,15 +59,13 @@ void main() {
       expect(find.byType(FloatingActionButton), findsNothing);
     });
 
-    testWidgets('avatar menampilkan "?" jika belum login', (tester) async {
+    testWidgets('header menampilkan judul Kulkas dan tombol masuk', (
+      tester,
+    ) async {
       await tester.pumpWidget(wrap(const FridgeScreen()));
-      expect(find.text('?'), findsOneWidget);
-    });
-
-    testWidgets('avatar menampilkan huruf pertama email', (tester) async {
-      AuthService.instance.profile = {'email': 'adit@example.com'};
-      await tester.pumpWidget(wrap(const FridgeScreen()));
-      expect(find.text('A'), findsOneWidget);
+      expect(find.text('Kulkas'), findsOneWidget);
+      expect(find.byTooltip('Masuk'), findsOneWidget);
+      expect(find.byType(AppBar), findsNothing);
     });
 
     testWidgets('bisa menambah item lewat bottom sheet', (tester) async {
