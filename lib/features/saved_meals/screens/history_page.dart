@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../models/saved_meal.dart';
 import '../services/saved_meals_api.dart';
