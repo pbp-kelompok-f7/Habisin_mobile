@@ -1,11 +1,17 @@
+import 'dart:async';
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:habisin_mobile/app/main_shell.dart';
 import 'package:habisin_mobile/features/home/home_screen.dart';
 import 'package:habisin_mobile/features/saved_meals/models/saved_meal.dart';
 import 'package:habisin_mobile/features/saved_meals/screens/history_page.dart';
 import 'package:habisin_mobile/features/saved_meals/screens/saved_meals_page.dart';
+import 'package:habisin_mobile/features/saved_meals/services/saved_meals_api.dart';
 import 'package:habisin_mobile/features/saved_meals/widgets/saved_meals_tab_switcher.dart';
-import 'package:habisin_mobile/main.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 
 void main() {
   group('SavedMeals DRF model parsing', () {
@@ -74,7 +80,289 @@ void main() {
     });
   });
 
-  group('SavedMealsPage and HistoryPage flows', () {
+  group('SavedMealsApi unit tests with MockClient', () {
+    test('fetchOverview sends Token header and parses overview JSON', () async {
+      late http.Request captured;
+      final client = MockClient((request) async {
+        captured = request;
+        return http.Response(
+          jsonEncode({
+            'saved_meals': [
+              {
+                'id': 11,
+                'recipe_id': 52772,
+                'recipe_name': 'Honey Grilled Chicken',
+                'image_url': '',
+                'cooking_time_minutes': 40,
+                'portions_saved': 3,
+                'ingredients_saved_kg': 0.6,
+                'protein_grams': 34,
+                'calories_kcal': 420,
+                'ingredients': 'Chicken, Honey, Water',
+                'notes': '',
+                'status': 'SAVED',
+                'is_favorite': false,
+              },
+            ],
+            'history_meals': [
+              {
+                'id': 12,
+                'recipe_id': null,
+                'recipe_name': 'Spinach Cheese Omelet',
+                'image_url': '',
+                'cooking_time_minutes': 15,
+                'portions_saved': 2,
+                'ingredients_saved_kg': 0.4,
+                'protein_grams': 18,
+                'calories_kcal': 250,
+                'ingredients': 'Egg, Spinach, Cheese',
+                'notes': 'Great breakfast',
+                'status': 'HISTORY',
+                'is_favorite': false,
+              },
+            ],
+            'metrics': {
+              'total_portions': 2,
+              'total_weight': 0.4,
+              'recipes_finished': 1,
+              'total_protein': 18,
+              'total_calories': 250,
+            },
+          }),
+          200,
+        );
+      });
+
+      final api = SavedMealsApi(
+        client: client,
+        baseUrl: 'https://example.test',
+        tokenProvider: () => 'test-token-123',
+      );
+
+      final overview = await api.fetchOverview();
+      expect(captured.method, 'GET');
+      expect(
+        captured.url.toString(),
+        'https://example.test/saved-meals/api/overview/',
+      );
+      expect(captured.headers['Authorization'], 'Token test-token-123');
+      expect(overview.savedMeals, hasLength(1));
+      expect(overview.historyMeals, hasLength(1));
+      expect(overview.metrics.totalWeight, 0.4);
+    });
+
+    test('create, complete, patch history, and delete send expected payloads',
+        () async {
+      final calls = <({String method, String path, Map<String, dynamic>? body})>[];
+
+      final client = MockClient((request) async {
+        final decodedBody = request.body.isEmpty
+            ? null
+            : jsonDecode(request.body) as Map<String, dynamic>;
+        calls.add((
+          method: request.method,
+          path: request.url.path,
+          body: decodedBody,
+        ));
+
+        if (request.method == 'POST' &&
+            request.url.path == '/saved-meals/api/meals/') {
+          return http.Response(
+            jsonEncode({
+              'meal': {
+                'id': 20,
+                'recipe_name': 'Garlic Fried Rice',
+                'ingredients': 'Rice, Garlic, Egg',
+                'cooking_time_minutes': 18,
+                'portions_saved': 2,
+                'ingredients_saved_kg': 0.4,
+                'calories_kcal': 380,
+                'protein_grams': 16,
+                'notes': '',
+                'status': 'SAVED',
+              },
+              'metrics': {
+                'total_portions': 0,
+                'total_weight': 0.0,
+                'recipes_finished': 0,
+                'total_protein': 0,
+                'total_calories': 0,
+              },
+            }),
+            201,
+          );
+        }
+
+        if (request.method == 'POST' &&
+            request.url.path == '/saved-meals/api/meals/20/complete/') {
+          return http.Response(
+            jsonEncode({
+              'meal': {
+                'id': 20,
+                'recipe_name': 'Garlic Fried Rice',
+                'ingredients': 'Rice, Garlic, Egg',
+                'cooking_time_minutes': 18,
+                'portions_saved': 4,
+                'ingredients_saved_kg': 0.8,
+                'calories_kcal': 760,
+                'protein_grams': 32,
+                'notes': 'Crispy and tasty!',
+                'status': 'HISTORY',
+              },
+              'metrics': {
+                'total_portions': 4,
+                'total_weight': 0.8,
+                'recipes_finished': 1,
+                'total_protein': 32,
+                'total_calories': 760,
+              },
+            }),
+            200,
+          );
+        }
+
+        if (request.method == 'PATCH' &&
+            request.url.path == '/saved-meals/api/history/20/') {
+          return http.Response(
+            jsonEncode({
+              'meal': {
+                'id': 20,
+                'recipe_name': 'Garlic Fried Rice',
+                'ingredients': 'Rice, Garlic, Egg',
+                'cooking_time_minutes': 18,
+                'portions_saved': 4,
+                'ingredients_saved_kg': 0.8,
+                'calories_kcal': 760,
+                'protein_grams': 32,
+                'notes': 'Updated note',
+                'status': 'HISTORY',
+              },
+              'metrics': {
+                'total_portions': 4,
+                'total_weight': 0.8,
+                'recipes_finished': 1,
+                'total_protein': 32,
+                'total_calories': 760,
+              },
+            }),
+            200,
+          );
+        }
+
+        if (request.method == 'DELETE' &&
+            request.url.path == '/saved-meals/api/history/20/') {
+          return http.Response(
+            jsonEncode({
+              'deleted_id': 20,
+              'metrics': {
+                'total_portions': 0,
+                'total_weight': 0.0,
+                'recipes_finished': 0,
+                'total_protein': 0,
+                'total_calories': 0,
+              },
+            }),
+            200,
+          );
+        }
+
+        return http.Response('{"detail": "Unexpected request"}', 404);
+      });
+
+      final api = SavedMealsApi(
+        client: client,
+        baseUrl: 'https://example.test',
+        tokenProvider: () => 'tok',
+      );
+
+      final created = await api.createSavedMeal(
+        recipeName: 'Garlic Fried Rice',
+        ingredients: 'Rice, Garlic, Egg',
+        cookingTimeMinutes: 18,
+        portionsSaved: 2,
+        caloriesKcal: 380,
+      );
+      expect(created.meal.id, 20);
+      expect(created.meal.status, SavedMealStatus.saved);
+
+      final completed = await api.markMealDone(
+        20,
+        portionsSaved: 4,
+        notes: 'Crispy and tasty!',
+      );
+      expect(completed.meal.status, SavedMealStatus.history);
+      expect(completed.meal.portionsSaved, 4);
+      expect(completed.metrics.totalWeight, 0.8);
+
+      final patched = await api.updateHistoryNote(20, 'Updated note');
+      expect(patched.meal.notes, 'Updated note');
+
+      final deleted = await api.deleteHistoryMeal(20);
+      expect(deleted.deletedId, 20);
+      expect(deleted.metrics.recipesFinished, 0);
+
+      expect(calls.map((c) => '${c.method} ${c.path}').toList(), [
+        'POST /saved-meals/api/meals/',
+        'POST /saved-meals/api/meals/20/complete/',
+        'PATCH /saved-meals/api/history/20/',
+        'DELETE /saved-meals/api/history/20/',
+      ]);
+      expect(calls[1].body, {'portions_saved': 4, 'notes': 'Crispy and tasty!'});
+      expect(calls[2].body, {'notes': 'Updated note'});
+    });
+
+    test('throws SavedMealsApiException on 401 and 400 error responses',
+        () async {
+      final unauthorizedClient = MockClient(
+        (_) async => http.Response('{"detail": "Invalid token."}', 401),
+      );
+      final api401 = SavedMealsApi(
+        client: unauthorizedClient,
+        baseUrl: 'https://example.test',
+        tokenProvider: () => 'bad',
+      );
+
+      await expectLater(
+        api401.fetchOverview(),
+        throwsA(
+          isA<SavedMealsApiException>()
+              .having((e) => e.statusCode, 'statusCode', 401)
+              .having(
+                (e) => e.message,
+                'message',
+                'Your session has expired. Please log in again.',
+              ),
+        ),
+      );
+
+      final badRequestClient = MockClient(
+        (_) async => http.Response(
+          '{"recipe_name": ["Recipe name cannot be blank."]}',
+          400,
+        ),
+      );
+      final api400 = SavedMealsApi(
+        client: badRequestClient,
+        baseUrl: 'https://example.test',
+        tokenProvider: () => 'tok',
+      );
+
+      await expectLater(
+        api400.createSavedMeal(recipeName: ''),
+        throwsA(
+          isA<SavedMealsApiException>()
+              .having((e) => e.statusCode, 'statusCode', 400)
+              .having(
+                (e) => e.message,
+                'message',
+                contains('Recipe name cannot be blank.'),
+              ),
+        ),
+      );
+    });
+  });
+
+  group('SavedMealsPage and HistoryPage offline flows', () {
     testWidgets('renders impact metrics, tabs, search, and filters saved meals',
         (WidgetTester tester) async {
       await tester.binding.setSurfaceSize(const Size(430, 950));
@@ -102,7 +390,7 @@ void main() {
     });
 
     testWidgets(
-      'marks a saved meal as cooked via bottom sheet and updates Riwayat & metrics',
+      'marks a saved meal as cooked via bottom sheet and updates History & metrics',
       (WidgetTester tester) async {
         await tester.binding.setSurfaceSize(const Size(430, 950));
         addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -172,7 +460,7 @@ void main() {
     );
 
     testWidgets(
-      'edits history note and deletes with Urungkan undo restoring metrics',
+      'edits history note and deletes with Undo restoring metrics',
       (WidgetTester tester) async {
         await tester.binding.setSurfaceSize(const Size(430, 950));
         addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -286,6 +574,280 @@ void main() {
     });
   });
 
+  group('SavedMealsPage remote API integration with MockClient', () {
+    testWidgets('shows loading indicator then server overview, and retries on error',
+        (WidgetTester tester) async {
+      await tester.binding.setSurfaceSize(const Size(430, 950));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      var attempt = 0;
+      final firstCompleter = Completer<http.Response>();
+
+      final client = MockClient((request) async {
+        attempt++;
+        if (attempt == 1) {
+          return firstCompleter.future;
+        }
+        return http.Response(
+          jsonEncode({
+            'saved_meals': [
+              {
+                'id': 51,
+                'recipe_name': 'Server Teriyaki',
+                'ingredients': 'Chicken, Soy Sauce',
+                'cooking_time_minutes': 25,
+                'portions_saved': 2,
+                'ingredients_saved_kg': 0.4,
+                'calories_kcal': 410,
+                'protein_grams': 30,
+                'notes': '',
+                'status': 'SAVED',
+              },
+            ],
+            'history_meals': const [],
+            'metrics': {
+              'total_portions': 5,
+              'total_weight': 1.0,
+              'recipes_finished': 2,
+              'total_protein': 45,
+              'total_calories': 800,
+            },
+          }),
+          200,
+        );
+      });
+
+      final api = SavedMealsApi(
+        client: client,
+        baseUrl: 'https://example.test',
+        tokenProvider: () => 'tok',
+      );
+
+      await tester.pumpWidget(MaterialApp(home: SavedMealsPage(api: api)));
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+
+      firstCompleter.complete(
+        http.Response('{"detail": "Server error"}', 500),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Server error'), findsOneWidget);
+      expect(find.text('Try again'), findsOneWidget);
+
+      await tester.tap(find.text('Try again'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Server Teriyaki'), findsOneWidget);
+      expect(find.text('5'), findsOneWidget);
+      expect(find.text('1.0 kg'), findsOneWidget);
+      expect(find.text('2'), findsOneWidget);
+    });
+
+    testWidgets(
+      'performs add, mark cooked, edit notes, delete and undo against MockClient',
+      (WidgetTester tester) async {
+        await tester.binding.setSurfaceSize(const Size(430, 950));
+        addTearDown(() => tester.binding.setSurfaceSize(null));
+
+        final savedDb = <Map<String, dynamic>>[];
+        final historyDb = <Map<String, dynamic>>[];
+        var nextId = 300;
+
+        Map<String, dynamic> computeMetrics() {
+          var portions = 0;
+          var weight = 0.0;
+          var protein = 0;
+          var calories = 0;
+          for (final item in historyDb) {
+            portions += item['portions_saved'] as int;
+            weight += (item['ingredients_saved_kg'] as num).toDouble();
+            protein += item['protein_grams'] as int;
+            calories += item['calories_kcal'] as int;
+          }
+          return {
+            'total_portions': portions,
+            'total_weight': double.parse(weight.toStringAsFixed(1)),
+            'recipes_finished': historyDb.length,
+            'total_protein': protein,
+            'total_calories': calories,
+          };
+        }
+
+        final client = MockClient((request) async {
+          if (request.method == 'GET' &&
+              request.url.path == '/saved-meals/api/overview/') {
+            return http.Response(
+              jsonEncode({
+                'saved_meals': savedDb,
+                'history_meals': historyDb,
+                'metrics': computeMetrics(),
+              }),
+              200,
+            );
+          }
+
+          if (request.method == 'POST' &&
+              request.url.path == '/saved-meals/api/meals/') {
+            final body = jsonDecode(request.body) as Map<String, dynamic>;
+            final portions = (body['portions_saved'] as num?)?.toInt() ?? 1;
+            final meal = {
+              'id': nextId++,
+              'recipe_id': body['recipe_id'],
+              'recipe_name': body['recipe_name'],
+              'ingredients': body['ingredients'] ?? '',
+              'cooking_time_minutes': body['cooking_time_minutes'] ?? 30,
+              'portions_saved': portions,
+              'ingredients_saved_kg': double.parse((portions * 0.2).toStringAsFixed(1)),
+              'calories_kcal': body['calories_kcal'] ?? 350,
+              'protein_grams': body['protein_grams'] ?? 20,
+              'notes': body['notes'] ?? '',
+              'status': 'SAVED',
+              'created_at': '2026-12-09T10:00:00Z',
+              'updated_at': '2026-12-09T10:00:00Z',
+            };
+            savedDb.insert(0, meal);
+            return http.Response(
+              jsonEncode({'meal': meal, 'metrics': computeMetrics()}),
+              201,
+            );
+          }
+
+          final completeMatch = RegExp(
+            r'^/saved-meals/api/meals/(\d+)/complete/$',
+          ).firstMatch(request.url.path);
+          if (request.method == 'POST' && completeMatch != null) {
+            final id = int.parse(completeMatch.group(1)!);
+            final body = jsonDecode(request.body) as Map<String, dynamic>;
+            final idx = savedDb.indexWhere((m) => m['id'] == id);
+            final meal = Map<String, dynamic>.from(savedDb.removeAt(idx));
+            final portions =
+                (body['portions_saved'] as num?)?.toInt() ??
+                    meal['portions_saved'] as int;
+            meal['portions_saved'] = portions;
+            meal['ingredients_saved_kg'] =
+                double.parse((portions * 0.2).toStringAsFixed(1));
+            meal['notes'] = body['notes'] ?? '';
+            meal['status'] = 'HISTORY';
+            meal['updated_at'] = '2026-12-09T11:00:00Z';
+            historyDb.insert(0, meal);
+            return http.Response(
+              jsonEncode({'meal': meal, 'metrics': computeMetrics()}),
+              200,
+            );
+          }
+
+          final historyMatch = RegExp(
+            r'^/saved-meals/api/history/(\d+)/$',
+          ).firstMatch(request.url.path);
+          if (historyMatch != null) {
+            final id = int.parse(historyMatch.group(1)!);
+            final idx = historyDb.indexWhere((m) => m['id'] == id);
+            if (request.method == 'PATCH') {
+              final body = jsonDecode(request.body) as Map<String, dynamic>;
+              historyDb[idx]['notes'] = body['notes'] ?? '';
+              return http.Response(
+                jsonEncode({
+                  'meal': historyDb[idx],
+                  'metrics': computeMetrics(),
+                }),
+                200,
+              );
+            }
+            if (request.method == 'DELETE') {
+              historyDb.removeAt(idx);
+              return http.Response(
+                jsonEncode({
+                  'deleted_id': id,
+                  'metrics': computeMetrics(),
+                }),
+                200,
+              );
+            }
+          }
+
+          return http.Response('{"detail": "Not found"}', 404);
+        });
+
+        final api = SavedMealsApi(
+          client: client,
+          baseUrl: 'https://example.test',
+          tokenProvider: () => 'tok',
+        );
+
+        await tester.pumpWidget(MaterialApp(home: SavedMealsPage(api: api)));
+        await tester.pumpAndSettle();
+
+        expect(find.text('No saved meals yet.'), findsOneWidget);
+
+        // 1. Add meal via + button
+        await tester.tap(find.byTooltip('Add meal'));
+        await tester.pumpAndSettle();
+        final addFields = find.descendant(
+          of: find.byType(BottomSheet),
+          matching: find.byType(TextFormField),
+        );
+        await tester.enterText(addFields.at(0), 'API Fried Rice');
+        await tester.enterText(addFields.at(1), 'Rice, Egg');
+        await tester.tap(find.text('Save meal'));
+        await tester.pumpAndSettle();
+        expect(find.text('API Fried Rice'), findsOneWidget);
+
+        // 2. Mark as cooked with 3 portions and note
+        await tester.tap(find.text('Mark as cooked'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byTooltip('Increase servings'));
+        await tester.pumpAndSettle();
+        await tester.enterText(
+          find.descendant(
+            of: find.byType(BottomSheet),
+            matching: find.byType(TextField),
+          ),
+          'Delicious from API!',
+        );
+        await tester.tap(find.text('Save to History'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('3'), findsOneWidget);
+        expect(find.text('0.6 kg'), findsOneWidget);
+        expect(find.text('1'), findsOneWidget);
+
+        // 3. Switch to History tab & edit note
+        await tester.tap(
+          find.descendant(
+            of: find.byType(SavedMealsTabSwitcher),
+            matching: find.text('History'),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('\u201cDelicious from API!\u201d'), findsOneWidget);
+
+        await tester.tap(find.text('Edit notes'));
+        await tester.pumpAndSettle();
+        await tester.enterText(
+          find.descendant(
+            of: find.byType(BottomSheet),
+            matching: find.byType(TextField),
+          ),
+          'Edited API note',
+        );
+        await tester.tap(find.text('Save notes'));
+        await tester.pumpAndSettle();
+        expect(find.text('\u201cEdited API note\u201d'), findsOneWidget);
+
+        // 4. Delete and Undo
+        await tester.tap(find.byTooltip('Remove from History'));
+        await tester.pumpAndSettle();
+        expect(find.text('API Fried Rice'), findsNothing);
+        expect(find.text('0.0 kg'), findsOneWidget);
+
+        await tester.tap(find.text('Undo'));
+        await tester.pumpAndSettle();
+        expect(find.text('API Fried Rice'), findsOneWidget);
+        expect(find.text('0.6 kg'), findsOneWidget);
+      },
+    );
+  });
+
   group('Navigation between Home, Saved Meals, and Riwayat', () {
     testWidgets('opens saved meals from the bottom bar and switches to history',
         (WidgetTester tester) async {
@@ -297,7 +859,7 @@ void main() {
             matching: find.text(label),
           );
 
-      await tester.pumpWidget(const MyApp());
+      await tester.pumpWidget(const MaterialApp(home: MainShell()));
       expect(find.byType(MyHomePage), findsOneWidget);
 
       await tester.tap(navItem('Saved Meals'));
