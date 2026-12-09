@@ -81,7 +81,7 @@ class _MarkCookedBottomSheetState extends State<MarkCookedBottomSheet> {
               children: [
                 Expanded(
                   child: Text(
-                    'Sudah masak ${widget.meal.recipeName}?',
+                    'Cooked ${widget.meal.recipeName}?',
                     style: TextStyle(
                       fontSize: 19,
                       fontWeight: FontWeight.w800,
@@ -102,7 +102,7 @@ class _MarkCookedBottomSheetState extends State<MarkCookedBottomSheet> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Porsi yang dimasak',
+                        'Servings cooked',
                         style: TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w700,
@@ -111,7 +111,7 @@ class _MarkCookedBottomSheetState extends State<MarkCookedBottomSheet> {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        '\u2248 ${formatWeightKg(estimatedKg)} makanan terselamatkan',
+                        '\u2248 ${formatWeightKg(estimatedKg)} food saved',
                         style: TextStyle(
                           fontSize: 12.5,
                           color: colors.onSurfaceVariant,
@@ -130,7 +130,7 @@ class _MarkCookedBottomSheetState extends State<MarkCookedBottomSheet> {
             ),
             const SizedBox(height: 18),
             Text(
-              'Catatan (opsional)',
+              'Notes (optional)',
               style: TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.w700,
@@ -140,7 +140,7 @@ class _MarkCookedBottomSheetState extends State<MarkCookedBottomSheet> {
             const SizedBox(height: 8),
             _NoteTextField(
               controller: _notesController,
-              hintText: 'Enak banget, bakal bikin lagi!',
+              hintText: 'So good, will make it again!',
             ),
             const SizedBox(height: 18),
             FilledButton.icon(
@@ -161,7 +161,7 @@ class _MarkCookedBottomSheetState extends State<MarkCookedBottomSheet> {
               ),
               icon: const Icon(Icons.check, size: 18),
               label: const Text(
-                'Simpan ke Riwayat',
+                'Save to History',
                 style: TextStyle(
                   fontSize: 14.5,
                   fontWeight: FontWeight.w700,
@@ -228,7 +228,7 @@ class _EditNoteBottomSheetState extends State<EditNoteBottomSheet> {
               children: [
                 Expanded(
                   child: Text(
-                    'Ubah catatan',
+                    'Edit notes',
                     style: TextStyle(
                       fontSize: 19,
                       fontWeight: FontWeight.w800,
@@ -241,7 +241,7 @@ class _EditNoteBottomSheetState extends State<EditNoteBottomSheet> {
             ),
             const SizedBox(height: 4),
             Text(
-              '${widget.meal.recipeName} \u00b7 dimasak $shortDate',
+              '${widget.meal.recipeName} \u00b7 cooked $shortDate',
               style: TextStyle(
                 fontSize: 13,
                 color: colors.onSurfaceVariant,
@@ -249,7 +249,7 @@ class _EditNoteBottomSheetState extends State<EditNoteBottomSheet> {
             ),
             const SizedBox(height: 16),
             Text(
-              'Catatan',
+              'Notes',
               style: TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.w700,
@@ -259,7 +259,7 @@ class _EditNoteBottomSheetState extends State<EditNoteBottomSheet> {
             const SizedBox(height: 8),
             _NoteTextField(
               controller: _notesController,
-              hintText: 'Tulis catatan masakanmu...',
+              hintText: 'Write notes about your meal...',
             ),
             const SizedBox(height: 18),
             Row(
@@ -278,7 +278,7 @@ class _EditNoteBottomSheetState extends State<EditNoteBottomSheet> {
                     ),
                   ),
                   child: const Text(
-                    'Batal',
+                    'Cancel',
                     style: TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w600,
@@ -303,7 +303,7 @@ class _EditNoteBottomSheetState extends State<EditNoteBottomSheet> {
                     ),
                   ),
                   child: const Text(
-                    'Simpan catatan',
+                    'Save notes',
                     style: TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w700,
@@ -401,7 +401,7 @@ class _AddSavedMealBottomSheetState extends State<AddSavedMealBottomSheet> {
                 children: [
                   Expanded(
                     child: Text(
-                      'Tambah masakan tersimpan',
+                      'Add saved meal',
                       style: TextStyle(
                         fontSize: 19,
                         fontWeight: FontWeight.w800,
@@ -417,12 +417,12 @@ class _AddSavedMealBottomSheetState extends State<AddSavedMealBottomSheet> {
                 controller: _nameController,
                 textCapitalization: TextCapitalization.words,
                 decoration: fieldDecoration(
-                  'Nama masakan',
-                  hint: 'Contoh: Nasi Goreng Sisa Sayur',
+                  'Meal name',
+                  hint: 'e.g. Leftover Veggie Fried Rice',
                 ),
                 validator: (value) {
                   if (value == null || value.trim().isEmpty) {
-                    return 'Nama masakan wajib diisi';
+                    return 'Meal name is required';
                   }
                   return null;
                 },
@@ -431,8 +431,8 @@ class _AddSavedMealBottomSheetState extends State<AddSavedMealBottomSheet> {
               TextFormField(
                 controller: _ingredientsController,
                 decoration: fieldDecoration(
-                  'Bahan-bahan (opsional)',
-                  hint: 'Contoh: Nasi, Telur, Wortel',
+                  'Ingredients (optional)',
+                  hint: 'e.g. Rice, Egg, Carrot',
                 ),
               ),
               const SizedBox(height: 12),
@@ -442,7 +442,7 @@ class _AddSavedMealBottomSheetState extends State<AddSavedMealBottomSheet> {
                     child: TextFormField(
                       controller: _minutesController,
                       keyboardType: TextInputType.number,
-                      decoration: fieldDecoration('Waktu (menit)'),
+                      decoration: fieldDecoration('Time (minutes)'),
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -450,7 +450,7 @@ class _AddSavedMealBottomSheetState extends State<AddSavedMealBottomSheet> {
                     child: TextFormField(
                       controller: _caloriesController,
                       keyboardType: TextInputType.number,
-                      decoration: fieldDecoration('Kalori (kkal)'),
+                      decoration: fieldDecoration('Calories (kcal)'),
                     ),
                   ),
                 ],
@@ -460,7 +460,7 @@ class _AddSavedMealBottomSheetState extends State<AddSavedMealBottomSheet> {
                 children: [
                   Expanded(
                     child: Text(
-                      'Jumlah porsi',
+                      'Number of servings',
                       style: TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w700,
@@ -490,7 +490,7 @@ class _AddSavedMealBottomSheetState extends State<AddSavedMealBottomSheet> {
                   padding: const EdgeInsets.symmetric(vertical: 14),
                 ),
                 child: const Text(
-                  'Simpan masakan',
+                  'Save meal',
                   style: TextStyle(
                     fontSize: 14.5,
                     fontWeight: FontWeight.w700,
@@ -517,7 +517,7 @@ class _SheetCloseButton extends StatelessWidget {
       width: 34,
       height: 34,
       child: IconButton(
-        tooltip: 'Tutup',
+        tooltip: 'Close',
         onPressed: onPressed,
         padding: EdgeInsets.zero,
         style: IconButton.styleFrom(
@@ -548,7 +548,7 @@ class _PortionStepper extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         _StepperIconButton(
-          tooltip: 'Kurangi porsi',
+          tooltip: 'Decrease servings',
           icon: Icons.remove,
           onPressed: onDecrement,
         ),
@@ -565,7 +565,7 @@ class _PortionStepper extends StatelessWidget {
           ),
         ),
         _StepperIconButton(
-          tooltip: 'Tambah porsi',
+          tooltip: 'Increase servings',
           icon: Icons.add,
           onPressed: onIncrement,
         ),

@@ -16,8 +16,8 @@ const cached = MealRecipe(
 );
 const picker = RecipePicker(
   recipes: [cached],
-  dayLabel: 'Senin',
-  slotLabel: 'Sarapan',
+  dayLabel: 'Monday',
+  slotLabel: 'Breakfast',
 );
 
 http.Response results(
@@ -70,16 +70,16 @@ void main() {
                       context,
                       recipes: [cached],
                       dayLabel: 'Sen, 7 Des',
-                      slotLabel: 'Sarapan',
+                      slotLabel: 'Breakfast',
                     );
                   },
-                  child: const Text('Tambah Sarapan'),
+                  child: const Text('Add Breakfast'),
                 );
               },
             ),
           ),
         );
-        await tester.tap(find.text('Tambah Sarapan'));
+        await tester.tap(find.text('Add Breakfast'));
         await tester.pumpAndSettle();
         await tester.enterText(find.byType(TextField), 'teri');
         await tester.pump(const Duration(milliseconds: 100));
@@ -90,7 +90,7 @@ void main() {
         await tester.tap(find.text('Teriyaki Chicken Casserole'));
         await tester.pumpAndSettle();
         expect(selected, isNull);
-        await tester.tap(find.text('Tambahkan ke sarapan'));
+        await tester.tap(find.text('Add to breakfast'));
         await tester.pumpAndSettle();
         expect(selected?.id, 'mealdb:52772');
         expect(selected?.name, 'Teriyaki Chicken Casserole');
@@ -116,21 +116,21 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.text('Sup dari katalog'), findsOneWidget);
         expect(
-          find.text('Menampilkan hasil dari katalog di perangkat.'),
+          find.text('Showing results from the on-device catalog.'),
           findsOneWidget,
         );
-        await tester.tap(find.text('Coba lagi'));
+        await tester.tap(find.text('Try again'));
         await tester.pumpAndSettle();
-        expect(find.text('Coba lagi'), findsNothing);
+        expect(find.text('Try again'), findsNothing);
         expect(find.text('Chicken soup'), findsOneWidget);
         expect(find.text('Sup dari katalog'), findsNothing);
-        final next = find.text('Muat lebih banyak resep');
+        final next = find.text('Load more recipes');
         await tester.ensureVisible(next);
         await tester.tap(next);
         await tester.pumpAndSettle();
         expect(pages, ['1', '1', '2']);
         expect(find.text('Chicken curry'), findsOneWidget);
-        expect(find.text('2 resep ditemukan'), findsOneWidget);
+        expect(find.text('2 recipes found'), findsOneWidget);
         expect(next, findsNothing);
         await tester.pumpWidget(const SizedBox.shrink());
       },

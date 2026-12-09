@@ -84,19 +84,19 @@ void main() {
       await http.runWithClient(() async {
         await tester.pumpWidget(MaterialApp(home: PlannerScreen(weeks: {})));
         await tester.pumpAndSettle();
-        await tap(tester, find.byTooltip('Tambah Sarapan'));
+        await tap(tester, find.byTooltip('Add Breakfast'));
         await tap(tester, find.text(catalogName));
-        await tap(tester, find.text('Tambahkan ke sarapan'));
+        await tap(tester, find.text('Add to breakfast'));
         expect(find.text(savedName), findsOneWidget);
-        await tap(tester, find.byTooltip('Hapus Sarapan'));
+        await tap(tester, find.byTooltip('Remove Breakfast'));
         expect(find.text(savedName), findsNothing);
 
         rejectWrite = true;
-        await tap(tester, find.byTooltip('Tambah Sarapan'));
+        await tap(tester, find.byTooltip('Add Breakfast'));
         await tap(tester, find.text(catalogName));
-        await tap(tester, find.text('Tambahkan ke sarapan'));
+        await tap(tester, find.text('Add to breakfast'));
         expect(find.text(catalogName), findsNothing);
-        expect(find.byTooltip('Ganti Sarapan'), findsNothing);
+        expect(find.byTooltip('Replace Breakfast'), findsNothing);
         expect(writes, ['PUT', 'DELETE', 'PUT']);
         await tester.pumpWidget(const SizedBox());
       }, () => client);
@@ -121,10 +121,10 @@ void main() {
       await http.runWithClient(() async {
         await tester.pumpWidget(MaterialApp(home: PlannerScreen(weeks: {})));
         await tester.pumpAndSettle();
-        await tap(tester, find.text('Sel'));
+        await tap(tester, find.text('Tue'));
         final button = find.byWidgetPredicate(
           (widget) =>
-              widget is IconButton && widget.tooltip == 'Perbarui jadwal',
+              widget is IconButton && widget.tooltip == 'Update schedule',
         );
         await tester.ensureVisible(button);
         await tester.pumpAndSettle();
@@ -135,7 +135,7 @@ void main() {
         refreshed.complete(week(dates.first, name: 'Menu dari web', day: 1));
         await tester.pumpAndSettle();
         expect(find.text('Menu dari web'), findsOneWidget);
-        expect(find.text('1 dari 21 waktu makan'), findsOneWidget);
+        expect(find.text('1 of 21 meals'), findsOneWidget);
         await tester.pumpWidget(const SizedBox());
       }, () => client);
     },

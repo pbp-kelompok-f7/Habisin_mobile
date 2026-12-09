@@ -49,7 +49,7 @@ class HistoryMealCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      'Dimasak \u00b7 $cookedDate',
+                      'Cooked \u00b7 $cookedDate',
                       style: TextStyle(
                         fontSize: 12,
                         color: colors.onSurfaceVariant,
@@ -69,7 +69,7 @@ class HistoryMealCard extends StatelessWidget {
                   borderRadius: BorderRadius.circular(999),
                 ),
                 child: Text(
-                  '${meal.portionsSaved} porsi',
+                  '${meal.portionsSaved} ${meal.portionsSaved == 1 ? 'serving' : 'servings'}',
                   style: const TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w700,
@@ -115,7 +115,7 @@ class HistoryMealCard extends StatelessWidget {
             ),
             child: Text(
               meal.notes.trim().isEmpty
-                  ? 'Belum ada catatan.'
+                  ? 'No notes yet.'
                   : '\u201c${meal.notes.trim()}\u201d',
               style: TextStyle(
                 fontSize: 13,
@@ -143,7 +143,7 @@ class HistoryMealCard extends StatelessWidget {
                   ),
                   icon: const Icon(Icons.edit_outlined, size: 16),
                   label: const Text(
-                    'Ubah catatan',
+                    'Edit notes',
                     style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
@@ -156,7 +156,7 @@ class HistoryMealCard extends StatelessWidget {
                 width: 42,
                 height: 42,
                 child: IconButton(
-                  tooltip: 'Hapus dari Riwayat',
+                  tooltip: 'Remove from History',
                   onPressed: onDelete,
                   style: IconButton.styleFrom(
                     backgroundColor: const Color(0xFFFDECEC),

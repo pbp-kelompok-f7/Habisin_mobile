@@ -54,31 +54,31 @@ class PlannerApi {
   ) async {
     final auth = AuthService.instance;
     if (!auth.isLoggedIn) {
-      throw const PlannerApiException('Masuk untuk mengakses rencana makanmu.');
+      throw const PlannerApiException('Log in to access your meal plan.');
     }
 
     final http.Response response;
     try {
       response = await send(auth.headers).timeout(const Duration(seconds: 15));
     } on TimeoutException {
-      throw const PlannerApiException('Server belum merespons. Coba lagi.');
+      throw const PlannerApiException('The server is not responding. Try again.');
     } on http.ClientException {
       throw const PlannerApiException(
-        'Tidak bisa terhubung ke server. Coba lagi.',
+        'Could not connect to the server. Try again.',
       );
     }
     if (response.statusCode == 401 || response.statusCode == 403) {
       throw const PlannerApiException(
-        'Sesi login tidak berlaku. Silakan masuk lagi.',
+        'Login session is invalid. Please log in again.',
         requiresLogin: true,
       );
     }
     if (response.statusCode == 400) {
-      throw const PlannerApiException('Tanggal atau resep ini tidak tersedia.');
+      throw const PlannerApiException('This date or recipe is unavailable.');
     }
     if (response.statusCode != 200) {
       throw const PlannerApiException(
-        'Server gagal memproses rencana makan. Coba lagi.',
+        'The server failed to process the meal plan. Try again.',
       );
     }
 
@@ -86,11 +86,11 @@ class PlannerApi {
     try {
       final data = jsonDecode(utf8.decode(response.bodyBytes));
       if (data is! Map<String, dynamic> || data['week'] != _date(monday)) {
-        throw const FormatException('Minggu pada respons tidak sesuai.');
+        throw const FormatException('Week in response does not match.');
       }
       return WeeklyPlan.fromJson(data);
     } on FormatException {
-      throw const PlannerApiException('Respons rencana mingguan tidak sesuai.');
+      throw const PlannerApiException('Invalid weekly plan response.');
     }
   }
 }

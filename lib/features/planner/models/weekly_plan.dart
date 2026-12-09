@@ -1,9 +1,9 @@
 import 'package:habisin_mobile/shared/models/recipe.dart';
 
 enum MealSlot {
-  breakfast('Sarapan'),
-  lunch('Makan siang'),
-  dinner('Makan malam');
+  breakfast('Breakfast'),
+  lunch('Lunch'),
+  dinner('Dinner');
 
   const MealSlot(this.label);
   final String label;
@@ -20,13 +20,13 @@ class WeeklyPlan {
     final recipes = json['recipes'];
     final days = json['meals'];
     if (recipes is! List || days is! Map<String, dynamic>) {
-      throw const FormatException('Rencana mingguan tidak lengkap.');
+      throw const FormatException('Weekly plan is incomplete.');
     }
 
     final byId = <String, MealRecipe>{};
     for (final item in recipes) {
       if (item is! Map<String, dynamic>) {
-        throw const FormatException('Format resep mingguan tidak sesuai.');
+        throw const FormatException('Invalid weekly recipe format.');
       }
       final recipe = MealRecipe.fromJson(item);
       byId[recipe.id] = recipe;
@@ -35,7 +35,7 @@ class WeeklyPlan {
     final shopping = json['shopping_ingredients'];
     if (shopping != null &&
         (shopping is! List || shopping.any((item) => item is! String))) {
-      throw const FormatException('Daftar belanja mingguan tidak sesuai.');
+      throw const FormatException('Invalid weekly shopping list.');
     }
     final plan = WeeklyPlan(
       shoppingIngredients: shopping == null
@@ -46,14 +46,14 @@ class WeeklyPlan {
       final day = int.tryParse(entry.key);
       final slots = entry.value;
       if (day == null || day < 0 || day > 6 || slots is! Map<String, dynamic>) {
-        throw const FormatException('Format hari rencana tidak sesuai.');
+        throw const FormatException('Invalid plan day format.');
       }
       for (final entry in slots.entries) {
         final slot = MealSlot.values.asNameMap()[entry.key];
         final recipe = byId[entry.value];
         if (slot == null || recipe == null) {
           throw const FormatException(
-            'Menu merujuk ke slot atau resep yang tidak tersedia.',
+            'Menu refers to an unavailable slot or recipe.',
           );
         }
         plan.assign(day, slot, recipe);

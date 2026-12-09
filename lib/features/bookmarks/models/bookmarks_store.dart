@@ -21,9 +21,9 @@ class BookmarksStore extends ChangeNotifier {
   factory BookmarksStore.sample() => BookmarksStore(_guestCategories());
 
   static List<BookmarkCategory> _guestCategories() => [
-    BookmarkCategory('Siap dimasak', [sampleRecipes[0], sampleRecipes[1]]),
-    BookmarkCategory('Sarapan', [sampleRecipes[2]]),
-    BookmarkCategory('Makan siang'),
+    BookmarkCategory('Ready to cook', [sampleRecipes[0], sampleRecipes[1]]),
+    BookmarkCategory('Breakfast', [sampleRecipes[2]]),
+    BookmarkCategory('Lunch'),
   ];
 
   static const maxNameLength = 40;
@@ -79,7 +79,7 @@ class BookmarksStore extends ChangeNotifier {
         _loaded = false;
         loadError = error is BookmarkException
             ? error.message
-            : 'Daftar bookmark belum bisa dimuat.';
+            : 'Bookmarks could not be loaded.';
       }
     } finally {
       if (session == _session) {
@@ -98,16 +98,16 @@ class BookmarksStore extends ChangeNotifier {
 
   String? validateName(String name, {BookmarkCategory? editing}) {
     final trimmed = name.trim();
-    if (trimmed.isEmpty) return 'Nama kategori wajib diisi.';
+    if (trimmed.isEmpty) return 'Category name is required.';
     if (trimmed.length > maxNameLength) {
-      return 'Nama kategori maksimal $maxNameLength karakter.';
+      return 'Category name can be at most $maxNameLength characters.';
     }
     final taken = categories.any(
       (category) =>
           category != editing &&
           category.name.toLowerCase() == trimmed.toLowerCase(),
     );
-    if (taken) return 'Kategori "$trimmed" sudah ada.';
+    if (taken) return 'Category "$trimmed" already exists.';
     return null;
   }
 
@@ -119,7 +119,7 @@ class BookmarksStore extends ChangeNotifier {
     void Function(T result) apply,
   ) async {
     if (!ready || loading || saving) {
-      throw const BookmarkException('Tunggu hingga bookmark selesai dimuat.');
+      throw const BookmarkException('Wait until bookmarks finish loading.');
     }
     final session = _session;
     saving = true;
@@ -128,7 +128,7 @@ class BookmarksStore extends ChangeNotifier {
       final result = await remote(_token);
       if (session != _session) {
         throw const BookmarkException(
-          'Akun telah berubah. Buka kembali bookmark.',
+          'Your account changed. Reopen bookmarks.',
         );
       }
       apply(result);
@@ -144,7 +144,7 @@ class BookmarksStore extends ChangeNotifier {
   void _requireCategory(BookmarkCategory category) {
     if (!categories.contains(category)) {
       throw const BookmarkException(
-        'Daftar kategori berubah. Buka kembali bookmark.',
+        'Categories changed. Reopen bookmarks.',
       );
     }
   }

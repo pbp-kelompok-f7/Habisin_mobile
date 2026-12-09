@@ -47,20 +47,20 @@ class MealRecipe {
 const sampleRecipes = [
   MealRecipe(
     id: 'soup',
-    name: 'Sup Ayam Wortel Kentang',
-    ingredients: ['ayam', 'wortel', 'kentang', 'bawang putih', 'seledri'],
+    name: 'Chicken Carrot Potato Soup',
+    ingredients: ['chicken', 'carrot', 'potato', 'garlic', 'celery'],
     minutes: 30,
   ),
   MealRecipe(
     id: 'fried-rice',
-    name: 'Nasi Goreng Sisa Sayur',
-    ingredients: ['nasi', 'wortel', 'telur', 'bawang putih', 'kecap manis'],
+    name: 'Leftover Veggie Fried Rice',
+    ingredients: ['rice', 'carrot', 'egg', 'garlic', 'sweet soy sauce'],
     minutes: 20,
   ),
   MealRecipe(
     id: 'omelet',
-    name: 'Omelet Bayam Keju',
-    ingredients: ['telur', 'bayam', 'keju'],
+    name: 'Spinach Cheese Omelet',
+    ingredients: ['egg', 'spinach', 'cheese'],
     minutes: 15,
   ),
 ];

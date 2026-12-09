@@ -28,7 +28,7 @@ class SavedMealsTabSwitcher extends StatelessWidget {
         children: [
           Expanded(
             child: _SegmentButton(
-              label: 'Tersimpan',
+              label: 'Saved',
               isActive: activeTab == SavedMealsTab.saved,
               onTap: activeTab == SavedMealsTab.saved ? null : onSelectSaved,
             ),
@@ -36,7 +36,7 @@ class SavedMealsTabSwitcher extends StatelessWidget {
           const SizedBox(width: 4),
           Expanded(
             child: _SegmentButton(
-              label: 'Riwayat',
+              label: 'History',
               isActive: activeTab == SavedMealsTab.history,
               onTap: activeTab == SavedMealsTab.history ? null : onSelectHistory,
             ),

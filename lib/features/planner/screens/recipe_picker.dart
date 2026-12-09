@@ -18,7 +18,7 @@ class RecipePicker extends StatefulWidget {
   });
 
   const RecipePicker.catalog({super.key, required this.recipes})
-    : slotLabel = 'Katalog resep',
+    : slotLabel = 'Recipe catalog',
       dayLabel = null;
 
   static Future<MealRecipe?> showForSlot(
@@ -223,8 +223,8 @@ class _RecipePickerState extends State<RecipePicker> {
     }
     final recipes = byId.values;
     final resultCount = _page?.hasNext == true
-        ? '${recipes.length} resep ditampilkan'
-        : '${recipes.length} resep ditemukan';
+        ? '${recipes.length} ${recipes.length == 1 ? 'recipe' : 'recipes'} shown'
+        : '${recipes.length} ${recipes.length == 1 ? 'recipe' : 'recipes'} found';
     final slotPicker = widget.dayLabel != null;
     final matched = {
       for (final item in _page?.recipes ?? const <DiscoveryRecipe>[])
@@ -250,7 +250,7 @@ class _RecipePickerState extends State<RecipePicker> {
                 ),
               ),
               IconButton(
-                tooltip: 'Tutup pilihan resep',
+                tooltip: 'Close recipe picker',
                 onPressed: () => Navigator.pop(context),
                 style: IconButton.styleFrom(
                   visualDensity: VisualDensity.compact,
@@ -286,7 +286,7 @@ class _RecipePickerState extends State<RecipePicker> {
           },
           onChanged: _scheduleSearch,
           decoration: InputDecoration(
-            hintText: slotPicker ? 'Cari resep' : 'Cari resep atau bahan',
+            hintText: slotPicker ? 'Search recipes' : 'Search recipes or ingredients',
             counterText: '',
             isDense: true,
             prefixIcon: const Icon(Icons.search),
@@ -295,7 +295,7 @@ class _RecipePickerState extends State<RecipePicker> {
               builder: (context, value, _) => value.text.isEmpty
                   ? const SizedBox.shrink()
                   : IconButton(
-                      tooltip: 'Hapus pencarian',
+                      tooltip: 'Clear search',
                       onPressed: _clearSearch,
                       icon: const Icon(Icons.close),
                     ),
@@ -312,22 +312,22 @@ class _RecipePickerState extends State<RecipePicker> {
         const SizedBox(height: 14),
         if (_showSaved && saved.connectionState != ConnectionState.done)
           const LinearProgressIndicator(
-            semanticsLabel: 'Memuat resep tersimpan',
+            semanticsLabel: 'Loading saved recipes',
           )
         else if (_showSaved && saved.hasError)
           Column(
             children: [
-              const Text('Resep tersimpan belum bisa dimuat.'),
+              const Text('Saved recipes could not be loaded.'),
               TextButton(
                 onPressed: () => setState(() => _savedRecipes = null),
-                child: const Text('Coba lagi'),
+                child: const Text('Try again'),
               ),
             ],
           )
         else ...[
           if (_searching)
             const LinearProgressIndicator(
-              semanticsLabel: 'Mencari resep di server',
+              semanticsLabel: 'Searching recipes on the server',
             ),
           if (_searchError case final error?)
             Column(
@@ -336,12 +336,12 @@ class _RecipePickerState extends State<RecipePicker> {
                 if (recipes.isNotEmpty)
                   Text(
                     _page == null
-                        ? 'Menampilkan hasil dari katalog di perangkat.'
-                        : 'Hasil sebelumnya tetap tersedia.',
+                        ? 'Showing results from the on-device catalog.'
+                        : 'Previous results are still available.',
                   ),
                 TextButton(
                   onPressed: _searchCatalog,
-                  child: const Text('Coba lagi'),
+                  child: const Text('Try again'),
                 ),
               ],
             ),
@@ -381,17 +381,17 @@ class _RecipePickerState extends State<RecipePicker> {
                   const SizedBox(height: 12),
                   Text(
                     _showSaved && source.isEmpty
-                        ? 'Belum ada resep tersimpan di akun ini.'
+                        ? 'No saved recipes on this account yet.'
                         : _query.isEmpty
-                        ? 'Belum ada resep yang tersedia.'
-                        : 'Tidak ada resep yang cocok.',
+                        ? 'No recipes available yet.'
+                        : 'No matching recipes.',
                     textAlign: TextAlign.center,
                     style: TextStyle(color: colors.onSurface),
                   ),
                   if (_query.isNotEmpty && source.isNotEmpty)
                     TextButton(
                       onPressed: _clearSearch,
-                      child: const Text('Tampilkan semua resep'),
+                      child: const Text('Show all recipes'),
                     ),
                 ],
               ),
@@ -419,7 +419,7 @@ class _RecipePickerState extends State<RecipePicker> {
           if (_page?.hasNext == true && !_searching && _searchError == null)
             TextButton(
               onPressed: _searchCatalog,
-              child: const Text('Muat lebih banyak resep'),
+              child: const Text('Load more recipes'),
             ),
         ],
       ],
@@ -474,7 +474,7 @@ class _RecipePickerState extends State<RecipePicker> {
                     foregroundColor: Colors.white,
                   ),
                   child: Text(
-                    'Tambahkan ke ${widget.slotLabel.toLowerCase()}',
+                    'Add to ${widget.slotLabel.toLowerCase()}',
                     textAlign: TextAlign.center,
                   ),
                 ),
@@ -502,8 +502,8 @@ class _PickerTabs extends StatelessWidget {
         child: Row(
           children: [
             for (final (value, title) in [
-              (false, 'Cocok dengan kulkas'),
-              (true, 'Bookmark'),
+              (false, 'Matches fridge'),
+              (true, 'Bookmarks'),
             ])
               Expanded(
                 child: Semantics(
@@ -564,9 +564,9 @@ class _RecipeOption extends StatelessWidget {
     const ink = Color(0xFF304B3D);
     final colors = Theme.of(context).colorScheme;
     final metadata = [
-      if (catalogPreview) 'Katalog',
-      if (recipe.minutes case final minutes?) '$minutes menit',
-      if (recipe.ingredients.isNotEmpty) '${recipe.ingredients.length} bahan',
+      if (catalogPreview) 'Catalog',
+      if (recipe.minutes case final minutes?) '$minutes min',
+      if (recipe.ingredients.isNotEmpty) '${recipe.ingredients.length} ${recipe.ingredients.length == 1 ? 'ingredient' : 'ingredients'}',
     ].join(' · ');
     final content = Padding(
       padding: const EdgeInsets.all(10),
@@ -609,7 +609,7 @@ class _RecipeOption extends StatelessWidget {
                           vertical: 2,
                         ),
                         child: Text(
-                          '${match!.have}/${match!.total} bahan di kulkas',
+                          '${match!.have}/${match!.total} ${match!.total == 1 ? 'ingredient' : 'ingredients'} in fridge',
                           style: Theme.of(context).textTheme.labelSmall
                               ?.copyWith(color: const Color(0xFF654518)),
                         ),

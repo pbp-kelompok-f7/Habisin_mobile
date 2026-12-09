@@ -17,7 +17,7 @@ class BookmarksScreen extends StatefulWidget {
 
 class _BookmarksScreenState extends State<BookmarksScreen> {
   final _search = TextEditingController();
-  final _guestAll = BookmarkCategory('Semua');
+  final _guestAll = BookmarkCategory('All');
   BookmarkCategory? selected;
   String query = '';
 
@@ -92,7 +92,7 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
 
   Future<void> createCategory() async {
     final session = store.session;
-    final name = await askName(title: 'Kategori baru');
+    final name = await askName(title: 'New category');
     if (!mounted || name == null || session != store.session) return;
     try {
       final category = await store.create(name);
@@ -103,7 +103,7 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
   }
 
   Future<void> renameCategory(BookmarkCategory category) async {
-    final name = await askName(title: 'Ganti nama kategori', editing: category);
+    final name = await askName(title: 'Rename category', editing: category);
     if (!mounted || name == null) return;
     try {
       await store.rename(category, name);
@@ -116,24 +116,24 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text('Hapus "${category.name}"?'),
+        title: Text('Delete "${category.name}"?'),
         content: Text(
           category.recipes.isEmpty
-              ? 'Kategori ini akan dihapus.'
-              : 'Kategori ini dan ${category.recipes.length} resep di '
-                    'dalamnya akan dihapus dari bookmark.',
+              ? 'This category will be deleted.'
+              : 'This category and its ${category.recipes.length} ${category.recipes.length == 1 ? 'recipe' : 'recipes'} '
+                    'will be removed from bookmarks.',
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Batal'),
+            child: const Text('Cancel'),
           ),
           FilledButton(
             style: FilledButton.styleFrom(
               backgroundColor: Theme.of(context).colorScheme.error,
             ),
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Hapus'),
+            child: const Text('Delete'),
           ),
         ],
       ),
@@ -161,9 +161,9 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
-          content: Text('${recipe.name} dihapus dari ${category.name}.'),
+          content: Text('${recipe.name} removed from ${category.name}.'),
           action: SnackBarAction(
-            label: 'Urungkan',
+            label: 'Undo',
             onPressed: () async {
               if (!mounted || !store.categories.contains(category)) return;
               try {
@@ -197,7 +197,7 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
               keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
               padding: const EdgeInsets.fromLTRB(20, 18, 20, 32),
               children: [
-                const ScreenHeader(title: 'Bookmark'),
+                const ScreenHeader(title: 'Bookmarks'),
                 const SizedBox(height: 4),
                 const SizedBox(height: 16),
                 if (loggedIn && store.loading)
@@ -206,7 +206,7 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
                   Text(store.loadError!),
                   TextButton(
                     onPressed: () => store.load(refresh: true),
-                    child: const Text('Coba lagi'),
+                    child: const Text('Try again'),
                   ),
                 ] else ...[
                   AbsorbPointer(
@@ -258,14 +258,14 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
                   ),
                 ),
                 Text(
-                  '$count resep tersimpan',
+                  '$count saved ${count == 1 ? 'recipe' : 'recipes'}',
                   style: TextStyle(color: colors.onSurfaceVariant),
                 ),
               ],
             ),
           ),
           IconButton.outlined(
-            tooltip: 'Ganti nama kategori',
+            tooltip: 'Rename category',
             onPressed: category.isDefault
                 ? null
                 : () => renameCategory(category),
@@ -277,7 +277,7 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
           ),
           const SizedBox(width: 8),
           IconButton.outlined(
-            tooltip: 'Hapus kategori',
+            tooltip: 'Delete category',
             onPressed: category.isDefault
                 ? null
                 : () => deleteCategory(category),
@@ -297,12 +297,12 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
           onSubmitted: (_) => FocusScope.of(context).unfocus(),
           onChanged: (value) => setState(() => query = value),
           decoration: InputDecoration(
-            hintText: 'Cari di ${category.name}',
+            hintText: 'Search in ${category.name}',
             prefixIcon: const Icon(Icons.search),
             suffixIcon: query.isEmpty
                 ? null
                 : IconButton(
-                    tooltip: 'Hapus pencarian',
+                    tooltip: 'Clear search',
                     onPressed: clearSearch,
                     icon: const Icon(Icons.close),
                   ),
@@ -320,15 +320,15 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
       if (count == 0)
         _EmptyState(
           icon: Icons.bookmark_border,
-          message: 'Belum ada resep di kategori ini.',
+          message: 'No recipes in this category yet.',
         )
       else if (recipes.isEmpty)
         _EmptyState(
           icon: Icons.search_off,
-          message: 'Tidak ada resep yang cocok.',
+          message: 'No matching recipes.',
           action: TextButton(
             onPressed: clearSearch,
-            child: const Text('Tampilkan semua resep'),
+            child: const Text('Show all recipes'),
           ),
         ),
       for (final recipe in recipes)
@@ -336,7 +336,7 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
           padding: const EdgeInsets.only(bottom: 12),
           child: BookmarkCard(
             recipe: recipe,
-            removeLabel: 'Hapus ${recipe.name} dari ${category.name}',
+            removeLabel: 'Remove ${recipe.name} from ${category.name}',
             onRemove: () => removeRecipe(category, recipe),
           ),
         ),
@@ -377,7 +377,7 @@ class _CategoriesCard extends StatelessWidget {
               children: [
                 Expanded(
                   child: Text(
-                    'Kategori',
+                    'Categories',
                     style: TextStyle(
                       color: colors.onSurface,
                       fontSize: 20,
@@ -389,14 +389,14 @@ class _CategoriesCard extends StatelessWidget {
                   FilledButton.icon(
                     onPressed: onCreate,
                     icon: const Icon(Icons.add),
-                    label: const Text('Baru'),
+                    label: const Text('New'),
                   ),
               ],
             ),
             const SizedBox(height: 14),
             if (categories.isEmpty)
               Text(
-                'Belum ada kategori. Buat kategori untuk mulai menyimpan resep.',
+                'No categories yet. Create one to start saving recipes.',
                 style: TextStyle(color: colors.onSurfaceVariant),
               )
             else
@@ -557,16 +557,16 @@ class _CategoryNameDialogState extends State<CategoryNameDialog> {
         textInputAction: TextInputAction.done,
         onSubmitted: (_) => submit(),
         decoration: InputDecoration(
-          labelText: 'Nama kategori',
+          labelText: 'Category name',
           errorText: error,
         ),
       ),
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('Batal'),
+          child: const Text('Cancel'),
         ),
-        FilledButton(onPressed: submit, child: const Text('Simpan')),
+        FilledButton(onPressed: submit, child: const Text('Save')),
       ],
     );
   }

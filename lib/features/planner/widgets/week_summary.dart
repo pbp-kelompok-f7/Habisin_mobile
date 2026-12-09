@@ -43,23 +43,23 @@ class WeekSummary extends StatelessWidget {
                   Expanded(
                     child: Text(
                       missing == null
-                          ? 'Bahan menu minggu ini'
-                          : 'Perlu dibeli minggu ini',
+                          ? 'This week\'s ingredients'
+                          : 'To buy this week',
                       style: titleStyle,
                     ),
                   ),
                   const SizedBox(width: 6),
-                  Text('${ingredients.length} bahan', style: bodyStyle),
+                  Text('${ingredients.length} ${ingredients.length == 1 ? 'ingredient' : 'ingredients'}', style: bodyStyle),
                 ],
               ),
               const SizedBox(height: 10),
               if (ingredients.isEmpty)
                 Text(
                   plan.total == 0
-                      ? 'Pilih menu untuk melihat daftar bahan.'
+                      ? 'Pick meals to see the ingredient list.'
                       : plan.ingredients.isEmpty
-                      ? 'Resep yang dipilih belum mencantumkan bahan.'
-                      : 'Semua bahan yang tercantum sudah ada di kulkasmu.',
+                      ? 'The selected recipes don\'t list any ingredients.'
+                      : 'All listed ingredients are already in your fridge.',
                   style: bodyStyle,
                 )
               else ...[
@@ -101,7 +101,7 @@ class WeekSummary extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Progres minggu ini', style: titleStyle),
+              Text('This week\'s progress', style: titleStyle),
               const SizedBox(height: 2),
               Text.rich(
                 TextSpan(
@@ -115,7 +115,7 @@ class WeekSummary extends StatelessWidget {
                         fontWeight: FontWeight.w800,
                       ),
                     ),
-                    const TextSpan(text: ' dari 21 waktu makan'),
+                    const TextSpan(text: ' of 21 meals'),
                   ],
                 ),
                 style: TextStyle(
@@ -142,7 +142,7 @@ class WeekSummary extends StatelessWidget {
                       child: Text(
                         '${dayNames[i].substring(0, 3)} ${plan.countFor(i)}/3',
                         semanticsLabel:
-                            '${dayNames[i]}, ${plan.countFor(i)} dari 3 waktu makan',
+                            '${dayNames[i]}, ${plan.countFor(i)} of 3 meals',
                         style: TextStyle(
                           color: colors.onSurface,
                           fontSize: 12,

@@ -13,8 +13,8 @@ import 'package:http/testing.dart';
 const picker = MaterialApp(
   home: RecipePicker(
     recipes: sampleRecipes,
-    dayLabel: 'Senin',
-    slotLabel: 'Sarapan',
+    dayLabel: 'Monday',
+    slotLabel: 'Breakfast',
   ),
 );
 
@@ -87,16 +87,16 @@ void main() {
     await http.runWithClient(() async {
       await tester.pumpWidget(MaterialApp(home: PlannerScreen(weeks: {})));
       await tester.pumpAndSettle();
-      await tap(tester, find.byTooltip('Tambah Sarapan'));
+      await tap(tester, find.byTooltip('Add Breakfast'));
       expect(privateReads, 0);
-      await tap(tester, find.text('Bookmark'));
+      await tap(tester, find.text('Bookmarks'));
       await tap(tester, find.text('Sup tersimpan 1'));
       expect(writes, isEmpty);
-      await tap(tester, find.text('Tambahkan ke sarapan'));
+      await tap(tester, find.text('Add to breakfast'));
       expect(writes, ['mealdb:52772']);
       expect(find.text('Sup terjadwal'), findsOneWidget);
-      await tap(tester, find.byTooltip('Ganti Sarapan'));
-      await tap(tester, find.text('Bookmark'));
+      await tap(tester, find.byTooltip('Replace Breakfast'));
+      await tap(tester, find.text('Bookmarks'));
       expect(find.text('Sup tersimpan 2'), findsOneWidget);
       await tester.pumpWidget(const SizedBox());
     }, () => client);
@@ -109,17 +109,17 @@ void main() {
       await http.runWithClient(
         () async {
           await tester.pumpWidget(picker);
-          await tap(tester, find.text('Bookmark'));
+          await tap(tester, find.text('Bookmarks'));
           expect(
-            find.text('Resep tersimpan belum bisa dimuat.'),
+            find.text('Saved recipes could not be loaded.'),
             findsOneWidget,
           );
-          await tap(tester, find.text('Cocok dengan kulkas'));
+          await tap(tester, find.text('Matches fridge'));
           expect(find.text(sampleRecipes.first.name), findsOneWidget);
-          await tap(tester, find.text('Bookmark'));
-          await tap(tester, find.text('Coba lagi'));
+          await tap(tester, find.text('Bookmarks'));
+          await tap(tester, find.text('Try again'));
           expect(
-            find.text('Belum ada resep tersimpan di akun ini.'),
+            find.text('No saved recipes on this account yet.'),
             findsOneWidget,
           );
           expect(find.text(sampleRecipes.first.name), findsNothing);
@@ -141,11 +141,11 @@ void main() {
       await http.runWithClient(
         () async {
           await tester.pumpWidget(picker);
-          await tester.tap(find.text('Bookmark'));
+          await tester.tap(find.text('Bookmarks'));
           await tester.pump();
           auth.token = 'next';
           await tester.pumpAndSettle();
-          await tap(tester, find.text('Bookmark'));
+          await tap(tester, find.text('Bookmarks'));
           expect(find.text('Sup kedua'), findsOneWidget);
           previous.complete(recipes(name: 'Sup pertama'));
           await tester.pumpAndSettle();
@@ -154,7 +154,7 @@ void main() {
           auth.token = null;
           await tester.pumpAndSettle();
           expect(find.text('Sup kedua'), findsNothing);
-          expect(find.text('Bookmark'), findsNothing);
+          expect(find.text('Bookmarks'), findsNothing);
           expect(find.text(sampleRecipes.first.name), findsOneWidget);
           auth.token = 'owner';
           await tester.pumpWidget(
@@ -163,7 +163,7 @@ void main() {
             ),
           );
           await tester.pumpAndSettle();
-          expect(find.text('Bookmark'), findsNothing);
+          expect(find.text('Bookmarks'), findsNothing);
           expect(tokens, ['Token owner', 'Token next']);
           await tester.pumpWidget(const SizedBox());
         },

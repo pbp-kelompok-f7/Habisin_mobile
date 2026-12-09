@@ -40,7 +40,7 @@ class FridgeIngredientsCard extends StatelessWidget {
                 children: [
                   Expanded(
                     child: Text(
-                      'Masak dari kulkasmu',
+                      'Cook from your fridge',
                       style: TextStyle(
                         color: colors.onSurface,
                         fontSize: 18,
@@ -58,7 +58,7 @@ class FridgeIngredientsCard extends StatelessWidget {
                           fontWeight: FontWeight.w800,
                         ),
                       ),
-                      child: const Text('Kelola'),
+                      child: const Text('Manage'),
                     ),
                 ],
               ),
@@ -69,17 +69,17 @@ class FridgeIngredientsCard extends StatelessWidget {
               child: Text.rich(
                 TextSpan(
                   text:
-                      'Pilih bahan, kami carikan resep yang menghabiskannya. ',
+                      'Pick ingredients and we\'ll find recipes that use them up. ',
                   style: TextStyle(color: colors.onSurfaceVariant),
                   children: [
                     TextSpan(
-                      text: 'Merah',
+                      text: 'Red',
                       style: TextStyle(
                         color: colors.error,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
-                    const TextSpan(text: ' = segera kedaluwarsa.'),
+                    const TextSpan(text: ' = expiring soon.'),
                   ],
                 ),
               ),
@@ -103,7 +103,7 @@ class FridgeIngredientsCard extends StatelessWidget {
                     onPressed: onAdd,
                     avatar: Icon(Icons.add, size: 18, color: colors.onSurface),
                     label: Text(
-                      'Tambah',
+                      'Add',
                       style: TextStyle(
                         color: colors.onSurface,
                         fontWeight: FontWeight.w700,
@@ -166,7 +166,7 @@ class _IngredientChip extends StatelessWidget {
           children: [
             if (days != null)
               TextSpan(
-                text: ' · $days hari',
+                text: ' · $days ${days == 1 ? 'day' : 'days'}',
                 style: TextStyle(fontSize: 12, color: daysColor),
               ),
           ],

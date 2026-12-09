@@ -58,12 +58,12 @@ class DiscoveryRecipeCard extends StatelessWidget {
                           Expanded(
                             child: _Meta(
                               icon: Icons.shopping_basket_outlined,
-                              label: '${recipe.total} bahan',
+                              label: '${recipe.total} ${recipe.total == 1 ? 'ingredient' : 'ingredients'}',
                               style: metaStyle,
                             ),
                           ),
                           IconButton.outlined(
-                            tooltip: 'Simpan ${recipe.name}',
+                            tooltip: 'Save ${recipe.name}',
                             onPressed: onSave,
                             style: IconButton.styleFrom(
                               backgroundColor: saved
@@ -125,11 +125,11 @@ class _MissingText extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
     final base = TextStyle(color: colors.onSurfaceVariant, fontSize: 13);
     if (recipe.complete) {
-      return Text('Semua bahan ada di kulkasmu', style: base);
+      return Text('All ingredients are in your fridge', style: base);
     }
     return Text.rich(
       TextSpan(
-        text: 'Kurang: ',
+        text: 'Missing: ',
         style: base,
         children: [
           TextSpan(
@@ -188,7 +188,7 @@ class _MatchPanel extends StatelessWidget {
                     const SizedBox(width: 3),
                   ],
                   Text(
-                    '${recipe.have}/${recipe.total} di kulkas',
+                    '${recipe.have}/${recipe.total} in fridge',
                     style: TextStyle(
                       color: badgeFg,
                       fontSize: 11,

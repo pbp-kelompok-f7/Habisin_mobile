@@ -21,21 +21,21 @@ class MetricsSummarySection extends StatelessWidget {
           Expanded(
             child: _MetricCard(
               value: '${metrics.totalPortions}',
-              label: 'Porsi\ndiselamatkan',
+              label: 'Servings\nsaved',
             ),
           ),
           const SizedBox(width: 10),
           Expanded(
             child: _MetricCard(
               value: formatWeightKg(metrics.totalWeight),
-              label: 'Makanan\nterselamatkan',
+              label: 'Food\nsaved',
             ),
           ),
           const SizedBox(width: 10),
           Expanded(
             child: _MetricCard(
               value: '${metrics.recipesFinished}',
-              label: 'Resep dimasak',
+              label: 'Recipes cooked',
             ),
           ),
         ],

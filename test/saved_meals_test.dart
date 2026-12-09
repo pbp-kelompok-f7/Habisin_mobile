@@ -15,14 +15,14 @@ void main() {
           {
             'id': 11,
             'recipe_id': 52772,
-            'recipe_name': 'Ayam Bakar Madu',
+            'recipe_name': 'Honey Grilled Chicken',
             'image_url': '',
             'cooking_time_minutes': 40,
             'portions_saved': 3,
             'ingredients_saved_kg': 0.6,
             'protein_grams': 32,
             'calories_kcal': 420,
-            'ingredients': 'Ayam, Madu, Air',
+            'ingredients': 'Chicken, Honey, Water',
             'notes': '',
             'status': 'SAVED',
             'is_favorite': false,
@@ -34,15 +34,15 @@ void main() {
           {
             'id': 12,
             'recipe_id': null,
-            'recipe_name': 'Omelet Bayam Keju',
+            'recipe_name': 'Spinach Cheese Omelet',
             'image_url': '',
             'cooking_time_minutes': 15,
             'portions_saved': 1,
             'ingredients_saved_kg': 0.2,
             'protein_grams': 18,
             'calories_kcal': 250,
-            'ingredients': 'Telur, Bayam, Keju',
-            'notes': 'Cepat buat sarapan.',
+            'ingredients': 'Egg, Spinach, Cheese',
+            'notes': 'Quick to make for breakfast.',
             'status': 'HISTORY',
             'is_favorite': true,
             'created_at': '2026-12-02T12:00:00Z',
@@ -59,7 +59,7 @@ void main() {
       });
 
       expect(overview.savedMeals, hasLength(1));
-      expect(overview.savedMeals.first.recipeName, 'Ayam Bakar Madu');
+      expect(overview.savedMeals.first.recipeName, 'Honey Grilled Chicken');
       expect(overview.savedMeals.first.status, SavedMealStatus.saved);
 
       expect(overview.historyMeals, hasLength(1));
@@ -82,23 +82,23 @@ void main() {
 
       await tester.pumpWidget(const MaterialApp(home: SavedMealsPage()));
 
-      expect(find.text('Masakan Tersimpan'), findsOneWidget);
+      expect(find.text('Saved Meals'), findsOneWidget);
       expect(find.text('7'), findsOneWidget);
-      expect(find.text('1,3 kg'), findsOneWidget);
+      expect(find.text('1.3 kg'), findsOneWidget);
       expect(find.text('3'), findsOneWidget);
-      expect(find.text('Porsi\ndiselamatkan'), findsOneWidget);
-      expect(find.text('Makanan\nterselamatkan'), findsOneWidget);
-      expect(find.text('Resep dimasak'), findsOneWidget);
+      expect(find.text('Servings\nsaved'), findsOneWidget);
+      expect(find.text('Food\nsaved'), findsOneWidget);
+      expect(find.text('Recipes cooked'), findsOneWidget);
 
-      expect(find.text('Ayam Bakar Madu'), findsOneWidget);
-      expect(find.text('Sup Ayam Wortel Kentang'), findsOneWidget);
-      expect(find.text('Omelet Bayam Keju'), findsOneWidget);
+      expect(find.text('Honey Grilled Chicken'), findsOneWidget);
+      expect(find.text('Chicken Carrot Potato Soup'), findsOneWidget);
+      expect(find.text('Spinach Cheese Omelet'), findsOneWidget);
 
       await tester.enterText(find.byType(TextField), 'Omelet');
       await tester.pumpAndSettle();
 
-      expect(find.text('Omelet Bayam Keju'), findsOneWidget);
-      expect(find.text('Ayam Bakar Madu'), findsNothing);
+      expect(find.text('Spinach Cheese Omelet'), findsOneWidget);
+      expect(find.text('Honey Grilled Chicken'), findsNothing);
     });
 
     testWidgets(
@@ -113,13 +113,13 @@ void main() {
               initialSavedMeals: const [
                 SavedMeal(
                   id: 1,
-                  recipeName: 'Ayam Bakar Madu',
+                  recipeName: 'Honey Grilled Chicken',
                   cookingTimeMinutes: 40,
                   portionsSaved: 3,
                   ingredientsSavedKg: 0.6,
                   caloriesKcal: 420,
                   proteinGrams: 34,
-                  ingredients: 'Ayam, Madu, Air',
+                  ingredients: 'Chicken, Honey, Water',
                 ),
               ],
               initialHistoryMeals: const [],
@@ -128,45 +128,45 @@ void main() {
         );
 
         expect(find.text('0'), findsNWidgets(2));
-        expect(find.text('0,0 kg'), findsOneWidget);
+        expect(find.text('0.0 kg'), findsOneWidget);
 
-        await tester.tap(find.text('Tandai sudah dimasak'));
+        await tester.tap(find.text('Mark as cooked'));
         await tester.pumpAndSettle();
 
-        expect(find.text('Sudah masak Ayam Bakar Madu?'), findsOneWidget);
-        expect(find.text('\u2248 0,6 kg makanan terselamatkan'), findsOneWidget);
+        expect(find.text('Cooked Honey Grilled Chicken?'), findsOneWidget);
+        expect(find.text('\u2248 0.6 kg food saved'), findsOneWidget);
 
-        await tester.tap(find.byTooltip('Tambah porsi'));
+        await tester.tap(find.byTooltip('Increase servings'));
         await tester.pumpAndSettle();
-        expect(find.text('\u2248 0,8 kg makanan terselamatkan'), findsOneWidget);
+        expect(find.text('\u2248 0.8 kg food saved'), findsOneWidget);
 
         final noteField = find.descendant(
           of: find.byType(BottomSheet),
           matching: find.byType(TextField),
         );
-        await tester.enterText(noteField, 'Enak banget, bakal bikin lagi!');
+        await tester.enterText(noteField, 'So good, will make it again!');
         await tester.pumpAndSettle();
-        expect(find.text('30 / 300'), findsOneWidget);
+        expect(find.text('28 / 300'), findsOneWidget);
 
-        await tester.tap(find.text('Simpan ke Riwayat'));
+        await tester.tap(find.text('Save to History'));
         await tester.pumpAndSettle();
 
         expect(find.text('4'), findsOneWidget);
-        expect(find.text('0,8 kg'), findsOneWidget);
+        expect(find.text('0.8 kg'), findsOneWidget);
         expect(find.text('1'), findsOneWidget);
-        expect(find.text('Belum ada masakan tersimpan.'), findsOneWidget);
+        expect(find.text('No saved meals yet.'), findsOneWidget);
 
         await tester.tap(
           find.descendant(
             of: find.byType(SavedMealsTabSwitcher),
-            matching: find.text('Riwayat'),
+            matching: find.text('History'),
           ),
         );
         await tester.pumpAndSettle();
 
-        expect(find.text('Ayam Bakar Madu'), findsOneWidget);
-        expect(find.text('4 porsi'), findsOneWidget);
-        expect(find.text('\u201cEnak banget, bakal bikin lagi!\u201d'),
+        expect(find.text('Honey Grilled Chicken'), findsOneWidget);
+        expect(find.text('4 servings'), findsOneWidget);
+        expect(find.text('\u201cSo good, will make it again!\u201d'),
             findsOneWidget);
       },
     );
@@ -183,27 +183,27 @@ void main() {
               initialHistoryMeals: [
                 SavedMeal(
                   id: 101,
-                  recipeName: 'Ayam Bakar Madu',
-                  ingredients: 'Ayam, Madu, Air',
+                  recipeName: 'Honey Grilled Chicken',
+                  ingredients: 'Chicken, Honey, Water',
                   cookingTimeMinutes: 40,
                   portionsSaved: 3,
                   ingredientsSavedKg: 0.6,
                   caloriesKcal: 420,
                   proteinGrams: 34,
-                  notes: 'Enak banget, bakal bikin lagi!',
+                  notes: 'So good, will make it again!',
                   status: SavedMealStatus.history,
                   updatedAt: DateTime(2026, 12, 6),
                 ),
                 SavedMeal(
                   id: 102,
-                  recipeName: 'Omelet Bayam Keju',
-                  ingredients: 'Telur, Bayam, Keju',
+                  recipeName: 'Spinach Cheese Omelet',
+                  ingredients: 'Egg, Spinach, Cheese',
                   cookingTimeMinutes: 15,
                   portionsSaved: 1,
                   ingredientsSavedKg: 0.2,
                   caloriesKcal: 250,
                   proteinGrams: 18,
-                  notes: 'Cepat buat sarapan.',
+                  notes: 'Quick to make for breakfast.',
                   status: SavedMealStatus.history,
                   updatedAt: DateTime(2026, 12, 2),
                 ),
@@ -213,13 +213,13 @@ void main() {
         );
 
         expect(find.text('4'), findsOneWidget);
-        expect(find.text('0,8 kg'), findsOneWidget);
+        expect(find.text('0.8 kg'), findsOneWidget);
         expect(find.text('2'), findsOneWidget);
 
-        await tester.tap(find.text('Ubah catatan').first);
+        await tester.tap(find.text('Edit notes').first);
         await tester.pumpAndSettle();
 
-        expect(find.text('Ayam Bakar Madu \u00b7 dimasak 6 Des'),
+        expect(find.text('Honey Grilled Chicken \u00b7 cooked 6 Dec'),
             findsOneWidget);
 
         final noteField = find.descendant(
@@ -232,7 +232,7 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        await tester.tap(find.text('Simpan catatan'));
+        await tester.tap(find.text('Save notes'));
         await tester.pumpAndSettle();
 
         expect(
@@ -240,19 +240,19 @@ void main() {
           findsOneWidget,
         );
 
-        await tester.tap(find.byTooltip('Hapus dari Riwayat').first);
+        await tester.tap(find.byTooltip('Remove from History').first);
         await tester.pumpAndSettle();
 
-        expect(find.text('Ayam Bakar Madu'), findsNothing);
-        expect(find.text('0,2 kg'), findsOneWidget);
-        expect(find.text('Urungkan'), findsOneWidget);
+        expect(find.text('Honey Grilled Chicken'), findsNothing);
+        expect(find.text('0.2 kg'), findsOneWidget);
+        expect(find.text('Undo'), findsOneWidget);
 
-        await tester.tap(find.text('Urungkan'));
+        await tester.tap(find.text('Undo'));
         await tester.pumpAndSettle();
 
-        expect(find.text('Ayam Bakar Madu'), findsOneWidget);
+        expect(find.text('Honey Grilled Chicken'), findsOneWidget);
         expect(find.text('4'), findsOneWidget);
-        expect(find.text('0,8 kg'), findsOneWidget);
+        expect(find.text('0.8 kg'), findsOneWidget);
       },
     );
 
@@ -270,19 +270,19 @@ void main() {
         ),
       );
 
-      await tester.tap(find.byTooltip('Tambah masakan'));
+      await tester.tap(find.byTooltip('Add meal'));
       await tester.pumpAndSettle();
 
       final sheetFields = find.descendant(
         of: find.byType(BottomSheet),
         matching: find.byType(TextFormField),
       );
-      await tester.enterText(sheetFields.at(0), 'Nasi Goreng Sisa Sayur');
+      await tester.enterText(sheetFields.at(0), 'Leftover Veggie Fried Rice');
       await tester.enterText(sheetFields.at(1), 'Nasi, Telur, Wortel');
-      await tester.tap(find.text('Simpan masakan'));
+      await tester.tap(find.text('Save meal'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Nasi Goreng Sisa Sayur'), findsOneWidget);
+      expect(find.text('Leftover Veggie Fried Rice'), findsOneWidget);
     });
   });
 
@@ -300,27 +300,27 @@ void main() {
       await tester.pumpWidget(const MyApp());
       expect(find.byType(MyHomePage), findsOneWidget);
 
-      await tester.tap(navItem('Tersimpan'));
+      await tester.tap(navItem('Saved Meals'));
       await tester.pumpAndSettle();
 
       expect(find.byType(SavedMealsPage), findsOneWidget);
-      expect(find.text('Ayam Bakar Madu'), findsOneWidget);
+      expect(find.text('Honey Grilled Chicken'), findsOneWidget);
 
       await tester.tap(
         find.descendant(
           of: find.byType(SavedMealsTabSwitcher),
-          matching: find.text('Riwayat'),
+          matching: find.text('History'),
         ),
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('Ubah catatan'), findsWidgets);
+      expect(find.text('Edit notes'), findsWidgets);
 
-      await tester.tap(navItem('Resep'));
+      await tester.tap(navItem('Recipes'));
       await tester.pumpAndSettle();
 
       expect(find.byType(MyHomePage), findsOneWidget);
-      expect(find.text('Resep'), findsNWidgets(2));
+      expect(find.text('Recipes'), findsNWidgets(2));
     });
   });
 }
