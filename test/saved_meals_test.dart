@@ -9,11 +9,16 @@ import 'package:habisin_mobile/features/saved_meals/models/saved_meal.dart';
 import 'package:habisin_mobile/features/saved_meals/screens/history_page.dart';
 import 'package:habisin_mobile/features/saved_meals/screens/saved_meals_page.dart';
 import 'package:habisin_mobile/features/saved_meals/services/saved_meals_api.dart';
+import 'package:habisin_mobile/features/saved_meals/widgets/saved_meal_card.dart';
 import 'package:habisin_mobile/features/saved_meals/widgets/saved_meals_tab_switcher.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
 void main() {
+  tearDown(() {
+    SavedMealsSync.instance.reset();
+  });
+
   group('SavedMeals DRF model parsing', () {
     test('parses SavedMealsOverview payload matching DRF serializer', () {
       final overview = SavedMealsOverview.fromJson({
@@ -22,7 +27,8 @@ void main() {
             'id': 11,
             'recipe_id': 52772,
             'recipe_name': 'Honey Grilled Chicken',
-            'image_url': '',
+            'image_url':
+                'https://www.themealdb.com/images/media/meals/wvpsxx1468256321.jpg',
             'cooking_time_minutes': 40,
             'portions_saved': 3,
             'ingredients_saved_kg': 0.6,
@@ -66,6 +72,10 @@ void main() {
 
       expect(overview.savedMeals, hasLength(1));
       expect(overview.savedMeals.first.recipeName, 'Honey Grilled Chicken');
+      expect(
+        overview.savedMeals.first.imageUrl,
+        'https://www.themealdb.com/images/media/meals/wvpsxx1468256321.jpg',
+      );
       expect(overview.savedMeals.first.status, SavedMealStatus.saved);
 
       expect(overview.historyMeals, hasLength(1));
@@ -92,6 +102,8 @@ void main() {
                 'id': 11,
                 'recipe_id': 52772,
                 'recipe_name': 'Honey Grilled Chicken',
+                'image_url':
+                    'https://www.themealdb.com/images/media/meals/wvpsxx1468256321.jpg',
                 'image_url': '',
                 'cooking_time_minutes': 40,
                 'portions_saved': 3,
@@ -151,6 +163,86 @@ void main() {
       expect(overview.metrics.totalWeight, 0.4);
     });
 
+    test('addFromRecipe and deleteSavedMeal call expected DRF endpoints',
+        () async {
+      var addCalls = 0;
+      final calls = <String>[];
+      final client = MockClient((request) async {
+        calls.add('${request.method} ${request.url.path}');
+        if (request.method == 'POST' &&
+            request.url.path == '/saved-meals/api/meals/from-recipe/52772/') {
+          addCalls++;
+          return http.Response(
+            jsonEncode({
+              'created': addCalls == 1,
+              'meal': {
+                'id': 42,
+                'recipe_id': 52772,
+                'recipe_name': 'Teriyaki Chicken Casserole',
+                'image_url':
+                    'https://www.themealdb.com/images/media/meals/wvpsxx1468256321.jpg',
+                'cooking_time_minutes': 30,
+                'portions_saved': 1,
+                'ingredients_saved_kg': 0.2,
+                'calories_kcal': 450,
+                'protein_grams': 32,
+                'ingredients': 'Chicken, Soy Sauce',
+                'notes': '',
+                'status': 'SAVED',
+              },
+            }),
+            addCalls == 1 ? 201 : 200,
+          );
+        }
+        if (request.method == 'DELETE' &&
+            request.url.path == '/saved-meals/api/meals/42/') {
+          return http.Response(
+            jsonEncode({
+              'deleted_id': 42,
+              'metrics': {
+                'total_portions': 0,
+                'total_weight': 0.0,
+                'recipes_finished': 0,
+                'total_protein': 0,
+                'total_calories': 0,
+              },
+            }),
+            200,
+          );
+        }
+        return http.Response('{"detail": "Not found"}', 404);
+      });
+
+      final api = SavedMealsApi(
+        client: client,
+        baseUrl: 'https://example.test',
+        tokenProvider: () => 'tok',
+      );
+
+      final first = await api.addFromRecipe(52772);
+      expect(first.created, isTrue);
+      expect(first.meal.id, 42);
+      expect(
+        first.meal.imageUrl,
+        'https://www.themealdb.com/images/media/meals/wvpsxx1468256321.jpg',
+      );
+
+      final second = await api.addFromRecipe(52772);
+      expect(second.created, isFalse);
+
+      final deleted = await api.deleteSavedMeal(42);
+      expect(deleted.deletedId, 42);
+      expect(calls, [
+        'POST /saved-meals/api/meals/from-recipe/52772/',
+        'POST /saved-meals/api/meals/from-recipe/52772/',
+        'DELETE /saved-meals/api/meals/42/',
+      ]);
+    });
+
+    test('create, complete, patch history, and delete send expected payloads',
+        () async {
+      final calls =
+          <({String method, String path, Map<String, dynamic>? body})>[];
     test('create, complete, patch history, and delete send expected payloads',
         () async {
       final calls = <({String method, String path, Map<String, dynamic>? body})>[];
@@ -362,6 +454,90 @@ void main() {
     });
   });
 
+  group('SavedMealCard API image rendering & SavedMealsSync', () {
+    testWidgets('uses NetworkImage for absolute and relative API image URLs',
+        (WidgetTester tester) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(
+            body: Column(
+              children: [
+                SavedMealCard(
+                  meal: SavedMeal(
+                    id: 1,
+                    recipeName: 'Absolute Image Dish',
+                    imageUrl:
+                        'https://www.themealdb.com/images/media/meals/wvpsxx1468256321.jpg',
+                  ),
+                ),
+                SavedMealCard(
+                  meal: SavedMeal(
+                    id: 2,
+                    recipeName: 'Relative Image Dish',
+                    imageUrl: '/media/meals/dish.jpg',
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+
+      final images = tester.widgetList<Image>(find.byType(Image)).toList();
+      expect(images, hasLength(2));
+      expect(
+        (images[0].image as NetworkImage).url,
+        'https://www.themealdb.com/images/media/meals/wvpsxx1468256321.jpg',
+      );
+      expect(
+        (images[1].image as NetworkImage).url,
+        endsWith('/media/meals/dish.jpg'),
+      );
+    });
+
+    testWidgets('SavedMealsSync immediately adds and removes cooked recipes',
+        (WidgetTester tester) async {
+      await tester.binding.setSurfaceSize(const Size(430, 950));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: SavedMealsPage(
+            initialSavedMeals: [],
+            initialHistoryMeals: [],
+          ),
+        ),
+      );
+
+      expect(find.text('No saved meals yet.'), findsOneWidget);
+
+      SavedMealsSync.instance.notifyAdded(
+        const SavedMeal(
+          id: 52772,
+          recipeId: 52772,
+          recipeName: 'Teriyaki Chicken Casserole',
+          imageUrl:
+              'https://www.themealdb.com/images/media/meals/wvpsxx1468256321.jpg',
+          ingredients: 'Chicken, Soy Sauce',
+        ),
+      );
+      await tester.pump();
+
+      expect(find.text('Teriyaki Chicken Casserole'), findsOneWidget);
+      final image = tester.widget<Image>(find.byType(Image));
+      expect(
+        (image.image as NetworkImage).url,
+        'https://www.themealdb.com/images/media/meals/wvpsxx1468256321.jpg',
+      );
+
+      SavedMealsSync.instance.notifyRemoved(52772);
+      await tester.pump();
+
+      expect(find.text('Teriyaki Chicken Casserole'), findsNothing);
+      expect(find.text('No saved meals yet.'), findsOneWidget);
+    });
+  });
+
   group('SavedMealsPage and HistoryPage offline flows', () {
     testWidgets('renders impact metrics, tabs, search, and filters saved meals',
         (WidgetTester tester) async {
@@ -454,95 +630,102 @@ void main() {
 
         expect(find.text('Honey Grilled Chicken'), findsOneWidget);
         expect(find.text('4 servings'), findsOneWidget);
-        expect(find.text('\u201cSo good, will make it again!\u201d'),
-            findsOneWidget);
+        expect(
+          find.text('\u201cSo good, will make it again!\u201d'),
+          findsOneWidget,
+        );
       },
     );
 
+    testWidgets('edits history note and deletes with Undo restoring metrics',
+        (WidgetTester tester) async {
+      await tester.binding.setSurfaceSize(const Size(430, 950));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
     testWidgets(
       'edits history note and deletes with Undo restoring metrics',
       (WidgetTester tester) async {
         await tester.binding.setSurfaceSize(const Size(430, 950));
         addTearDown(() => tester.binding.setSurfaceSize(null));
 
-        await tester.pumpWidget(
-          MaterialApp(
-            home: HistoryPage(
-              initialHistoryMeals: [
-                SavedMeal(
-                  id: 101,
-                  recipeName: 'Honey Grilled Chicken',
-                  ingredients: 'Chicken, Honey, Water',
-                  cookingTimeMinutes: 40,
-                  portionsSaved: 3,
-                  ingredientsSavedKg: 0.6,
-                  caloriesKcal: 420,
-                  proteinGrams: 34,
-                  notes: 'So good, will make it again!',
-                  status: SavedMealStatus.history,
-                  updatedAt: DateTime(2026, 12, 6),
-                ),
-                SavedMeal(
-                  id: 102,
-                  recipeName: 'Spinach Cheese Omelet',
-                  ingredients: 'Egg, Spinach, Cheese',
-                  cookingTimeMinutes: 15,
-                  portionsSaved: 1,
-                  ingredientsSavedKg: 0.2,
-                  caloriesKcal: 250,
-                  proteinGrams: 18,
-                  notes: 'Quick to make for breakfast.',
-                  status: SavedMealStatus.history,
-                  updatedAt: DateTime(2026, 12, 2),
-                ),
-              ],
-            ),
+      await tester.pumpWidget(
+        MaterialApp(
+          home: HistoryPage(
+            initialHistoryMeals: [
+              SavedMeal(
+                id: 101,
+                recipeName: 'Honey Grilled Chicken',
+                ingredients: 'Chicken, Honey, Water',
+                cookingTimeMinutes: 40,
+                portionsSaved: 3,
+                ingredientsSavedKg: 0.6,
+                caloriesKcal: 420,
+                proteinGrams: 34,
+                notes: 'So good, will make it again!',
+                status: SavedMealStatus.history,
+                updatedAt: DateTime(2026, 12, 6),
+              ),
+              SavedMeal(
+                id: 102,
+                recipeName: 'Spinach Cheese Omelet',
+                ingredients: 'Egg, Spinach, Cheese',
+                cookingTimeMinutes: 15,
+                portionsSaved: 1,
+                ingredientsSavedKg: 0.2,
+                caloriesKcal: 250,
+                proteinGrams: 18,
+                notes: 'Quick to make for breakfast.',
+                status: SavedMealStatus.history,
+                updatedAt: DateTime(2026, 12, 2),
+              ),
+            ],
           ),
-        );
+        ),
+      );
 
-        expect(find.text('4'), findsOneWidget);
-        expect(find.text('0.8 kg'), findsOneWidget);
-        expect(find.text('2'), findsOneWidget);
+      expect(find.text('4'), findsOneWidget);
+      expect(find.text('0.8 kg'), findsOneWidget);
+      expect(find.text('2'), findsOneWidget);
 
-        await tester.tap(find.text('Edit notes').first);
-        await tester.pumpAndSettle();
+      await tester.tap(find.text('Edit notes').first);
+      await tester.pumpAndSettle();
 
-        expect(find.text('Honey Grilled Chicken \u00b7 cooked 6 Dec'),
-            findsOneWidget);
+      expect(
+        find.text('Honey Grilled Chicken \u00b7 cooked 6 Dec'),
+        findsOneWidget,
+      );
 
-        final noteField = find.descendant(
-          of: find.byType(BottomSheet),
-          matching: find.byType(TextField),
-        );
-        await tester.enterText(
-          noteField,
-          'Enak banget! Lain kali kurangi madu.',
-        );
-        await tester.pumpAndSettle();
+      final noteField = find.descendant(
+        of: find.byType(BottomSheet),
+        matching: find.byType(TextField),
+      );
+      await tester.enterText(
+        noteField,
+        'Enak banget! Lain kali kurangi madu.',
+      );
+      await tester.pumpAndSettle();
 
-        await tester.tap(find.text('Save notes'));
-        await tester.pumpAndSettle();
+      await tester.tap(find.text('Save notes'));
+      await tester.pumpAndSettle();
 
-        expect(
-          find.text('\u201cEnak banget! Lain kali kurangi madu.\u201d'),
-          findsOneWidget,
-        );
+      expect(
+        find.text('\u201cEnak banget! Lain kali kurangi madu.\u201d'),
+        findsOneWidget,
+      );
 
-        await tester.tap(find.byTooltip('Remove from History').first);
-        await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Remove from History').first);
+      await tester.pumpAndSettle();
 
-        expect(find.text('Honey Grilled Chicken'), findsNothing);
-        expect(find.text('0.2 kg'), findsOneWidget);
-        expect(find.text('Undo'), findsOneWidget);
+      expect(find.text('Honey Grilled Chicken'), findsNothing);
+      expect(find.text('0.2 kg'), findsOneWidget);
+      expect(find.text('Undo'), findsOneWidget);
 
-        await tester.tap(find.text('Undo'));
-        await tester.pumpAndSettle();
+      await tester.tap(find.text('Undo'));
+      await tester.pumpAndSettle();
 
-        expect(find.text('Honey Grilled Chicken'), findsOneWidget);
-        expect(find.text('4'), findsOneWidget);
-        expect(find.text('0.8 kg'), findsOneWidget);
-      },
-    );
+      expect(find.text('Honey Grilled Chicken'), findsOneWidget);
+      expect(find.text('4'), findsOneWidget);
+      expect(find.text('0.8 kg'), findsOneWidget);
+    });
 
     testWidgets('adds a new saved meal via + button',
         (WidgetTester tester) async {
@@ -575,6 +758,8 @@ void main() {
   });
 
   group('SavedMealsPage remote API integration with MockClient', () {
+    testWidgets(
+        'shows loading indicator then server overview, and retries on error',
     testWidgets('shows loading indicator then server overview, and retries on error',
         (WidgetTester tester) async {
       await tester.binding.setSurfaceSize(const Size(430, 950));
@@ -697,6 +882,8 @@ void main() {
               'ingredients': body['ingredients'] ?? '',
               'cooking_time_minutes': body['cooking_time_minutes'] ?? 30,
               'portions_saved': portions,
+              'ingredients_saved_kg':
+                  double.parse((portions * 0.2).toStringAsFixed(1)),
               'ingredients_saved_kg': double.parse((portions * 0.2).toStringAsFixed(1)),
               'calories_kcal': body['calories_kcal'] ?? 350,
               'protein_grams': body['protein_grams'] ?? 20,
@@ -844,6 +1031,139 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.text('API Fried Rice'), findsOneWidget);
         expect(find.text('0.6 kg'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'recovers from 404 when marking an optimistically synced recipe as cooked',
+      (WidgetTester tester) async {
+        await tester.binding.setSurfaceSize(const Size(430, 950));
+        addTearDown(() => tester.binding.setSurfaceSize(null));
+
+        final calls = <String>[];
+        var overviewCalls = 0;
+
+        final client = MockClient((request) async {
+          calls.add('${request.method} ${request.url.path}');
+          if (request.method == 'GET' &&
+              request.url.path == '/saved-meals/api/overview/') {
+            overviewCalls++;
+            return http.Response(
+              jsonEncode({
+                'saved_meals': overviewCalls == 1
+                    ? const []
+                    : [
+                        {
+                          'id': 49,
+                          'recipe_id': 52846,
+                          'recipe_name': 'Chicken & Mushroom Hotpot',
+                          'image_url':
+                              'https://www.themealdb.com/images/media/meals/uuuspp1511297945.jpg',
+                          'cooking_time_minutes': 30,
+                          'portions_saved': 1,
+                          'ingredients_saved_kg': 0.2,
+                          'calories_kcal': 183,
+                          'protein_grams': 9,
+                          'ingredients': 'Chicken, Mushrooms',
+                          'notes': '',
+                          'status': 'SAVED',
+                        },
+                      ],
+                'history_meals': const [],
+                'metrics': {
+                  'total_portions': 0,
+                  'total_weight': 0.0,
+                  'recipes_finished': 0,
+                  'total_protein': 0,
+                  'total_calories': 0,
+                },
+              }),
+              200,
+            );
+          }
+
+          // First attempt uses optimistic recipeId (52846) -> 404 from Django.
+          if (request.method == 'POST' &&
+              request.url.path == '/saved-meals/api/meals/52846/complete/') {
+            return http.Response(
+              '{"detail": "No SavedMeal matches the given query."}',
+              404,
+            );
+          }
+
+          // Retry uses resolved DB primary key (49) -> 200 OK.
+          if (request.method == 'POST' &&
+              request.url.path == '/saved-meals/api/meals/49/complete/') {
+            final body = jsonDecode(request.body) as Map<String, dynamic>;
+            return http.Response(
+              jsonEncode({
+                'meal': {
+                  'id': 49,
+                  'recipe_id': 52846,
+                  'recipe_name': 'Chicken & Mushroom Hotpot',
+                  'image_url':
+                      'https://www.themealdb.com/images/media/meals/uuuspp1511297945.jpg',
+                  'cooking_time_minutes': 30,
+                  'portions_saved': body['portions_saved'] ?? 1,
+                  'ingredients_saved_kg': 0.2,
+                  'calories_kcal': 183,
+                  'protein_grams': 9,
+                  'ingredients': 'Chicken, Mushrooms',
+                  'notes': body['notes'] ?? '',
+                  'status': 'HISTORY',
+                },
+                'metrics': {
+                  'total_portions': body['portions_saved'] ?? 1,
+                  'total_weight': 0.2,
+                  'recipes_finished': 1,
+                  'total_protein': 9,
+                  'total_calories': 183,
+                },
+              }),
+              200,
+            );
+          }
+
+          return http.Response('{"detail": "Not found"}', 404);
+        });
+
+        final api = SavedMealsApi(
+          client: client,
+          baseUrl: 'https://example.test',
+          tokenProvider: () => 'tok',
+        );
+
+        await tester.pumpWidget(MaterialApp(home: SavedMealsPage(api: api)));
+        await tester.pumpAndSettle();
+
+        // Simulate RecipeDetailScreen pushing an optimistic meal with id == recipeId (52846)
+        SavedMealsSync.instance.notifyAdded(
+          const SavedMeal(
+            id: 52846,
+            recipeId: 52846,
+            recipeName: 'Chicken & Mushroom Hotpot',
+            imageUrl:
+                'https://www.themealdb.com/images/media/meals/uuuspp1511297945.jpg',
+            ingredients: 'Chicken, Mushrooms',
+          ),
+        );
+        await tester.pump();
+
+        expect(find.text('Chicken & Mushroom Hotpot'), findsOneWidget);
+
+        await tester.tap(find.text('Mark as cooked'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Save to History'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('No saved meals yet.'), findsOneWidget);
+        expect(find.text('0.2 kg'), findsOneWidget);
+        expect(calls, [
+          'GET /saved-meals/api/overview/',
+          'POST /saved-meals/api/meals/52846/complete/',
+          'GET /saved-meals/api/overview/',
+          'POST /saved-meals/api/meals/49/complete/',
+        ]);
       },
     );
   });
