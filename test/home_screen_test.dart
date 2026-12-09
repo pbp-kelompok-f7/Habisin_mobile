@@ -126,6 +126,9 @@ class PlannerBackend {
       // The recipe on the Discovery screen is absent from this catalog.
       return http.Response('{"recipes":[]}', 200);
     }
+    if (request.url.path.startsWith('/api/comments/')) {
+      return http.Response('{"comments":[]}', 200);
+    }
     expectSync(request.headers['Authorization'], 'Token test-token');
     if (request.url.path == '/api/meals-planner/week/') {
       final monday = request.url.queryParameters['week']!;
