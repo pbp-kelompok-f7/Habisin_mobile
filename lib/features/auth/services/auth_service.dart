@@ -91,26 +91,12 @@ class AuthService extends ChangeNotifier {
     String? photoFilename,
     bool removePhoto = false,
   }) async {
-    if (!isLoggedIn) {
-      profile = {
-        ...?profile,
-        'name': name,
-        'email': email,
-        if (removePhoto) 'photo': null,
-      };
-      if (removePhoto) {
-        localPhotoBytes = null;
-      } else if (photoBytes != null) {
-        localPhotoBytes = photoBytes;
-      }
-      notifyListeners();
-      return;
+    if (!isLoggedIn || token == null) {
+      throw AuthException('Session expired. Please log in again.');
     }
 
     final request = http.MultipartRequest('PATCH', url('/api/auth/profile/'));
-    if (token != null) {
-      request.headers['Authorization'] = 'Token $token';
-    }
+    request.headers['Authorization'] = 'Token $token';
     request.fields['name'] = name;
     request.fields['email'] = email;
     if (removePhoto) {
@@ -143,32 +129,16 @@ class AuthService extends ChangeNotifier {
       profile = {
         ...?profile,
         ...updated,
-        'email': email,
       };
       localPhotoBytes = null;
       notifyListeners();
       return;
     }
 
-    if (res.statusCode == 403 ||
-        res.statusCode == 404 ||
-        res.statusCode == 405) {
-      profile = {
-        ...?profile,
-        'name': name,
-        'email': email,
-        if (removePhoto) 'photo': null,
-      };
-      if (removePhoto) {
-        localPhotoBytes = null;
-      } else if (photoBytes != null) {
-        localPhotoBytes = photoBytes;
-      }
-      notifyListeners();
-      return;
-    }
-
-    throw AuthException(parseErrors(res, 'Failed to update profile.'));
+    debugPrint('UPDATE PROFILE FAILED [${res.statusCode}]: ${res.body}');
+    throw AuthException(
+      parseErrors(res, 'Failed to update profile (${res.statusCode}).'),
+    );
   }
 
   Future<void> changePassword({

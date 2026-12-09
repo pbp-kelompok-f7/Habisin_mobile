@@ -29,22 +29,53 @@ class ScreenHeader extends StatelessWidget {
     );
   }
 
-  void _openProfile(BuildContext context) {
-    Navigator.of(context, rootNavigator: true).push<void>(
+  Future<void> _openProfile(BuildContext context) async {
+    await Navigator.of(context, rootNavigator: true).push<void>(
       MaterialPageRoute(
         builder: (_) => const ProfileScreen(),
       ),
+    );
+    AuthService.instance.fetchProfile();
+  }
+
+  Widget _buildAvatar(AuthService auth) {
+    const fallback = Icon(Icons.person_outline);
+    final localBytes = auth.localPhotoBytes;
+    final remotePhoto = auth.photoUrl;
+
+    Widget child = fallback;
+    if (localBytes != null) {
+      child = ClipOval(
+        child: Image.memory(
+          localBytes,
+          width: 38,
+          height: 38,
+          fit: BoxFit.cover,
+          errorBuilder: (_, __, ___) => fallback,
+        ),
+      );
+    } else if (remotePhoto != null && remotePhoto.isNotEmpty) {
+      child = ClipOval(
+        child: Image.network(
+          remotePhoto,
+          width: 38,
+          height: 38,
+          fit: BoxFit.cover,
+          errorBuilder: (_, __, ___) => fallback,
+        ),
+      );
+    }
+
+    return CircleAvatar(
+      radius: 19,
+      backgroundColor: _avatarBackground,
+      foregroundColor: _avatarForeground,
+      child: child,
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    const avatar = CircleAvatar(
-      radius: 19,
-      backgroundColor: _avatarBackground,
-      foregroundColor: _avatarForeground,
-      child: Icon(Icons.person_outline),
-    );
     final auth = AuthService.instance;
     return Row(
       children: [
@@ -66,17 +97,20 @@ class ScreenHeader extends StatelessWidget {
         ...actions,
         ListenableBuilder(
           listenable: auth,
-          builder: (context, _) => auth.isLoggedIn
-              ? IconButton(
-                  tooltip: 'Profile',
-                  onPressed: () => _openProfile(context),
-                  icon: avatar,
-                )
-              : IconButton(
-                  tooltip: 'Log in',
-                  onPressed: () => _signIn(context),
-                  icon: avatar,
-                ),
+          builder: (context, _) {
+            final avatar = _buildAvatar(auth);
+            return auth.isLoggedIn
+                ? IconButton(
+                    tooltip: 'Profile',
+                    onPressed: () => _openProfile(context),
+                    icon: avatar,
+                  )
+                : IconButton(
+                    tooltip: 'Log in',
+                    onPressed: () => _signIn(context),
+                    icon: avatar,
+                  );
+          },
         ),
       ],
     );
