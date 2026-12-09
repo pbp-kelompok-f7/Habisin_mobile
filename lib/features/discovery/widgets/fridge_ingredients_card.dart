@@ -24,77 +24,98 @@ class FridgeIngredientsCard extends StatelessWidget {
       margin: EdgeInsets.zero,
       elevation: 0,
       color: Colors.white,
+      clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(24),
         side: BorderSide(color: colors.outlineVariant),
       ),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
+        padding: const EdgeInsets.symmetric(vertical: 16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    'In your fridge',
-                    style: TextStyle(
-                      color: colors.onSurface,
-                      fontSize: 20,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                ),
-                if (onManage != null)
-                  FilledButton.tonalIcon(
-                    onPressed: onManage,
-                    style: FilledButton.styleFrom(
-                      backgroundColor: colors.secondary,
-                      foregroundColor: colors.onSecondary,
-                    ),
-                    icon: const Icon(Icons.kitchen_outlined, size: 18),
-                    label: const Text('Manage fridge'),
-                  ),
-              ],
-            ),
-            const SizedBox(height: 10),
-            Text.rich(
-              TextSpan(
-                text: "Pick ingredients and we'll find recipes that use them. ",
-                style: TextStyle(color: colors.onSurfaceVariant),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 18),
+              child: Row(
                 children: [
-                  TextSpan(
-                    text: 'Red days',
-                    style: TextStyle(
-                      color: colors.error,
-                      fontWeight: FontWeight.w700,
+                  Expanded(
+                    child: Text(
+                      'Cook from your fridge',
+                      style: TextStyle(
+                        color: colors.onSurface,
+                        fontSize: 18,
+                        fontWeight: FontWeight.w800,
+                      ),
                     ),
                   ),
-                  const TextSpan(text: ' = expiring soon.'),
+                  if (onManage != null)
+                    TextButton(
+                      onPressed: onManage,
+                      style: TextButton.styleFrom(
+                        foregroundColor: colors.primary,
+                        textStyle: const TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      child: const Text('Manage'),
+                    ),
                 ],
               ),
             ),
-            const SizedBox(height: 14),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (final item in fridge)
-                  _IngredientChip(
-                    item: item,
-                    selected: selected.contains(item.name),
-                    onTap: () => onToggle(item.name),
-                  ),
-                ActionChip(
-                  onPressed: onAdd,
-                  avatar: Icon(Icons.add, size: 18, color: colors.onSurface),
-                  label: const Text('Add ingredient'),
-                  backgroundColor: colors.surface,
-                  shape: StadiumBorder(
-                    side: BorderSide(color: colors.outlineVariant),
-                  ),
+            const SizedBox(height: 6),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 18),
+              child: Text.rich(
+                TextSpan(
+                  text:
+                      'Pick ingredients and we\'ll find recipes that use them up. ',
+                  style: TextStyle(color: colors.onSurfaceVariant),
+                  children: [
+                    TextSpan(
+                      text: 'Red',
+                      style: TextStyle(
+                        color: colors.error,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const TextSpan(text: ' = expiring soon.'),
+                  ],
                 ),
-              ],
+              ),
+            ),
+            const SizedBox(height: 14),
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 18),
+              child: Row(
+                children: [
+                  for (final item in fridge)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: _IngredientChip(
+                        item: item,
+                        selected: selected.contains(item.name),
+                        onTap: () => onToggle(item.name),
+                      ),
+                    ),
+                  ActionChip(
+                    onPressed: onAdd,
+                    avatar: Icon(Icons.add, size: 18, color: colors.onSurface),
+                    label: Text(
+                      'Add',
+                      style: TextStyle(
+                        color: colors.onSurface,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    backgroundColor: Colors.white,
+                    shape: StadiumBorder(
+                      side: BorderSide(color: colors.outlineVariant),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ],
         ),
@@ -118,35 +139,35 @@ class _IngredientChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final days = item.daysLeft;
+    final daysColor = switch ((item.expiringSoon, selected)) {
+      (true, true) => const Color(0xFFF0997B),
+      (true, false) => colors.error,
+      (false, true) => colors.onPrimary.withValues(alpha: 0.7),
+      (false, false) => colors.onSurfaceVariant,
+    };
     return FilterChip(
       selected: selected,
       onSelected: (_) => onTap(),
-      showCheckmark: true,
-      checkmarkColor: colors.onSecondary,
-      selectedColor: colors.secondary,
+      showCheckmark: false,
+      selectedColor: colors.primary,
       backgroundColor: Colors.white,
       shape: StadiumBorder(
         side: BorderSide(
-          color: selected ? colors.secondary : colors.outlineVariant,
+          color: selected ? colors.primary : colors.outlineVariant,
         ),
       ),
       label: Text.rich(
         TextSpan(
           text: _capitalize(item.name),
           style: TextStyle(
-            color: colors.onSurface,
+            color: selected ? colors.onPrimary : colors.onSurface,
             fontWeight: FontWeight.w700,
           ),
           children: [
             if (days != null)
               TextSpan(
-                text: ' · $days days',
-                style: TextStyle(
-                  fontSize: 12,
-                  color: item.expiringSoon
-                      ? colors.error
-                      : colors.onSurfaceVariant,
-                ),
+                text: ' · $days ${days == 1 ? 'day' : 'days'}',
+                style: TextStyle(fontSize: 12, color: daysColor),
               ),
           ],
         ),

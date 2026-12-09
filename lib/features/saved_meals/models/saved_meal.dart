@@ -223,60 +223,126 @@ class SavedMealsOverview {
   }
 }
 
-/// Checkpoint 1 sample data reflecting the DRF schema before live HTTP integration.
+const _indonesianMonths = [
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'May',
+  'Jun',
+  'Jul',
+  'Aug',
+  'Sep',
+  'Oct',
+  'Nov',
+  'Dec',
+];
+
+/// Formats weight in kg (e.g. `1.3 kg`).
+String formatWeightKg(double kg) {
+  return '${kg.toStringAsFixed(1)} kg';
+}
+
+/// Formats a date as `6 Dec 2026`.
+String formatCookedDate(DateTime? date) {
+  if (date == null) return '-';
+  final local = date.toLocal();
+  return '${local.day} ${_indonesianMonths[local.month - 1]} ${local.year}';
+}
+
+/// Formats a short date as `6 Dec`.
+String formatShortCookedDate(DateTime? date) {
+  if (date == null) return '-';
+  final local = date.toLocal();
+  return '${local.day} ${_indonesianMonths[local.month - 1]}';
+}
+
+/// Sample data aligned with the Figma design and DRF schema.
 abstract final class SavedMealsSampleData {
   static List<SavedMeal> initialSavedMeals() => [
         const SavedMeal(
           id: 1,
           recipeId: 52772,
-          recipeName: 'Teriyaki Chicken Casserole',
-          cookingTimeMinutes: 30,
-          portionsSaved: 2,
-          ingredientsSavedKg: 0.4,
+          recipeName: 'Honey Grilled Chicken',
+          imageUrl: 'assets/meals/fried-rice.png',
+          cookingTimeMinutes: 40,
+          portionsSaved: 3,
+          ingredientsSavedKg: 0.6,
           proteinGrams: 34,
-          caloriesKcal: 460,
-          ingredients: 'Chicken Breast, Soy Sauce, Broccoli, Rice',
+          caloriesKcal: 420,
+          ingredients: 'Chicken, Honey, Water',
           status: SavedMealStatus.saved,
         ),
         const SavedMeal(
           id: 2,
-          recipeName: 'Leftover Veggie Frittata',
-          cookingTimeMinutes: 18,
+          recipeName: 'Chicken Carrot Potato Soup',
+          imageUrl: 'assets/meals/soup.png',
+          cookingTimeMinutes: 30,
+          portionsSaved: 4,
+          ingredientsSavedKg: 0.8,
+          proteinGrams: 24,
+          caloriesKcal: 280,
+          ingredients: 'Chicken, Carrot, Potato',
+          status: SavedMealStatus.saved,
+        ),
+        const SavedMeal(
+          id: 3,
+          recipeName: 'Spinach Cheese Omelet',
+          imageUrl: 'assets/meals/omelet.png',
+          cookingTimeMinutes: 15,
           portionsSaved: 1,
           ingredientsSavedKg: 0.2,
-          proteinGrams: 19,
-          caloriesKcal: 290,
-          ingredients: 'Eggs, Spinach, Bell Pepper, Cheddar',
+          proteinGrams: 18,
+          caloriesKcal: 250,
+          ingredients: 'Egg, Spinach, Cheese',
           status: SavedMealStatus.saved,
         ),
       ];
 
   static List<SavedMeal> initialHistoryMeals() => [
-        const SavedMeal(
-          id: 3,
+        SavedMeal(
+          id: 101,
           recipeId: 52874,
-          recipeName: 'Beef & Mustard Stir Fry',
-          cookingTimeMinutes: 25,
-          portionsSaved: 2,
-          ingredientsSavedKg: 0.4,
-          proteinGrams: 38,
-          caloriesKcal: 510,
-          ingredients: 'Beef Strips, Onion, Carrot, Garlic',
-          notes: 'Used leftover carrots and half an onion from the fridge.',
-          status: SavedMealStatus.history,
-          isFavorite: true,
-        ),
-        const SavedMeal(
-          id: 4,
-          recipeName: 'Garlic Fried Rice',
-          cookingTimeMinutes: 15,
+          recipeName: 'Honey Grilled Chicken',
+          imageUrl: 'assets/meals/fried-rice.png',
+          cookingTimeMinutes: 40,
           portionsSaved: 3,
           ingredientsSavedKg: 0.6,
-          proteinGrams: 21,
-          caloriesKcal: 480,
-          ingredients: 'Day-old Rice, Egg, Garlic, Scallion',
-          notes: 'Crispier when using cold leftover rice.',
+          proteinGrams: 34,
+          caloriesKcal: 420,
+          ingredients: 'Chicken, Honey, Water',
+          notes: 'So good, will make it again!',
           status: SavedMealStatus.history,
+          isFavorite: true,
+          updatedAt: DateTime(2026, 12, 6),
+        ),
+        SavedMeal(
+          id: 102,
+          recipeName: 'Chicken Carrot Potato Soup',
+          imageUrl: 'assets/meals/soup.png',
+          cookingTimeMinutes: 30,
+          portionsSaved: 3,
+          ingredientsSavedKg: 0.5,
+          proteinGrams: 24,
+          caloriesKcal: 280,
+          ingredients: 'Chicken, Carrot, Potato',
+          notes: 'Tastes great when eaten cold.',
+          status: SavedMealStatus.history,
+          updatedAt: DateTime(2026, 12, 4),
+        ),
+        SavedMeal(
+          id: 103,
+          recipeName: 'Spinach Cheese Omelet',
+          imageUrl: 'assets/meals/omelet.png',
+          cookingTimeMinutes: 15,
+          portionsSaved: 1,
+          ingredientsSavedKg: 0.2,
+          proteinGrams: 18,
+          caloriesKcal: 250,
+          ingredients: 'Egg, Spinach, Cheese',
+          notes: 'Quick to make for breakfast.',
+          status: SavedMealStatus.history,
+          updatedAt: DateTime(2026, 12, 2),
         ),
       ];
 }

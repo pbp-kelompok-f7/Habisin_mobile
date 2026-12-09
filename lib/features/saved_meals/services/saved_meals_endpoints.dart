@@ -1,8 +1,7 @@
+import 'package:habisin_mobile/shared/config/api_config.dart';
+
 /// DRF API endpoint definitions for the Saved Meals & History module.
 abstract final class SavedMealsEndpoints {
-  static const String defaultBaseUrl = 'http://10.0.2.2:8000';
-  static const String pwsBaseUrl = 'https://risyad-athaya-habisin.pws.cs.ui.ac.id';
-
   static const String overview = '/saved-meals/api/overview/';
   static const String metrics = '/saved-meals/api/metrics/';
   static const String meals = '/saved-meals/api/meals/';
@@ -14,6 +13,6 @@ abstract final class SavedMealsEndpoints {
   static const String history = '/saved-meals/api/history/';
   static String historyDetail(int mealId) => '/saved-meals/api/history/$mealId/';
 
-  static String buildUrl(String path, {String baseUrl = defaultBaseUrl}) =>
-      '$baseUrl$path';
+  static String buildUrl(String path, {String? baseUrl}) =>
+      ApiConfig.endpoint(path, baseUrl: baseUrl).toString();
 }

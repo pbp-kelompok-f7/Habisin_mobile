@@ -1,10 +1,9 @@
 import 'package:flutter/material.dart';
 
-
-/// Identifies which page in the Saved Meals & History module is active.
+/// Identifies which tab in the Saved Meals & History module is active.
 enum SavedMealsTab { saved, history }
 
-/// Pill switcher matching the web tab bar between Saved Meals and History.
+/// Full-width segmented tab switcher between `Tersimpan` and `Riwayat`.
 class SavedMealsTabSwitcher extends StatelessWidget {
   final SavedMealsTab activeTab;
   final VoidCallback? onSelectSaved;
@@ -19,31 +18,41 @@ class SavedMealsTabSwitcher extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Wrap(
-      spacing: 8,
-      runSpacing: 8,
-      children: [
-        _TabPillButton(
-          label: 'Saved Meals',
-          isActive: activeTab == SavedMealsTab.saved,
-          onTap: activeTab == SavedMealsTab.saved ? null : onSelectSaved,
-        ),
-        _TabPillButton(
-          label: 'History',
-          isActive: activeTab == SavedMealsTab.history,
-          onTap: activeTab == SavedMealsTab.history ? null : onSelectHistory,
-        ),
-      ],
+    return Container(
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: const Color(0xFFEDE2CE),
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: _SegmentButton(
+              label: 'Saved',
+              isActive: activeTab == SavedMealsTab.saved,
+              onTap: activeTab == SavedMealsTab.saved ? null : onSelectSaved,
+            ),
+          ),
+          const SizedBox(width: 4),
+          Expanded(
+            child: _SegmentButton(
+              label: 'History',
+              isActive: activeTab == SavedMealsTab.history,
+              onTap: activeTab == SavedMealsTab.history ? null : onSelectHistory,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
 
-class _TabPillButton extends StatelessWidget {
+class _SegmentButton extends StatelessWidget {
   final String label;
   final bool isActive;
   final VoidCallback? onTap;
 
-  const _TabPillButton({
+  const _SegmentButton({
     required this.label,
     required this.isActive,
     this.onTap,
@@ -53,21 +62,23 @@ class _TabPillButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     return Material(
-      color: isActive
-          ? colors.primary
-          : colors.secondary,
-      borderRadius: BorderRadius.circular(999),
+      color: isActive ? Colors.white : Colors.transparent,
+      elevation: isActive ? 0.5 : 0,
+      shadowColor: Colors.black.withValues(alpha: 0.08),
+      borderRadius: BorderRadius.circular(12),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(999),
+        borderRadius: BorderRadius.circular(12),
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
-          child: Text(
-            label,
-            style: TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.w700,
-              color: isActive ? colors.onPrimary : colors.primary,
+          padding: const EdgeInsets.symmetric(vertical: 10),
+          child: Center(
+            child: Text(
+              label,
+              style: TextStyle(
+                fontSize: 13.5,
+                fontWeight: isActive ? FontWeight.w700 : FontWeight.w600,
+                color: isActive ? colors.onSurface : colors.onSurfaceVariant,
+              ),
             ),
           ),
         ),

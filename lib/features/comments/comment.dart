@@ -141,7 +141,7 @@ class RecipeComment {
     if (seconds < 86400) return '${seconds ~/ 3600} hours ago';
     final days = seconds ~/ 86400;
     if (days == 1) return 'Yesterday';
-    if (days < 7) return '$days days ago';
+    if (days < 7) return '$days ${days == 1 ? 'day' : 'days'} ago';
     final d = dateTime.day.toString().padLeft(2, '0');
     final m = dateTime.month.toString().padLeft(2, '0');
     return '$d/$m/${dateTime.year}';
@@ -167,20 +167,20 @@ class CommunityRecipe {
 const sampleCommunityRecipes = [
   CommunityRecipe(
     recipeId: 52772,
-    name: 'Sup Ayam Wortel Kentang',
-    subtitle: 'Ayam, wortel, kentang, bawang putih, seledri',
+    name: 'Chicken Carrot Potato Soup',
+    subtitle: 'Chicken, carrot, potato, garlic, celery',
     assetImage: 'assets/meals/soup.png',
   ),
   CommunityRecipe(
     recipeId: 52940,
-    name: 'Nasi Goreng Sisa Sayur',
-    subtitle: 'Nasi, wortel, telur, bawang putih, kecap manis',
+    name: 'Leftover Veggie Fried Rice',
+    subtitle: 'Rice, carrot, egg, garlic, sweet soy sauce',
     assetImage: 'assets/meals/fried-rice.png',
   ),
   CommunityRecipe(
     recipeId: 52977,
-    name: 'Omelet Bayam Keju',
-    subtitle: 'Telur, bayam, keju',
+    name: 'Spinach Cheese Omelet',
+    subtitle: 'Egg, spinach, cheese',
     assetImage: 'assets/meals/omelet.png',
   ),
 ];
@@ -309,7 +309,7 @@ class CommentsStore {
           recipeId: 52772,
           user: rachel,
           content:
-              'Kuahnya gurih walaupun cuma pakai wortel dan kentang sisa di kulkas. Tambah seledri di akhir bikin wangi!',
+              'The broth is savory even with just leftover carrots and potatoes from the fridge. Adding celery at the end makes it smell great!',
           createdAt: DateTime.now().subtract(const Duration(hours: 2)),
           timeAgo: '2 hours ago',
           likeCount: 3,
@@ -321,7 +321,7 @@ class CommentsStore {
           recipeId: 52772,
           user: ahsan,
           content:
-              'Tips: tumis bawang putihnya sampai agak keemasan dulu baru masukin air kaldu.',
+              'Tip: sauté the garlic until slightly golden before adding the stock.',
           createdAt: DateTime.now().subtract(const Duration(days: 1)),
           timeAgo: 'Yesterday',
           likeCount: 1,
@@ -335,7 +335,7 @@ class CommentsStore {
           recipeId: 52940,
           user: umar,
           content:
-              'Cocok banget buat habisin nasi semalam dan sisa potongan sayur. Anak kos wajib coba!',
+              'Perfect for using up last night\'s rice and leftover veggies. A must-try for students!',
           createdAt: DateTime.now().subtract(const Duration(minutes: 25)),
           timeAgo: '25 mins ago',
           likeCount: 2,

@@ -1,11 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:habisin_mobile/features/auth/services/auth_service.dart';
 import 'package:habisin_mobile/features/fridge/models/fridge_item.dart';
 import 'package:habisin_mobile/features/fridge/services/fridge_service.dart';
+import 'package:habisin_mobile/shared/widgets/screen_header.dart';
 
 class _C {
   static const green = Color(0xFF2E503E);
-  static const background = Color(0xFFFAF1E3);
   static const card = Colors.white;
   static const chip = Color(0xFFF8D9A8);
   static const danger = Color(0xFFBA1A1A);
@@ -62,11 +61,6 @@ class _FridgeScreenState extends State<FridgeScreen> {
   FridgeSpace space = FridgeSpace.fridge;
   String query = '';
   bool ascending = true;
-
-  String get initial {
-    final email = AuthService.instance.email;
-    return (email == null || email.isEmpty) ? '?' : email[0].toUpperCase();
-  }
 
   @override
   void dispose() {
@@ -151,22 +145,8 @@ class _FridgeScreenState extends State<FridgeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
     return Scaffold(
-      backgroundColor: _C.background,
-      appBar: AppBar(
-        title: const Text('Habisin'),
-        actions: [
-          Padding(
-            padding: const EdgeInsets.only(right: 16),
-            child: CircleAvatar(
-              radius: 16,
-              backgroundColor: colors.secondary,
-              child: Text(initial, style: TextStyle(color: colors.onSecondary)),
-            ),
-          ),
-        ],
-      ),
+      backgroundColor: screenBackground,
       floatingActionButton: ListenableBuilder(
         listenable: _service,
         builder: (context, _) => _service.countIn(space) == 0
@@ -200,16 +180,8 @@ class _FridgeScreenState extends State<FridgeScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     const Padding(
-                      padding: EdgeInsets.fromLTRB(20, 8, 20, 16),
-                      child: Text(
-                        'Fridge',
-                        style: TextStyle(
-                          color: _C.green,
-                          fontSize: 34,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: -0.5,
-                        ),
-                      ),
+                      padding: EdgeInsets.fromLTRB(20, 18, 20, 16),
+                      child: ScreenHeader(title: 'Fridge'),
                     ),
                     Padding(
                       padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
@@ -336,7 +308,7 @@ class _EmptyState extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Center(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(36, 0, 36, 80),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -760,7 +732,7 @@ class _AddItemSheetState extends State<AddItemSheet> {
             textInputAction: TextInputAction.next,
             onChanged: (_) => setState(() {}),
             style: const TextStyle(color: _C.green, fontSize: 16),
-            decoration: decoration(hint: 'e.g. Seledri'),
+            decoration: decoration(hint: 'e.g. Celery'),
           ),
           const SizedBox(height: 16),
           Row(

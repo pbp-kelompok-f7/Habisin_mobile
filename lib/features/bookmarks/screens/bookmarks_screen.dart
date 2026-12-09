@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:habisin_mobile/features/auth/services/auth_service.dart';
 import 'package:habisin_mobile/features/bookmarks/models/bookmarks_store.dart';
 import 'package:habisin_mobile/features/bookmarks/widgets/bookmark_card.dart';
 import 'package:habisin_mobile/shared/models/recipe.dart';
+import 'package:habisin_mobile/shared/widgets/screen_header.dart';
 
 class BookmarksScreen extends StatefulWidget {
   const BookmarksScreen({super.key, required this.store});
@@ -15,6 +17,7 @@ class BookmarksScreen extends StatefulWidget {
 
 class _BookmarksScreenState extends State<BookmarksScreen> {
   final _search = TextEditingController();
+  final _guestAll = BookmarkCategory('All');
   BookmarkCategory? selected;
   String query = '';
 
@@ -25,16 +28,37 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
     super.initState();
     if (store.categories.isNotEmpty) selected = store.categories.first;
     store.addListener(_refresh);
+    AuthService.instance.addListener(_refresh);
   }
 
   @override
   void dispose() {
     store.removeListener(_refresh);
+    AuthService.instance.removeListener(_refresh);
     _search.dispose();
     super.dispose();
   }
 
-  void _refresh() => setState(() {});
+  void _refresh() {
+    if (!store.categories.contains(selected)) {
+      final id = selected?.id;
+      selected =
+          store.categories
+              .where((category) => id != null && category.id == id)
+              .firstOrNull ??
+          store.categories.firstOrNull;
+      query = '';
+      _search.clear();
+    }
+    setState(() {});
+  }
+
+  void showFailure(Exception error) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(error.toString())));
+  }
 
   void select(BookmarkCategory category) {
     _search.clear();
@@ -67,65 +91,90 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
   }
 
   Future<void> createCategory() async {
-    final name = await askName(title: 'Kategori baru');
-    if (!mounted || name == null) return;
-    select(store.create(name));
+    final session = store.session;
+    final name = await askName(title: 'New category');
+    if (!mounted || name == null || session != store.session) return;
+    try {
+      final category = await store.create(name);
+      if (mounted) select(category);
+    } on Exception catch (error) {
+      showFailure(error);
+    }
   }
 
   Future<void> renameCategory(BookmarkCategory category) async {
-    final name = await askName(title: 'Ganti nama kategori', editing: category);
+    final name = await askName(title: 'Rename category', editing: category);
     if (!mounted || name == null) return;
-    setState(() => store.rename(category, name));
+    try {
+      await store.rename(category, name);
+    } on Exception catch (error) {
+      showFailure(error);
+    }
   }
 
   Future<void> deleteCategory(BookmarkCategory category) async {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text('Hapus "${category.name}"?'),
+        title: Text('Delete "${category.name}"?'),
         content: Text(
           category.recipes.isEmpty
-              ? 'Kategori ini akan dihapus.'
-              : 'Kategori ini dan ${category.recipes.length} resep di '
-                    'dalamnya akan dihapus dari bookmark.',
+              ? 'This category will be deleted.'
+              : 'This category and its ${category.recipes.length} ${category.recipes.length == 1 ? 'recipe' : 'recipes'} '
+                    'will be removed from bookmarks.',
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Batal'),
+            child: const Text('Cancel'),
           ),
           FilledButton(
             style: FilledButton.styleFrom(
               backgroundColor: Theme.of(context).colorScheme.error,
             ),
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Hapus'),
+            child: const Text('Delete'),
           ),
         ],
       ),
     );
     if (!mounted || confirmed != true) return;
-    store.delete(category);
-    _search.clear();
-    setState(() {
-      selected = store.categories.firstOrNull;
-      query = '';
-    });
+    try {
+      await store.delete(category);
+    } on Exception catch (error) {
+      showFailure(error);
+    }
   }
 
-  void removeRecipe(BookmarkCategory category, MealRecipe recipe) {
-    final index = category.recipes.indexOf(recipe);
-    setState(() => category.recipes.removeAt(index));
+  Future<void> removeRecipe(
+    BookmarkCategory category,
+    MealRecipe recipe,
+  ) async {
+    try {
+      await store.removeRecipe(category, recipe);
+    } on Exception catch (error) {
+      showFailure(error);
+      return;
+    }
+    if (!mounted || !store.categories.contains(category)) return;
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
-          content: Text('${recipe.name} dihapus dari ${category.name}.'),
+          content: Text('${recipe.name} removed from ${category.name}.'),
           action: SnackBarAction(
-            label: 'Urungkan',
-            onPressed: () {
+            label: 'Undo',
+            onPressed: () async {
               if (!mounted || !store.categories.contains(category)) return;
-              setState(() => category.recipes.insert(index, recipe));
+              try {
+                await store.saveTo(recipe, {
+                  for (final candidate in store.categories)
+                    if (candidate == category || candidate.contains(recipe))
+                      candidate,
+                });
+              } on Exception catch (error) {
+                showFailure(error);
+              }
             },
           ),
         ),
@@ -135,10 +184,10 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    final category = selected;
+    final loggedIn = AuthService.instance.isLoggedIn;
+    final category = loggedIn ? selected : null;
     return Scaffold(
-      backgroundColor: colors.surface,
-      appBar: AppBar(title: const Text('Habisin')),
+      backgroundColor: screenBackground,
       body: SafeArea(
         child: Align(
           alignment: Alignment.topCenter,
@@ -146,21 +195,39 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
             constraints: const BoxConstraints(maxWidth: 680),
             child: ListView(
               keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-              padding: const EdgeInsets.fromLTRB(18, 0, 18, 32),
+              padding: const EdgeInsets.fromLTRB(20, 18, 20, 32),
               children: [
-                Text(
-                  'Resep yang kamu simpan, dikelompokkan per kategori.',
-                  style: TextStyle(color: colors.onSurfaceVariant),
-                ),
+                const ScreenHeader(title: 'Bookmarks'),
+                const SizedBox(height: 4),
                 const SizedBox(height: 16),
-                _CategoriesCard(
-                  categories: store.categories,
-                  selected: category,
-                  onSelect: select,
-                  onCreate: createCategory,
-                ),
-                const SizedBox(height: 26),
-                if (category != null) ..._categoryContent(category, colors),
+                if (loggedIn && store.loading)
+                  const LinearProgressIndicator()
+                else if (loggedIn && store.loadError != null) ...[
+                  Text(store.loadError!),
+                  TextButton(
+                    onPressed: () => store.load(refresh: true),
+                    child: const Text('Try again'),
+                  ),
+                ] else ...[
+                  AbsorbPointer(
+                    absorbing: store.saving,
+                    child: _CategoriesCard(
+                      categories: loggedIn ? store.categories : [_guestAll],
+                      selected: loggedIn ? category : _guestAll,
+                      onSelect: loggedIn ? select : (_) {},
+                      onCreate: loggedIn ? createCategory : null,
+                    ),
+                  ),
+                  const SizedBox(height: 26),
+                  if (category != null)
+                    AbsorbPointer(
+                      absorbing: store.saving,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: _categoryContent(category, colors),
+                      ),
+                    ),
+                ],
               ],
             ),
           ),
@@ -191,15 +258,17 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
                   ),
                 ),
                 Text(
-                  '$count resep tersimpan',
+                  '$count saved ${count == 1 ? 'recipe' : 'recipes'}',
                   style: TextStyle(color: colors.onSurfaceVariant),
                 ),
               ],
             ),
           ),
           IconButton.outlined(
-            tooltip: 'Ganti nama kategori',
-            onPressed: () => renameCategory(category),
+            tooltip: 'Rename category',
+            onPressed: category.isDefault
+                ? null
+                : () => renameCategory(category),
             style: IconButton.styleFrom(
               backgroundColor: Colors.white,
               side: BorderSide(color: colors.outlineVariant),
@@ -208,8 +277,10 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
           ),
           const SizedBox(width: 8),
           IconButton.outlined(
-            tooltip: 'Hapus kategori',
-            onPressed: () => deleteCategory(category),
+            tooltip: 'Delete category',
+            onPressed: category.isDefault
+                ? null
+                : () => deleteCategory(category),
             style: IconButton.styleFrom(
               backgroundColor: Colors.white,
               side: BorderSide(color: colors.outlineVariant),
@@ -226,12 +297,12 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
           onSubmitted: (_) => FocusScope.of(context).unfocus(),
           onChanged: (value) => setState(() => query = value),
           decoration: InputDecoration(
-            hintText: 'Cari di ${category.name}',
+            hintText: 'Search in ${category.name}',
             prefixIcon: const Icon(Icons.search),
             suffixIcon: query.isEmpty
                 ? null
                 : IconButton(
-                    tooltip: 'Hapus pencarian',
+                    tooltip: 'Clear search',
                     onPressed: clearSearch,
                     icon: const Icon(Icons.close),
                   ),
@@ -249,15 +320,15 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
       if (count == 0)
         _EmptyState(
           icon: Icons.bookmark_border,
-          message: 'Belum ada resep di kategori ini.',
+          message: 'No recipes in this category yet.',
         )
       else if (recipes.isEmpty)
         _EmptyState(
           icon: Icons.search_off,
-          message: 'Tidak ada resep yang cocok.',
+          message: 'No matching recipes.',
           action: TextButton(
             onPressed: clearSearch,
-            child: const Text('Tampilkan semua resep'),
+            child: const Text('Show all recipes'),
           ),
         ),
       for (final recipe in recipes)
@@ -265,7 +336,7 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
           padding: const EdgeInsets.only(bottom: 12),
           child: BookmarkCard(
             recipe: recipe,
-            removeLabel: 'Hapus ${recipe.name} dari ${category.name}',
+            removeLabel: 'Remove ${recipe.name} from ${category.name}',
             onRemove: () => removeRecipe(category, recipe),
           ),
         ),
@@ -284,7 +355,7 @@ class _CategoriesCard extends StatelessWidget {
   final List<BookmarkCategory> categories;
   final BookmarkCategory? selected;
   final ValueChanged<BookmarkCategory> onSelect;
-  final VoidCallback onCreate;
+  final VoidCallback? onCreate;
 
   @override
   Widget build(BuildContext context) {
@@ -306,7 +377,7 @@ class _CategoriesCard extends StatelessWidget {
               children: [
                 Expanded(
                   child: Text(
-                    'Kategori',
+                    'Categories',
                     style: TextStyle(
                       color: colors.onSurface,
                       fontSize: 20,
@@ -314,17 +385,18 @@ class _CategoriesCard extends StatelessWidget {
                     ),
                   ),
                 ),
-                FilledButton.icon(
-                  onPressed: onCreate,
-                  icon: const Icon(Icons.add),
-                  label: const Text('Baru'),
-                ),
+                if (onCreate != null)
+                  FilledButton.icon(
+                    onPressed: onCreate,
+                    icon: const Icon(Icons.add),
+                    label: const Text('New'),
+                  ),
               ],
             ),
             const SizedBox(height: 14),
             if (categories.isEmpty)
               Text(
-                'Belum ada kategori. Buat kategori untuk mulai menyimpan resep.',
+                'No categories yet. Create one to start saving recipes.',
                 style: TextStyle(color: colors.onSurfaceVariant),
               )
             else
@@ -485,16 +557,16 @@ class _CategoryNameDialogState extends State<CategoryNameDialog> {
         textInputAction: TextInputAction.done,
         onSubmitted: (_) => submit(),
         decoration: InputDecoration(
-          labelText: 'Nama kategori',
+          labelText: 'Category name',
           errorText: error,
         ),
       ),
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('Batal'),
+          child: const Text('Cancel'),
         ),
-        FilledButton(onPressed: submit, child: const Text('Simpan')),
+        FilledButton(onPressed: submit, child: const Text('Save')),
       ],
     );
   }

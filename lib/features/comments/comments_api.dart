@@ -1,20 +1,16 @@
 import 'dart:convert';
 
+import 'package:habisin_mobile/shared/config/api_config.dart';
 import 'package:http/http.dart' as http;
 
 import 'comment.dart';
-
-/// Base URL of the Django server or `/api/comments/` endpoint when running against Django.
-/// Example: `--dart-define=COMMENTS_API_URL=http://127.0.0.1:8010/api/comments`
-const commentsApiUrl = String.fromEnvironment('COMMENTS_API_URL');
-const commentsAuthToken = String.fromEnvironment('COMMENTS_AUTH_TOKEN');
 
 Uri _resolveCommentsBase(String rawUrl) {
   final trimmed = rawUrl.trim().replaceAll(RegExp(r'/+$'), '');
   if (trimmed.endsWith('/api/comments') || trimmed.endsWith('/comments/api')) {
     return Uri.parse('$trimmed/');
   }
-  return Uri.parse('$trimmed/api/comments/');
+  return ApiConfig.endpoint('/api/comments/', baseUrl: rawUrl);
 }
 
 Map<String, String> _headers({String? token, bool jsonBody = false}) {
@@ -39,18 +35,18 @@ Future<List<RecipeComment>> fetchRecipeComments(
       .get(endpoint, headers: _headers(token: token))
       .timeout(const Duration(seconds: 8));
   if (response.statusCode != 200) {
-    throw http.ClientException('Komentar tidak tersedia.', endpoint);
+    throw http.ClientException('Comments are unavailable.', endpoint);
   }
   final body = jsonDecode(utf8.decode(response.bodyBytes));
   if (body is! Map || body['comments'] is! List) {
-    throw const FormatException('Format daftar komentar tidak sesuai.');
+    throw const FormatException('Invalid comment list format.');
   }
   return [
     for (final item in body['comments'] as List)
       if (item is Map<String, dynamic>)
         RecipeComment.fromJson(item)
       else
-        throw const FormatException('Format komentar tidak sesuai.'),
+        throw const FormatException('Invalid comment format.'),
   ];
 }
 
@@ -72,11 +68,11 @@ Future<RecipeComment> postRecipeComment(
       )
       .timeout(const Duration(seconds: 8));
   if (response.statusCode != 200 && response.statusCode != 201) {
-    throw http.ClientException('Gagal mengirim komentar.', endpoint);
+    throw http.ClientException('Failed to send comment.', endpoint);
   }
   final body = jsonDecode(utf8.decode(response.bodyBytes));
   if (body is! Map || body['comment'] is! Map<String, dynamic>) {
-    throw const FormatException('Format respons komentar tidak sesuai.');
+    throw const FormatException('Invalid comment response format.');
   }
   return RecipeComment.fromJson(body['comment'] as Map<String, dynamic>);
 }
@@ -94,11 +90,11 @@ Future<RecipeComment> toggleCommentLike(
       .post(endpoint, headers: _headers(token: token))
       .timeout(const Duration(seconds: 8));
   if (response.statusCode != 200) {
-    throw http.ClientException('Gagal memperbarui suka komentar.', endpoint);
+    throw http.ClientException('Failed to update comment like.', endpoint);
   }
   final body = jsonDecode(utf8.decode(response.bodyBytes));
   if (body is! Map || body['comment'] is! Map<String, dynamic>) {
-    throw const FormatException('Format respons like tidak sesuai.');
+    throw const FormatException('Invalid like response format.');
   }
   return RecipeComment.fromJson(body['comment'] as Map<String, dynamic>);
 }
@@ -116,6 +112,6 @@ Future<void> deleteRecipeComment(
       .delete(endpoint, headers: _headers(token: token))
       .timeout(const Duration(seconds: 8));
   if (response.statusCode != 200 && response.statusCode != 204) {
-    throw http.ClientException('Gagal menghapus komentar.', endpoint);
+    throw http.ClientException('Failed to delete comment.', endpoint);
   }
 }

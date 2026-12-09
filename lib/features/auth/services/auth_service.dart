@@ -1,11 +1,8 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
+import 'package:habisin_mobile/shared/config/api_config.dart';
 import 'package:http/http.dart' as http;
-
-const apiBaseUrl = String.fromEnvironment(
-  'API_BASE_URL',
-  defaultValue: 'https://risyad-athaya-habisin.pws.cs.ui.ac.id',
-);
 
 const loginField = 'email';
 
@@ -16,11 +13,17 @@ class AuthException implements Exception {
   String toString() => message;
 }
 
-class AuthService {
+class AuthService extends ChangeNotifier {
   AuthService._();
   static final instance = AuthService._();
 
-  String? token;
+  String? _token;
+  String? get token => _token;
+  set token(String? value) {
+    if (_token == value) return;
+    _token = value;
+    notifyListeners();
+  }
   Map<String, dynamic>? profile;
 
   bool get isLoggedIn => token != null;
@@ -32,7 +35,7 @@ class AuthService {
         if (token != null) 'Authorization': 'Token $token',
       };
 
-  Uri url(String path) => Uri.parse('$apiBaseUrl$path');
+  Uri url(String path) => ApiConfig.endpoint(path);
 
   Future<void> login(String identifier, String password) async {
     final res = await _send(
@@ -43,11 +46,11 @@ class AuthService {
       ),
     );
     if (res.statusCode != 200) {
-      throw AuthException(parseErrors(res, 'Email atau password salah.'));
+      throw AuthException(parseErrors(res, 'Incorrect email or password.'));
     }
     final data = jsonDecode(res.body) as Map<String, dynamic>;
-    token = data['token'] as String?;
     profile = data['profile'] as Map<String, dynamic>?;
+    token = data['token'] as String?;
   }
 
   Future<void> register(Map<String, String> fields) async {
@@ -59,14 +62,14 @@ class AuthService {
       ),
     );
     if (res.statusCode != 201) {
-      throw AuthException(parseErrors(res, 'Registrasi gagal.'));
+      throw AuthException(parseErrors(res, 'Registration failed.'));
     }
   }
 
   Future<void> logout() async {
     final current = headers;
-    token = null;
     profile = null;
+    token = null;
     await http
         .post(url('/api/auth/logout/'), headers: current)
         .then((_) {}, onError: (_) {});
@@ -76,7 +79,7 @@ class AuthService {
     try {
       return await call().timeout(const Duration(seconds: 15));
     } on Exception {
-      throw AuthException('Tidak bisa terhubung ke server. Coba lagi.');
+      throw AuthException('Could not connect to the server. Try again.');
     }
   }
 

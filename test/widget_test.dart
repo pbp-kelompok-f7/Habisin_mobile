@@ -11,55 +11,67 @@ void main() {
 
       Future<void> tap(Finder target) async {
         await tester.ensureVisible(target);
+        await tester.pumpAndSettle();
         await tester.tap(target);
         await tester.pumpAndSettle();
       }
 
       await tester.pumpWidget(const MyApp());
-      expect(find.text('Habisin'), findsOneWidget);
+      expect(find.text('Recipes'), findsNWidgets(2));
       await tap(find.text('Planner'));
       expect(find.byType(BackButton), findsNothing);
-      await tap(find.text('Sen'));
-      await tap(find.byTooltip('Tambah Sarapan'));
-      expect(find.byType(BackButton), findsOneWidget);
-      expect(find.byType(NavigationBar), findsOneWidget);
+      await tap(find.text('Mon'));
+      await tap(find.byTooltip('Add Breakfast'));
+      expect(find.byTooltip('Close recipe picker'), findsOneWidget);
+      final confirmation = find.widgetWithText(
+        FilledButton,
+        'Add to breakfast',
+      );
+      expect(tester.widget<FilledButton>(confirmation).onPressed, isNull);
 
-      await tester.enterText(find.byType(TextField), 'bayam');
+      await tester.enterText(find.byType(TextField), 'spinach');
+      await tester.pump(const Duration(milliseconds: 180));
       await tester.pumpAndSettle();
-      expect(find.text('Sup Ayam Wortel Kentang'), findsNothing);
-      await tap(find.text('Omelet Bayam Keju'));
-      expect(find.text('Omelet Bayam Keju'), findsOneWidget);
-      expect(find.text('1 dari 21'), findsOneWidget);
+      expect(find.text('Chicken Carrot Potato Soup'), findsNothing);
+      await tap(find.text('Spinach Cheese Omelet'));
+      await tap(confirmation);
+      expect(find.text('Spinach Cheese Omelet'), findsOneWidget);
+      expect(find.text('1 of 21 meals'), findsOneWidget);
       expect(find.text('bayam'), findsOneWidget);
 
-      await tap(find.byTooltip('Minggu berikutnya'));
-      expect(find.text('0 dari 21'), findsOneWidget);
-      expect(find.text('Omelet Bayam Keju'), findsNothing);
-      await tap(find.byTooltip('Minggu sebelumnya'));
-      await tap(find.text('Sen'));
-      expect(find.text('Omelet Bayam Keju'), findsOneWidget);
+      await tap(find.byTooltip('Next week'));
+      expect(find.text('0 of 21 meals'), findsOneWidget);
+      expect(find.text('Spinach Cheese Omelet'), findsNothing);
+      await tap(find.byTooltip('Previous week'));
+      await tap(find.text('Mon'));
+      expect(find.text('Spinach Cheese Omelet'), findsOneWidget);
 
-      await tap(find.byTooltip('Ganti Sarapan'));
-      await tap(find.text('Nasi Goreng Sisa Sayur'));
-      expect(find.text('Nasi Goreng Sisa Sayur'), findsOneWidget);
-      expect(find.text('1 dari 21'), findsOneWidget);
+      await tap(find.byTooltip('Replace Breakfast'));
+      await tap(find.text('Leftover Veggie Fried Rice'));
+      await tap(confirmation);
+      expect(find.text('Leftover Veggie Fried Rice'), findsOneWidget);
+      expect(find.text('1 of 21 meals'), findsOneWidget);
       expect(find.text('bayam'), findsNothing);
-      await tap(find.byTooltip('Hapus Sarapan'));
-      expect(find.byTooltip('Tambah Sarapan'), findsOneWidget);
-      expect(find.text('0 dari 21'), findsOneWidget);
-      expect(find.text('Nasi Goreng Sisa Sayur'), findsNothing);
+      await tap(find.byTooltip('Remove Breakfast'));
+      expect(find.byTooltip('Add Breakfast'), findsOneWidget);
+      expect(find.text('0 of 21 meals'), findsOneWidget);
+      expect(find.text('Leftover Veggie Fried Rice'), findsNothing);
     },
   );
 
-  testWidgets('Home screen shows the Habisin top bar without a drawer', (
+  testWidgets('Home screen shows the Resep header without an app bar', (
     tester,
   ) async {
     await tester.pumpWidget(const MyApp());
+    expect(find.byType(AppBar), findsNothing);
     expect(
-      find.descendant(of: find.byType(AppBar), matching: find.text('Habisin')),
+      find.descendant(
+        of: find.byType(ListView),
+        matching: find.text('Recipes'),
+      ),
       findsOneWidget,
     );
-    expect(find.text('Selamat Datang!'), findsOneWidget);
+    expect(find.byTooltip('Log in'), findsOneWidget);
     expect(find.byTooltip('Open navigation menu'), findsNothing);
     expect(find.byType(Drawer), findsNothing);
   });
@@ -73,7 +85,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('My Fridge'), findsOneWidget);
+    expect(find.text('Your fridge is empty'), findsOneWidget);
     expect(find.byType(NavigationBar), findsOneWidget);
   });
 }

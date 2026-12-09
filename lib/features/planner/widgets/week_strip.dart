@@ -1,27 +1,27 @@
 import 'package:flutter/material.dart';
 
 const dayNames = [
-  'Senin',
-  'Selasa',
-  'Rabu',
-  'Kamis',
-  'Jumat',
-  'Sabtu',
-  'Minggu',
+  'Monday',
+  'Tuesday',
+  'Wednesday',
+  'Thursday',
+  'Friday',
+  'Saturday',
+  'Sunday',
 ];
 const _months = [
   'Jan',
   'Feb',
   'Mar',
   'Apr',
-  'Mei',
+  'May',
   'Jun',
   'Jul',
-  'Agu',
+  'Aug',
   'Sep',
-  'Okt',
+  'Oct',
   'Nov',
-  'Des',
+  'Dec',
 ];
 
 DateTime dayOffset(DateTime date, int offset) =>
@@ -36,144 +36,198 @@ class WeekStrip extends StatelessWidget {
     required this.day,
     required this.onDay,
     required this.onWeek,
+    this.countFor,
   });
 
   final DateTime monday;
   final int day;
   final ValueChanged<int> onDay;
-  final ValueChanged<int> onWeek;
+  final ValueChanged<int>? onWeek;
+  final int Function(int)? countFor;
 
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
+    final today = DateTime.now();
     final sunday = dayOffset(monday, 6);
     final start = monday.year == sunday.year
         ? shortDate(monday)
         : '${shortDate(monday)} ${monday.year}';
+    final inCurrentWeek = DateUtils.isSameDay(
+      monday,
+      dayOffset(today, 1 - today.weekday),
+    );
+    final arrowStyle = IconButton.styleFrom(
+      backgroundColor: Colors.white,
+      side: BorderSide(color: colors.outlineVariant),
+      visualDensity: VisualDensity.compact,
+    );
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Row(
           children: [
-            Icon(Icons.date_range_rounded, color: colors.primary, size: 21),
-            const SizedBox(width: 8),
             Expanded(
-              child: Text(
-                '$start – ${shortDate(sunday)} ${sunday.year}',
-                style: TextStyle(
-                  fontSize: 17,
-                  fontWeight: FontWeight.w700,
-                  color: colors.onSurface,
-                ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    inCurrentWeek ? 'This week' : 'Selected week',
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: colors.onSurfaceVariant,
+                    ),
+                  ),
+                  Text(
+                    '$start – ${shortDate(sunday)} ${sunday.year}',
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                      color: colors.onSurface,
+                    ),
+                  ),
+                ],
               ),
             ),
             IconButton(
-              tooltip: 'Minggu sebelumnya',
-              onPressed: () => onWeek(-1),
-              icon: const Icon(Icons.chevron_left),
+              tooltip: 'Previous week',
+              style: arrowStyle,
+              onPressed: onWeek == null ? null : () => onWeek!(-1),
+              icon: const Icon(Icons.chevron_left, size: 20),
             ),
+            const SizedBox(width: 6),
             IconButton(
-              tooltip: 'Minggu berikutnya',
-              onPressed: () => onWeek(1),
-              icon: const Icon(Icons.chevron_right),
+              tooltip: 'Next week',
+              style: arrowStyle,
+              onPressed: onWeek == null ? null : () => onWeek!(1),
+              icon: const Icon(Icons.chevron_right, size: 20),
             ),
           ],
         ),
-        const SizedBox(height: 6),
+        const SizedBox(height: 12),
         LayoutBuilder(
           builder: (context, bounds) {
-            final textScale = MediaQuery.textScalerOf(context).scale(14) / 14;
-            final cellWidth = ((bounds.maxWidth - 36) / 7).clamp(
-              46.0 * textScale,
-              double.infinity,
+            final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
+            final width = ((bounds.maxWidth - 6 * 5) / 7).clamp(
+              40.0 * scale,
+              80.0 * scale,
             );
-            return SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(
-                children: [
-                  for (int index = 0; index < 7; index++) ...[
-                    if (index > 0) const SizedBox(width: 6),
-                    Builder(
-                      builder: (context) {
-                        final date = dayOffset(monday, index);
-                        final selected = day == index;
-                        final today = DateUtils.isSameDay(date, DateTime.now());
-                        return Semantics(
-                          selected: selected,
-                          label:
-                              '${dayNames[index]}, ${shortDate(date)}${today ? ", hari ini" : ""}',
-                          button: true,
-                          onTap: () => onDay(index),
-                          child: ExcludeSemantics(
-                            child: Material(
-                              color: selected ? colors.primary : Colors.white,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(16),
-                                side: BorderSide(
-                                  color: selected
-                                      ? colors.primary
-                                      : colors.outlineVariant,
-                                ),
-                              ),
-                              child: InkWell(
-                                onTap: () => onDay(index),
-                                borderRadius: BorderRadius.circular(16),
-                                child: SizedBox(
-                                  width: cellWidth,
-                                  child: Padding(
-                                    padding: const EdgeInsets.symmetric(
-                                      vertical: 9,
-                                    ),
-                                    child: Column(
-                                      children: [
-                                        Text(
-                                          dayNames[index].substring(0, 3),
-                                          style: TextStyle(
-                                            fontSize: 13,
-                                            color: selected
-                                                ? Colors.white
-                                                : colors.onSurfaceVariant,
-                                          ),
-                                        ),
-                                        Text(
-                                          '${date.day}',
-                                          style: TextStyle(
-                                            fontSize: 21,
-                                            fontWeight: FontWeight.bold,
-                                            color: selected
-                                                ? Colors.white
-                                                : colors.onSurface,
-                                          ),
-                                        ),
-                                        Container(
-                                          height: 4,
-                                          width: 4,
-                                          decoration: BoxDecoration(
-                                            shape: BoxShape.circle,
-                                            color: today
-                                                ? (selected
-                                                      ? colors.secondary
-                                                      : colors.primary)
-                                                : Colors.transparent,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                        );
-                      },
+            return Wrap(
+              spacing: 5,
+              runSpacing: 5,
+              children: [
+                for (var index = 0; index < dayNames.length; index++)
+                  SizedBox(
+                    width: width,
+                    child: _DayButton(
+                      label: dayNames[index],
+                      date: dayOffset(monday, index),
+                      selected: day == index,
+                      count: countFor?.call(index),
+                      today: DateUtils.isSameDay(
+                        dayOffset(monday, index),
+                        today,
+                      ),
+                      onTap: () => onDay(index),
                     ),
-                  ],
-                ],
-              ),
+                  ),
+              ],
             );
           },
         ),
       ],
+    );
+  }
+}
+
+class _DayButton extends StatelessWidget {
+  const _DayButton({
+    required this.label,
+    required this.date,
+    required this.selected,
+    required this.count,
+    required this.today,
+    required this.onTap,
+  });
+
+  final String label;
+  final DateTime date;
+  final bool selected;
+  final int? count;
+  final bool today;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final foreground = selected ? colors.onPrimary : colors.onSurface;
+    final filled = count;
+    return Semantics(
+      selected: selected,
+      button: true,
+      onTap: onTap,
+      label:
+          '$label, ${shortDate(date)}${today ? ", today" : ""}${filled == null ? "" : ", $filled of 3 meals"}',
+      child: ExcludeSemantics(
+        child: Material(
+          color: selected ? colors.primary : Colors.white,
+          shape: StadiumBorder(
+            side: BorderSide(
+              color: selected ? colors.primary : colors.outlineVariant,
+            ),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    label.substring(0, 3),
+                    style: TextStyle(fontSize: 11, color: foreground),
+                  ),
+                  Text(
+                    '${date.day}',
+                    style: TextStyle(
+                      fontSize: 17,
+                      fontWeight: FontWeight.w800,
+                      color: foreground,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  if (filled != null)
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        for (var i = 0; i < 3; i++)
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 1),
+                            child: DecoratedBox(
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: i < filled
+                                    ? (selected
+                                          ? colors.secondary
+                                          : colors.primary)
+                                    : (selected
+                                          ? Colors.white30
+                                          : colors.outlineVariant),
+                              ),
+                              child: const SizedBox.square(dimension: 4),
+                            ),
+                          ),
+                      ],
+                    )
+                  else
+                    const SizedBox(height: 4),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

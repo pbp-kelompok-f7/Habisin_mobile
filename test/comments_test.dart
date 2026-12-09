@@ -1,9 +1,31 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:habisin_mobile/features/comments/comment.dart';
-import 'package:habisin_mobile/main.dart';
+import 'package:habisin_mobile/features/comments/comments_api.dart';
+import 'package:habisin_mobile/features/comments/comments_screen.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 
 void main() {
+  test('comments use the Django origin and the current token', () async {
+    final client = MockClient((request) async {
+      expect(
+        request.url.toString(),
+        'http://localhost:8010/api/comments/recipes/42/',
+      );
+      expect(request.headers['Authorization'], 'Token test-token');
+      return http.Response('{"comments":[]}', 200);
+    });
+
+    final comments = await fetchRecipeComments(
+      'http://localhost:8010/',
+      42,
+      token: 'test-token',
+      client: client,
+    );
+    expect(comments, isEmpty);
+  });
+
   test('parses RecipeComment from Django DRF JSON payload', () {
     final comment = RecipeComment.fromJson({
       'id': 42,
@@ -14,7 +36,7 @@ void main() {
         'display_name': 'Amelinda Fedora',
         'initials': 'AF',
       },
-      'content': 'Ganti seledri pakai daun bawang tetap enak!',
+      'content': 'Replace seledri pakai daun bawang tetap enak!',
       'created_at': '2026-11-20T14:00:00Z',
       'time_ago': '5 mins ago',
       'like_count': 4,
@@ -43,13 +65,10 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    await tester.pumpWidget(const MyApp());
-    await tester.scrollUntilVisible(
-      find.text('Buka Community Reviews'),
-      400,
-      scrollable: find.byType(Scrollable).first,
+    await tester.pumpWidget(
+      MaterialApp(home: CommentsScreen(store: CommentsStore())),
     );
-    await tap(find.text('Buka Community Reviews'));
+    await tester.pumpAndSettle();
 
     expect(find.text('Comments'), findsOneWidget);
     expect(find.text('Rachel'), findsOneWidget);
@@ -77,8 +96,8 @@ void main() {
     await tap(find.byKey(const Key('delete-comment-1000')));
     expect(find.text('Bumbu bawang putihnya pas banget!'), findsNothing);
 
-    // Switch to empty recipe chip ("Omelet Bayam Keju")
-    await tap(find.text('Omelet Bayam Keju'));
+    // Switch to empty recipe chip ("Spinach Cheese Omelet")
+    await tap(find.text('Spinach Cheese Omelet'));
     expect(
       find.text(
         'No comments yet. Be the first to share tips for this recipe!',

@@ -62,13 +62,13 @@ class BookmarkCard extends StatelessWidget {
                     children: [
                       _Meta(
                         icon: Icons.shopping_basket_outlined,
-                        label: '${recipe.ingredients.length} bahan',
+                        label: '${recipe.ingredients.length} ${recipe.ingredients.length == 1 ? 'ingredient' : 'ingredients'}',
                         style: metaStyle,
                       ),
                       if (recipe.minutes != null)
                         _Meta(
                           icon: Icons.schedule,
-                          label: '${recipe.minutes} menit',
+                          label: '${recipe.minutes} min',
                           style: metaStyle,
                         ),
                     ],

@@ -4,14 +4,16 @@ import 'package:habisin_mobile/features/discovery/models/discovery.dart';
 class DiscoveryRecipeCard extends StatelessWidget {
   const DiscoveryRecipeCard({
     super.key,
-    required this.match,
+    required this.recipe,
     required this.saved,
     required this.onSave,
+    this.onTap,
   });
 
-  final RecipeMatch match;
+  final DiscoveryRecipe recipe;
   final bool saved;
   final VoidCallback onSave;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -26,75 +28,67 @@ class DiscoveryRecipeCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(20),
         side: BorderSide(color: colors.outlineVariant),
       ),
-      child: IntrinsicHeight(
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            SizedBox(width: 110, child: _MatchPanel(match: match)),
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(14, 14, 10, 12),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      match.recipe.name,
-                      style: TextStyle(
-                        color: colors.onSurface,
-                        fontSize: 17,
-                        fontWeight: FontWeight.w800,
-                        height: 1.2,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    _MissingText(match: match),
-                    const SizedBox(height: 14),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Wrap(
-                            spacing: 12,
-                            runSpacing: 4,
-                            children: [
-                              _Meta(
-                                icon: Icons.schedule,
-                                label: '${match.recipe.minutes ?? '-'} min',
-                                style: metaStyle,
-                              ),
-                              _Meta(
-                                icon: Icons.person_outline,
-                                label: '${match.entry.servings} serv.',
-                                style: metaStyle,
-                              ),
-                            ],
-                          ),
+      child: InkWell(
+        onTap: onTap,
+        child: IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SizedBox(width: 110, child: _MatchPanel(recipe: recipe)),
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(14, 14, 10, 12),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        recipe.name,
+                        style: TextStyle(
+                          color: colors.onSurface,
+                          fontSize: 17,
+                          fontWeight: FontWeight.w800,
+                          height: 1.2,
                         ),
-                        IconButton.outlined(
-                          tooltip: 'Save ${match.recipe.name}',
-                          onPressed: onSave,
-                          style: IconButton.styleFrom(
-                            backgroundColor: saved
-                                ? colors.errorContainer
-                                : Colors.white,
-                            side: BorderSide(
-                              color: saved
-                                  ? colors.error
-                                  : colors.outlineVariant,
+                      ),
+                      const SizedBox(height: 4),
+                      _MissingText(recipe: recipe),
+                      const SizedBox(height: 14),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: _Meta(
+                              icon: Icons.shopping_basket_outlined,
+                              label: '${recipe.total} ${recipe.total == 1 ? 'ingredient' : 'ingredients'}',
+                              style: metaStyle,
                             ),
                           ),
-                          icon: Icon(
-                            saved ? Icons.favorite : Icons.favorite_border,
-                            size: 20,
-                            color: saved ? colors.error : colors.onSurface,
+                          IconButton.outlined(
+                            tooltip: 'Save ${recipe.name}',
+                            onPressed: onSave,
+                            style: IconButton.styleFrom(
+                              backgroundColor: saved
+                                  ? colors.errorContainer
+                                  : Colors.white,
+                              side: BorderSide(
+                                color: saved
+                                    ? colors.error
+                                    : colors.outlineVariant,
+                              ),
+                            ),
+                            icon: Icon(
+                              saved ? Icons.favorite : Icons.favorite_border,
+                              size: 20,
+                              color: saved ? colors.error : colors.onSurface,
+                            ),
                           ),
-                        ),
-                      ],
-                    ),
-                  ],
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -122,16 +116,16 @@ class _Meta extends StatelessWidget {
 }
 
 class _MissingText extends StatelessWidget {
-  const _MissingText({required this.match});
+  const _MissingText({required this.recipe});
 
-  final RecipeMatch match;
+  final DiscoveryRecipe recipe;
 
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final base = TextStyle(color: colors.onSurfaceVariant, fontSize: 13);
-    if (match.complete) {
-      return Text("Everything's in your fridge", style: base);
+    if (recipe.complete) {
+      return Text('All ingredients are in your fridge', style: base);
     }
     return Text.rich(
       TextSpan(
@@ -139,7 +133,7 @@ class _MissingText extends StatelessWidget {
         style: base,
         children: [
           TextSpan(
-            text: match.missing.join(', '),
+            text: recipe.missing.join(', '),
             style: TextStyle(color: colors.error, fontWeight: FontWeight.w700),
           ),
         ],
@@ -149,24 +143,32 @@ class _MissingText extends StatelessWidget {
 }
 
 class _MatchPanel extends StatelessWidget {
-  const _MatchPanel({required this.match});
+  const _MatchPanel({required this.recipe});
 
-  final RecipeMatch match;
+  final DiscoveryRecipe recipe;
 
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    final complete = match.complete;
+    final complete = recipe.complete;
     final badgeFg = complete ? colors.onPrimary : colors.onSecondary;
+    final placeholder = Center(
+      child: Icon(
+        Icons.restaurant_outlined,
+        size: 32,
+        color: colors.onPrimary.withValues(alpha: 0.5),
+      ),
+    );
     return ColoredBox(
       color: colors.primary,
       child: Stack(
+        fit: StackFit.expand,
         children: [
-          Center(
-            child: Icon(
-              Icons.restaurant_outlined,
-              size: 32,
-              color: colors.onPrimary.withValues(alpha: 0.5),
+          ExcludeSemantics(
+            child: Image.network(
+              recipe.image,
+              fit: BoxFit.cover,
+              errorBuilder: (_, _, _) => placeholder,
             ),
           ),
           Positioned(
@@ -186,7 +188,7 @@ class _MatchPanel extends StatelessWidget {
                     const SizedBox(width: 3),
                   ],
                   Text(
-                    '${match.have}/${match.total} in fridge',
+                    '${recipe.have}/${recipe.total} in fridge',
                     style: TextStyle(
                       color: badgeFg,
                       fontSize: 11,
