@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:habisin_mobile/app/main_shell.dart';
-import 'package:habisin_mobile/features/auth/screens/login_screen.dart';
+import 'package:habisin_mobile/features/auth/screens/welcome_screen.dart';
 import 'package:habisin_mobile/features/auth/services/auth_service.dart';
 
 abstract final class AppRoutes {
@@ -41,7 +41,7 @@ class MyApp extends StatelessWidget {
       routes: {
         AppRoutes.home: (context) => AuthService.instance.isLoggedIn
             ? const MainShell()
-            : const LoginScreen(),
+            : const WelcomeScreen(),
       },
     );
   }
