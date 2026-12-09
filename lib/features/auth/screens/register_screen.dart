@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:habisin_mobile/features/auth/screens/login_screen.dart';
 import 'package:habisin_mobile/features/auth/services/auth_service.dart';
 
 class RegisterScreen extends StatefulWidget {
@@ -28,6 +29,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
     super.dispose();
   }
 
+  void _goToLogin() {
+    Navigator.pushReplacement(
+      context,
+      MaterialPageRoute(builder: (_) => const LoginScreen()),
+    );
+  }
+
   Future<void> submit() async {
     if (!formKey.currentState!.validate()) return;
     setState(() {
@@ -45,7 +53,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Registration successful. Please log in.')),
       );
-      Navigator.pop(context);
+      _goToLogin();
     } on AuthException catch (e) {
       if (mounted) setState(() => error = e.message);
     } finally {
@@ -351,7 +359,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           ),
                         ),
                         GestureDetector(
-                          onTap: () => Navigator.pop(context),
+                          onTap: _goToLogin,
                           child: const Text(
                             'Sign in',
                             style: TextStyle(
