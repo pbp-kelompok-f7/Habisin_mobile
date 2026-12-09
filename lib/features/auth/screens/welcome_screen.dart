@@ -112,8 +112,9 @@ class WelcomeScreen extends StatelessWidget {
                                           decoration: BoxDecoration(
                                             color: const Color(0xFF1D3529)
                                                 .withValues(alpha: 0.92),
-                                            borderRadius:
-                                                BorderRadius.circular(999),
+                                            borderRadius: BorderRadius.circular(
+                                              999,
+                                            ),
                                           ),
                                           child: const Row(
                                             mainAxisSize: MainAxisSize.min,

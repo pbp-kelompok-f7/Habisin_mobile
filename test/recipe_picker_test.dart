@@ -39,10 +39,7 @@ void main() {
     await tester.tap(find.text('Buka'));
     await tester.pumpAndSettle();
     expect(find.text('Dinner · Min, 6 Des'), findsOneWidget);
-    final action = find.widgetWithText(
-      FilledButton,
-      'Add to dinner',
-    );
+    final action = find.widgetWithText(FilledButton, 'Add to dinner');
     expect(tester.widget<FilledButton>(action).onPressed, isNull);
     await tester.tap(find.text(sampleRecipes.first.name));
     await tester.pump();

@@ -143,9 +143,7 @@ class BookmarksStore extends ChangeNotifier {
 
   void _requireCategory(BookmarkCategory category) {
     if (!categories.contains(category)) {
-      throw const BookmarkException(
-        'Categories changed. Reopen bookmarks.',
-      );
+      throw const BookmarkException('Categories changed. Reopen bookmarks.');
     }
   }
 

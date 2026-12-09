@@ -35,9 +35,11 @@ class FridgeItem {
     final e = expiry;
     if (e == null) return null;
     final now = DateTime.now();
-    return DateTime(e.year, e.month, e.day)
-        .difference(DateTime(now.year, now.month, now.day))
-        .inDays;
+    return DateTime(
+      e.year,
+      e.month,
+      e.day,
+    ).difference(DateTime(now.year, now.month, now.day)).inDays;
   }
 
   bool get isExpired => (daysLeft ?? 1) < 0;
@@ -72,8 +74,8 @@ class FridgeItem {
       'expiry_date': e == null
           ? null
           : '${e.year.toString().padLeft(4, '0')}-'
-              '${e.month.toString().padLeft(2, '0')}-'
-              '${e.day.toString().padLeft(2, '0')}',
+                '${e.month.toString().padLeft(2, '0')}-'
+                '${e.day.toString().padLeft(2, '0')}',
     };
   }
 }

@@ -286,7 +286,9 @@ class _RecipePickerState extends State<RecipePicker> {
           },
           onChanged: _scheduleSearch,
           decoration: InputDecoration(
-            hintText: slotPicker ? 'Search recipes' : 'Search recipes or ingredients',
+            hintText: slotPicker
+                ? 'Search recipes'
+                : 'Search recipes or ingredients',
             counterText: '',
             isDense: true,
             prefixIcon: const Icon(Icons.search),
@@ -311,9 +313,7 @@ class _RecipePickerState extends State<RecipePicker> {
         ),
         const SizedBox(height: 14),
         if (_showSaved && saved.connectionState != ConnectionState.done)
-          const LinearProgressIndicator(
-            semanticsLabel: 'Loading saved recipes',
-          )
+          const LinearProgressIndicator(semanticsLabel: 'Loading saved recipes')
         else if (_showSaved && saved.hasError)
           Column(
             children: [
@@ -566,7 +566,8 @@ class _RecipeOption extends StatelessWidget {
     final metadata = [
       if (catalogPreview) 'Catalog',
       if (recipe.minutes case final minutes?) '$minutes min',
-      if (recipe.ingredients.isNotEmpty) '${recipe.ingredients.length} ${recipe.ingredients.length == 1 ? 'ingredient' : 'ingredients'}',
+      if (recipe.ingredients.isNotEmpty)
+        '${recipe.ingredients.length} ${recipe.ingredients.length == 1 ? 'ingredient' : 'ingredients'}',
     ].join(' · ');
     final content = Padding(
       padding: const EdgeInsets.all(10),

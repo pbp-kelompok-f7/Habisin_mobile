@@ -30,11 +30,10 @@ class ScreenHeader extends StatelessWidget {
   }
 
   Future<void> _openProfile(BuildContext context) async {
-    await Navigator.of(context, rootNavigator: true).push<void>(
-      MaterialPageRoute(
-        builder: (_) => const ProfileScreen(),
-      ),
-    );
+    await Navigator.of(
+      context,
+      rootNavigator: true,
+    ).push<void>(MaterialPageRoute(builder: (_) => const ProfileScreen()));
     AuthService.instance.fetchProfile();
   }
 

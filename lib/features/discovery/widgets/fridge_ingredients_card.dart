@@ -68,8 +68,7 @@ class FridgeIngredientsCard extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 18),
               child: Text.rich(
                 TextSpan(
-                  text:
-                      'Pick ingredients and we\'ll find recipes that use them up. ',
+                  text: 'Pick ingredients and we\'ll find recipes that use them up. ',
                   style: TextStyle(color: colors.onSurfaceVariant),
                   children: [
                     TextSpan(

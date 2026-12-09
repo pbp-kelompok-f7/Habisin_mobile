@@ -58,7 +58,8 @@ class DiscoveryRecipeCard extends StatelessWidget {
                           Expanded(
                             child: _Meta(
                               icon: Icons.shopping_basket_outlined,
-                              label: '${recipe.total} ${recipe.total == 1 ? 'ingredient' : 'ingredients'}',
+                              label:
+                                  '${recipe.total} ${recipe.total == 1 ? 'ingredient' : 'ingredients'}',
                               style: metaStyle,
                             ),
                           ),

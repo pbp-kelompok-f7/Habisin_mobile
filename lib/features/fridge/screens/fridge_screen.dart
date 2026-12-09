@@ -36,10 +36,10 @@ const _months = [
 String _formatDate(DateTime d) => '${d.day} ${_months[d.month - 1]} ${d.year}';
 
 double _stepFor(String unit) => switch (unit) {
-      'kg' || 'L' || 'l' => 0.5,
-      'g' || 'ml' => 50,
-      _ => 1,
-    };
+  'kg' || 'L' || 'l' => 0.5,
+  'g' || 'ml' => 50,
+  _ => 1,
+};
 
 String _fmt(double v) =>
     v == v.roundToDouble() ? v.toInt().toString() : v.toString();
@@ -47,10 +47,10 @@ String _fmt(double v) =>
 String _qtyLabel(FridgeItem item) => '${_fmt(item.quantity)} ${item.unit}';
 
 IconData _spaceIcon(FridgeSpace s) => switch (s) {
-      FridgeSpace.fridge => Icons.kitchen_outlined,
-      FridgeSpace.freezer => Icons.ac_unit,
-      FridgeSpace.pantry => Icons.inventory_2_outlined,
-    };
+  FridgeSpace.fridge => Icons.kitchen_outlined,
+  FridgeSpace.freezer => Icons.ac_unit,
+  FridgeSpace.pantry => Icons.inventory_2_outlined,
+};
 
 FridgeItem _copy(
   FridgeItem i, {
@@ -58,15 +58,14 @@ FridgeItem _copy(
   FridgeSpace? space,
   DateTime? expiry,
   bool clearExpiry = false,
-}) =>
-    FridgeItem(
-      id: i.id,
-      name: i.name,
-      quantity: quantity ?? i.quantity,
-      unit: i.unit,
-      space: space ?? i.space,
-      expiry: clearExpiry ? null : (expiry ?? i.expiry),
-    );
+}) => FridgeItem(
+  id: i.id,
+  name: i.name,
+  quantity: quantity ?? i.quantity,
+  unit: i.unit,
+  space: space ?? i.space,
+  expiry: clearExpiry ? null : (expiry ?? i.expiry),
+);
 
 class FridgeScreen extends StatefulWidget {
   const FridgeScreen({super.key});
@@ -105,8 +104,9 @@ class _FridgeScreenState extends State<FridgeScreen> {
           behavior: SnackBarBehavior.floating,
           backgroundColor: _C.danger,
           margin: const EdgeInsets.fromLTRB(20, 0, 20, 12),
-          shape:
-              RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
           content: Text(
             message,
             style: const TextStyle(color: Colors.white, fontSize: 14),
@@ -126,8 +126,9 @@ class _FridgeScreenState extends State<FridgeScreen> {
           backgroundColor: _C.green,
           margin: const EdgeInsets.fromLTRB(20, 0, 20, 12),
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-          shape:
-              RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
           duration: const Duration(seconds: 3),
           content: Row(
             children: [
@@ -138,8 +139,11 @@ class _FridgeScreenState extends State<FridgeScreen> {
                   color: _C.accent,
                   shape: BoxShape.circle,
                 ),
-                child: const Icon(Icons.delete_outline,
-                    size: 16, color: _C.green),
+                child: const Icon(
+                  Icons.delete_outline,
+                  size: 16,
+                  color: _C.green,
+                ),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -202,18 +206,21 @@ class _FridgeScreenState extends State<FridgeScreen> {
         listenable: _service,
         builder: (context, _) =>
             (_service.isLoading || _service.countIn(space) == 0)
-                ? const SizedBox.shrink()
-                : FloatingActionButton.extended(
-                    onPressed: addItem,
-                    backgroundColor: _C.green,
-                    foregroundColor: Colors.white,
-                    elevation: 4,
-                    shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(28)),
-                    icon: const Icon(Icons.add),
-                    label: const Text('Add item',
-                        style: TextStyle(fontWeight: FontWeight.w700)),
-                  ),
+            ? const SizedBox.shrink()
+            : FloatingActionButton.extended(
+                onPressed: addItem,
+                backgroundColor: _C.green,
+                foregroundColor: Colors.white,
+                elevation: 4,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(28),
+                ),
+                icon: const Icon(Icons.add),
+                label: const Text(
+                  'Add item',
+                  style: TextStyle(fontWeight: FontWeight.w700),
+                ),
+              ),
       ),
       body: SafeArea(
         child: Center(
@@ -254,13 +261,13 @@ class _FridgeScreenState extends State<FridgeScreen> {
                               child: CircularProgressIndicator(color: _C.green),
                             )
                           : _service.errorMessage != null && total == 0
-                              ? _ErrorState(
-                                  message: _service.errorMessage!,
-                                  onRetry: _service.fetchAll,
-                                )
-                              : total == 0
-                                  ? _EmptyState(space: space, onAdd: addItem)
-                                  : _buildList(list, total),
+                          ? _ErrorState(
+                              message: _service.errorMessage!,
+                              onRetry: _service.fetchAll,
+                            )
+                          : total == 0
+                          ? _EmptyState(space: space, onAdd: addItem)
+                          : _buildList(list, total),
                     ),
                   ],
                 );
@@ -382,7 +389,8 @@ class _ErrorState extends StatelessWidget {
                 backgroundColor: _C.green,
                 foregroundColor: Colors.white,
                 shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(18)),
+                  borderRadius: BorderRadius.circular(18),
+                ),
               ),
               child: const Text('Retry'),
             ),
@@ -399,13 +407,11 @@ class _EmptyState extends StatelessWidget {
   final VoidCallback onAdd;
 
   String get description => switch (space) {
-        FridgeSpace.fridge =>
-          'Add fresh ingredients so recipes can use them before they spoil.',
-        FridgeSpace.freezer =>
-          'Add frozen meat, fish or leftovers so recipes can use them before they get freezer burn.',
-        FridgeSpace.pantry =>
-          'Add rice, pasta, spices and canned goods so recipes know what you already have.',
-      };
+    FridgeSpace.fridge =>
+      'Add fresh ingredients so recipes can use them before they spoil.',
+    FridgeSpace.freezer => 'Add frozen meat, fish or leftovers so recipes can use them before they get freezer burn.',
+    FridgeSpace.pantry => 'Add rice, pasta, spices and canned goods so recipes know what you already have.',
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -437,8 +443,11 @@ class _EmptyState extends StatelessWidget {
             Text(
               description,
               textAlign: TextAlign.center,
-              style:
-                  const TextStyle(color: _C.muted, fontSize: 16, height: 1.4),
+              style: const TextStyle(
+                color: _C.muted,
+                fontSize: 16,
+                height: 1.4,
+              ),
             ),
             const SizedBox(height: 24),
             FilledButton.icon(
@@ -449,13 +458,16 @@ class _EmptyState extends StatelessWidget {
                 minimumSize: const Size(0, 52),
                 padding: const EdgeInsets.symmetric(horizontal: 28),
                 shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(18)),
+                  borderRadius: BorderRadius.circular(18),
+                ),
               ),
               icon: const Icon(Icons.add, size: 20),
               label: Text(
                 'Add to ${space.label}',
-                style:
-                    const TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
+                style: const TextStyle(
+                  fontWeight: FontWeight.w700,
+                  fontSize: 16,
+                ),
               ),
             ),
           ],
@@ -546,9 +558,8 @@ class _ItemCard extends StatelessWidget {
         border: item.isExpired
             ? Border.all(color: _C.danger.withValues(alpha: 0.45), width: 1.5)
             : item.isExpiringSoon
-                ? Border.all(
-                    color: _C.warning.withValues(alpha: 0.45), width: 1.5)
-                : null,
+            ? Border.all(color: _C.warning.withValues(alpha: 0.45), width: 1.5)
+            : null,
       ),
       child: Row(
         children: [
@@ -704,8 +715,9 @@ class _Segmented<T> extends StatelessWidget {
                       labelOf(v),
                       style: TextStyle(
                         color: v == selected ? _C.green : _C.muted,
-                        fontWeight:
-                            v == selected ? FontWeight.w700 : FontWeight.w500,
+                        fontWeight: v == selected
+                            ? FontWeight.w700
+                            : FontWeight.w500,
                         fontSize: 15,
                       ),
                     ),
@@ -791,9 +803,10 @@ class _SheetScaffold extends StatelessWidget {
                     ),
                     if (subtitle != null) ...[
                       const SizedBox(height: 4),
-                      Text(subtitle!,
-                          style:
-                              const TextStyle(color: _C.muted, fontSize: 14)),
+                      Text(
+                        subtitle!,
+                        style: const TextStyle(color: _C.muted, fontSize: 14),
+                      ),
                     ],
                     const SizedBox(height: 16),
                     child,
@@ -814,23 +827,20 @@ class _FieldLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(bottom: 8),
-        child: Text(
-          text,
-          style: const TextStyle(
-            color: _C.green,
-            fontWeight: FontWeight.w600,
-            fontSize: 14,
-          ),
-        ),
-      );
+    padding: const EdgeInsets.only(bottom: 8),
+    child: Text(
+      text,
+      style: const TextStyle(
+        color: _C.green,
+        fontWeight: FontWeight.w600,
+        fontSize: 14,
+      ),
+    ),
+  );
 }
 
 class _ExpiryPickerField extends StatelessWidget {
-  const _ExpiryPickerField({
-    required this.value,
-    required this.onChanged,
-  });
+  const _ExpiryPickerField({required this.value, required this.onChanged});
 
   final DateTime? value;
   final ValueChanged<DateTime?> onChanged;
@@ -887,8 +897,7 @@ class _ExpiryPickerField extends StatelessWidget {
                 style: TextStyle(
                   color: value == null ? _C.muted : _C.green,
                   fontSize: 16,
-                  fontWeight:
-                      value == null ? FontWeight.w400 : FontWeight.w600,
+                  fontWeight: value == null ? FontWeight.w400 : FontWeight.w600,
                 ),
               ),
             ),
@@ -964,21 +973,20 @@ class _AddItemSheetState extends State<AddItemSheet> {
   }
 
   InputDecoration decoration({String? hint}) => InputDecoration(
-        hintText: hint,
-        hintStyle: const TextStyle(color: _C.muted),
-        filled: true,
-        fillColor: _C.card,
-        contentPadding:
-            const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
-          borderSide: const BorderSide(color: _C.outline, width: 1.5),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
-          borderSide: const BorderSide(color: _C.green, width: 1.5),
-        ),
-      );
+    hintText: hint,
+    hintStyle: const TextStyle(color: _C.muted),
+    filled: true,
+    fillColor: _C.card,
+    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
+    enabledBorder: OutlineInputBorder(
+      borderRadius: BorderRadius.circular(16),
+      borderSide: const BorderSide(color: _C.outline, width: 1.5),
+    ),
+    focusedBorder: OutlineInputBorder(
+      borderRadius: BorderRadius.circular(16),
+      borderSide: const BorderSide(color: _C.green, width: 1.5),
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -1009,8 +1017,9 @@ class _AddItemSheetState extends State<AddItemSheet> {
                     const _FieldLabel('Amount'),
                     TextField(
                       controller: qtyCtrl,
-                      keyboardType:
-                          const TextInputType.numberWithOptions(decimal: true),
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
+                      ),
                       onChanged: (_) => setState(() {}),
                       style: const TextStyle(color: _C.green, fontSize: 16),
                       decoration: decoration(),
@@ -1074,7 +1083,8 @@ class _AddItemSheetState extends State<AddItemSheet> {
                 disabledForegroundColor: Colors.white,
                 minimumSize: const Size.fromHeight(54),
                 shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(18)),
+                  borderRadius: BorderRadius.circular(18),
+                ),
               ),
               child: _saving
                   ? const SizedBox(
@@ -1088,7 +1098,9 @@ class _AddItemSheetState extends State<AddItemSheet> {
                   : Text(
                       'Add to ${space.label}',
                       style: const TextStyle(
-                          fontWeight: FontWeight.w700, fontSize: 16),
+                        fontWeight: FontWeight.w700,
+                        fontSize: 16,
+                      ),
                     ),
             ),
           ),
@@ -1213,15 +1225,19 @@ class _EditItemSheetState extends State<_EditItemSheet> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Amount',
-                          style: TextStyle(
-                            color: _C.green,
-                            fontWeight: FontWeight.w700,
-                            fontSize: 15,
-                          )),
+                      Text(
+                        'Amount',
+                        style: TextStyle(
+                          color: _C.green,
+                          fontWeight: FontWeight.w700,
+                          fontSize: 15,
+                        ),
+                      ),
                       SizedBox(height: 2),
-                      Text('Used some? Lower it.',
-                          style: TextStyle(color: _C.muted, fontSize: 12)),
+                      Text(
+                        'Used some? Lower it.',
+                        style: TextStyle(color: _C.muted, fontSize: 12),
+                      ),
                     ],
                   ),
                 ),
@@ -1272,18 +1288,22 @@ class _EditItemSheetState extends State<_EditItemSheet> {
               Expanded(
                 flex: 4,
                 child: OutlinedButton.icon(
-                  onPressed:
-                      _saving ? null : () => Navigator.of(context).pop(true),
+                  onPressed: _saving
+                      ? null
+                      : () => Navigator.of(context).pop(true),
                   style: OutlinedButton.styleFrom(
                     foregroundColor: _C.danger,
                     minimumSize: const Size.fromHeight(54),
                     side: const BorderSide(color: _C.outline, width: 1.5),
                     shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(18)),
+                      borderRadius: BorderRadius.circular(18),
+                    ),
                   ),
                   icon: const Icon(Icons.delete_outline, size: 20),
-                  label: const Text('Remove',
-                      style: TextStyle(fontWeight: FontWeight.w700)),
+                  label: const Text(
+                    'Remove',
+                    style: TextStyle(fontWeight: FontWeight.w700),
+                  ),
                 ),
               ),
               const SizedBox(width: 12),
@@ -1296,7 +1316,8 @@ class _EditItemSheetState extends State<_EditItemSheet> {
                     foregroundColor: Colors.white,
                     minimumSize: const Size.fromHeight(54),
                     shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(18)),
+                      borderRadius: BorderRadius.circular(18),
+                    ),
                   ),
                   child: _saving
                       ? const SizedBox(
@@ -1307,9 +1328,13 @@ class _EditItemSheetState extends State<_EditItemSheet> {
                             color: Colors.white,
                           ),
                         )
-                      : const Text('Save',
+                      : const Text(
+                          'Save',
                           style: TextStyle(
-                              fontWeight: FontWeight.w700, fontSize: 16)),
+                            fontWeight: FontWeight.w700,
+                            fontSize: 16,
+                          ),
+                        ),
                 ),
               ),
             ],

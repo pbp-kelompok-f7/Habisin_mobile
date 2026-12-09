@@ -456,8 +456,7 @@ class _PlannerScreenState extends State<PlannerScreen> {
                       ),
                     if (catalogFromCache && !fetchingCatalog)
                       _RetryMessage(
-                        message:
-                            'Showing the catalog saved on this device.',
+                        message: 'Showing the catalog saved on this device.',
                         action: 'Refresh catalog',
                         onPressed: loadCatalog,
                       ),

@@ -37,10 +37,13 @@ void main() {
   group('parseErrors', () {
     test('menggabungkan semua pesan error dengan newline', () {
       final res = http.Response(
-          '{"errors":{"email":["Email tidak valid."],"password":["Terlalu pendek."]}}',
-          400);
-      expect(AuthService.parseErrors(res, 'fallback'),
-          'Email tidak valid.\nTerlalu pendek.');
+        '{"errors":{"email":["Email tidak valid."],"password":["Terlalu pendek."]}}',
+        400,
+      );
+      expect(
+        AuthService.parseErrors(res, 'fallback'),
+        'Email tidak valid.\nTerlalu pendek.',
+      );
     });
 
     test('memakai fallback jika body bukan JSON', () {

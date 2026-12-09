@@ -74,8 +74,9 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
       final rawName = file.name.toLowerCase();
       final ext = rawName.contains('.') ? rawName.split('.').last : 'jpg';
-      final safeName =
-          _allowedExtensions.contains(ext) ? 'photo.$ext' : 'photo.jpg';
+      final safeName = _allowedExtensions.contains(ext)
+          ? 'photo.$ext'
+          : 'photo.jpg';
 
       setState(() {
         pickedPhotoBytes = bytes;
@@ -136,10 +137,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                   ),
                   subtitle: const Text(
                     'JPG, PNG, or WEBP (max 2 MB)',
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: Color(0xFF51685B),
-                    ),
+                    style: TextStyle(fontSize: 12, color: Color(0xFF51685B)),
                   ),
                   onTap: () {
                     Navigator.pop(sheetContext);
@@ -150,10 +148,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                   contentPadding: EdgeInsets.zero,
                   leading: const CircleAvatar(
                     backgroundColor: Color(0xFFE5ECE8),
-                    child: Icon(
-                      Icons.camera_alt_outlined,
-                      color: primaryColor,
-                    ),
+                    child: Icon(Icons.camera_alt_outlined, color: primaryColor),
                   ),
                   title: const Text(
                     'Take a photo',
@@ -215,15 +210,15 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   Widget _buildAvatarContent() {
     const primaryColor = Color(0xFF213D30);
     Widget fallbackInitial() => Center(
-          child: Text(
-            _initialLetter(),
-            style: const TextStyle(
-              fontSize: 32,
-              fontWeight: FontWeight.w800,
-              color: primaryColor,
-            ),
-          ),
-        );
+      child: Text(
+        _initialLetter(),
+        style: const TextStyle(
+          fontSize: 32,
+          fontWeight: FontWeight.w800,
+          color: primaryColor,
+        ),
+      ),
+    );
 
     if (removePhoto) return fallbackInitial();
 
@@ -250,10 +245,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   InputDecoration fieldStyle(String hint) {
     return InputDecoration(
       hintText: hint,
-      hintStyle: const TextStyle(
-        color: Color(0xFF9EABA2),
-        fontSize: 14,
-      ),
+      hintStyle: const TextStyle(color: Color(0xFF9EABA2), fontSize: 14),
       filled: true,
       fillColor: Colors.white,
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
@@ -267,10 +259,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(
-          color: Color(0xFF213D30),
-          width: 1.5,
-        ),
+        borderSide: const BorderSide(color: Color(0xFF213D30), width: 1.5),
       ),
     );
   }
@@ -282,7 +271,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     const backgroundColor = Color(0xFFFAF1E3);
     const dangerRed = Color(0xFFD9383A);
 
-    final hasPhoto = !removePhoto &&
+    final hasPhoto =
+        !removePhoto &&
         (pickedPhotoBytes != null ||
             (AuthService.instance.photoUrl?.isNotEmpty ?? false));
 
@@ -414,10 +404,10 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                                 onPressed: !hasPhoto
                                     ? null
                                     : () => setState(() {
-                                          pickedPhotoBytes = null;
-                                          pickedPhotoName = null;
-                                          removePhoto = true;
-                                        }),
+                                        pickedPhotoBytes = null;
+                                        pickedPhotoName = null;
+                                        removePhoto = true;
+                                      }),
                                 style: TextButton.styleFrom(
                                   foregroundColor: dangerRed,
                                   padding: const EdgeInsets.symmetric(

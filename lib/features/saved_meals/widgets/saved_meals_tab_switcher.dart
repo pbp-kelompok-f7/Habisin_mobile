@@ -38,7 +38,9 @@ class SavedMealsTabSwitcher extends StatelessWidget {
             child: _SegmentButton(
               label: 'History',
               isActive: activeTab == SavedMealsTab.history,
-              onTap: activeTab == SavedMealsTab.history ? null : onSelectHistory,
+              onTap: activeTab == SavedMealsTab.history
+                  ? null
+                  : onSelectHistory,
             ),
           ),
         ],
