@@ -76,15 +76,3 @@ class FridgeIngredient {
 
   bool get expiringSoon => daysLeft != null && daysLeft! <= 3;
 }
-
-List<FridgeIngredient> sampleFridge() => [
-  FridgeIngredient('chicken', daysLeft: 2),
-  FridgeIngredient('broccoli', daysLeft: 3),
-  FridgeIngredient('carrots'),
-  FridgeIngredient('potatoes'),
-  FridgeIngredient('red pepper'),
-  FridgeIngredient('garlic'),
-  FridgeIngredient('sweet potatoes'),
-  FridgeIngredient('eggs', daysLeft: 5),
-  FridgeIngredient('brussels sprouts'),
-];

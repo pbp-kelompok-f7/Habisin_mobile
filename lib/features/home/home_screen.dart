@@ -9,6 +9,7 @@ import 'package:habisin_mobile/features/discovery/services/discovery_api.dart';
 import 'package:habisin_mobile/features/discovery/widgets/discovery_recipe_card.dart';
 import 'package:habisin_mobile/features/discovery/widgets/fridge_ingredients_card.dart';
 import 'package:habisin_mobile/features/discovery/widgets/save_to_category_sheet.dart';
+import 'package:habisin_mobile/features/fridge/services/fridge_service.dart';
 import 'package:habisin_mobile/features/recipe_detail/screens/recipe_detail_screen.dart';
 import 'package:habisin_mobile/shared/models/recipe.dart';
 import 'package:habisin_mobile/shared/widgets/screen_header.dart';
@@ -37,7 +38,8 @@ class _MyHomePageState extends State<MyHomePage> {
   final _search = TextEditingController();
   Timer? _searchTimer;
   late final DiscoveryApi api = widget.api ?? DiscoveryApi();
-  late List<FridgeIngredient> fridge = _initialFridge();
+  final _fridge = FridgeService.instance;
+  final _extras = <String>[];
   final selected = <String>{};
   Set<String>? _guestSearchIngredients;
   String query = '';
@@ -50,7 +52,13 @@ class _MyHomePageState extends State<MyHomePage> {
   void initState() {
     super.initState();
     widget.bookmarks.addListener(_refresh);
+    _fridge.addListener(_refresh);
     AuthService.instance.addListener(_onAuthChanged);
+    if (AuthService.instance.isLoggedIn &&
+        !_fridge.isLoading &&
+        _fridge.items.isEmpty) {
+      _fridge.fetchAll();
+    }
     _recipesFuture = _firstPage();
   }
 
@@ -58,6 +66,7 @@ class _MyHomePageState extends State<MyHomePage> {
   void dispose() {
     _searchTimer?.cancel();
     widget.bookmarks.removeListener(_refresh);
+    _fridge.removeListener(_refresh);
     AuthService.instance.removeListener(_onAuthChanged);
     _search.dispose();
     super.dispose();
@@ -65,26 +74,30 @@ class _MyHomePageState extends State<MyHomePage> {
 
   void _refresh() => setState(() {});
 
-  List<FridgeIngredient> _initialFridge() =>
-      AuthService.instance.isLoggedIn ? sampleFridge() : [];
+  List<FridgeIngredient> get fridge {
+    final seen = <String>{};
+    return [
+      for (final item in _fridge.items)
+        if (seen.add(item.name.trim().toLowerCase()))
+          FridgeIngredient(
+            item.name.trim().toLowerCase(),
+            daysLeft: item.daysLeft,
+          ),
+      for (final name in [..._extras, ...selected])
+        if (seen.add(name)) FridgeIngredient(name),
+    ];
+  }
 
   void _onAuthChanged() {
     final retained = AuthService.instance.isLoggedIn
         ? _guestSearchIngredients
         : null;
     _guestSearchIngredients = null;
+    if (AuthService.instance.isLoggedIn) _fridge.fetchAll();
     update(() {
-      fridge = _initialFridge();
+      _extras.clear();
       selected.clear();
-      if (retained != null) {
-        selected.addAll(retained);
-        final known = fridge.map((ingredient) => ingredient.name).toSet();
-        fridge.addAll(
-          retained
-              .where((name) => !known.contains(name))
-              .map(FridgeIngredient.new),
-        );
-      }
+      if (retained != null) selected.addAll(retained);
     });
   }
 
@@ -177,7 +190,7 @@ class _MyHomePageState extends State<MyHomePage> {
     if (!mounted || name == null) return;
     final exists = fridge.any((item) => item.name == name);
     update(() {
-      if (!exists) fridge.add(FridgeIngredient(name));
+      if (!exists) _extras.add(name);
       selected.add(name);
     });
   }

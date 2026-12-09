@@ -7,6 +7,7 @@ import 'package:habisin_mobile/features/auth/services/auth_service.dart';
 import 'package:habisin_mobile/features/bookmarks/models/bookmarks_store.dart';
 import 'package:habisin_mobile/features/discovery/models/discovery.dart';
 import 'package:habisin_mobile/features/discovery/services/discovery_api.dart';
+import 'package:habisin_mobile/features/fridge/services/fridge_service.dart';
 import 'package:habisin_mobile/features/home/home_screen.dart';
 import 'package:habisin_mobile/features/recipe_detail/screens/recipe_detail_screen.dart';
 import 'package:http/http.dart' as http;
@@ -215,6 +216,52 @@ void main() {
     expect(backend.requests.single.headers['Authorization'], isNull);
   });
 
+  Future<void> pumpHomeWithFridge(
+    WidgetTester tester,
+    List<(String, String)> items, {
+    VoidCallback? onOpenFridge,
+  }) async {
+    addTearDown(FridgeService.instance.clear);
+    await http.runWithClient(
+      () async {
+        await pumpHome(tester, onOpenFridge: onOpenFridge);
+        await tester.pumpAndSettle();
+      },
+      () => MockClient((request) async {
+        expectSync(request.url.path, '/api/fridge/items/');
+        return http.Response(
+          jsonEncode([
+            for (final (index, (name, place)) in items.indexed)
+              {
+                'id': index + 1,
+                'name': name,
+                'amount': '1',
+                'unit': 'pcs',
+                'place': place,
+              },
+          ]),
+          200,
+        );
+      }),
+    );
+  }
+
+  testWidgets('Ingredient chips come from the user\'s fridge', (tester) async {
+    await pumpHomeWithFridge(tester, [
+      ('Chicken', 'fridge'),
+      ('Garlic', 'pantry'),
+      ('chicken', 'freezer'),
+    ]);
+
+    expect(find.byType(FilterChip), findsNWidgets(2));
+    expect(find.widgetWithText(FilterChip, 'Chicken'), findsOneWidget);
+    expect(find.widgetWithText(FilterChip, 'Garlic'), findsOneWidget);
+
+    FridgeService.instance.clear();
+    await tester.pump();
+    expect(find.byType(FilterChip), findsNothing);
+  });
+
   testWidgets('Logged-in users start with a search prompt', (tester) async {
     await pumpHome(tester);
     expect(find.text('Start searching for recipes'), findsOneWidget);
@@ -284,10 +331,13 @@ void main() {
     tester,
   ) async {
     var opened = false;
-    await pumpHome(tester, onOpenFridge: () => opened = true);
+    await pumpHomeWithFridge(tester, [
+      ('Chicken', 'fridge'),
+      ('Eggs', 'fridge'),
+    ], onOpenFridge: () => opened = true);
 
-    final chicken = find.widgetWithText(FilterChip, 'Chicken · 2 days');
-    final eggs = find.widgetWithText(FilterChip, 'Eggs · 5 days');
+    final chicken = find.widgetWithText(FilterChip, 'Chicken');
+    final eggs = find.widgetWithText(FilterChip, 'Eggs');
     expect(tester.getTopLeft(chicken).dy, tester.getTopLeft(eggs).dy);
     expect(tester.widget<FilterChip>(chicken).selected, isFalse);
 
@@ -489,10 +539,7 @@ void main() {
         find.descendant(of: dialog, matching: find.text('Replace meal')),
       );
       expect(planner.writes, hasLength(1));
-      expect(
-        find.text('This date or recipe is unavailable.'),
-        findsOneWidget,
-      );
+      expect(find.text('This date or recipe is unavailable.'), findsOneWidget);
       expect(find.text('Menu lama'), findsOneWidget);
       await tester.pumpWidget(const SizedBox());
     }, () => MockClient(planner.handle));
