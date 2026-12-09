@@ -71,7 +71,12 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
     if (!mounted) return;
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(error.toString())));
+      ..showSnackBar(
+        SnackBar(
+          duration: const Duration(seconds: 3),
+          content: Text(error.toString()),
+        ),
+      );
   }
 
   void select(BookmarkCategory category) {
@@ -199,6 +204,8 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
+          duration: const Duration(seconds: 3),
+          persist: false,
           content: Text('${recipe.name} removed from ${category.name}.'),
           action: SnackBarAction(
             label: 'Undo',

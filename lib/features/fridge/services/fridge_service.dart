@@ -13,6 +13,8 @@ class FridgeService extends ChangeNotifier {
 
   final List<FridgeItem> _items = [];
   bool isLoading = false;
+
+  List<FridgeItem> get items => List.unmodifiable(_items);
   String? errorMessage;
 
   Map<String, String> get _headers => AuthService.instance.headers;
