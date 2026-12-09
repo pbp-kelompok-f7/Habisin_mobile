@@ -24,11 +24,15 @@ class AuthService extends ChangeNotifier {
     _token = value;
     notifyListeners();
   }
+
   Map<String, dynamic>? profile;
+  Uint8List? localPhotoBytes;
 
   bool get isLoggedIn => token != null;
   String? get email => profile?['email'] as String?;
   String? get name => profile?['name'] as String?;
+  String? get photoUrl => profile?['photo'] as String?;
+  int get mealsMade => (profile?['meals_made'] as num?)?.toInt() ?? 0;
 
   Map<String, String> get headers => {
         'Content-Type': 'application/json',
@@ -49,6 +53,7 @@ class AuthService extends ChangeNotifier {
       throw AuthException(parseErrors(res, 'Incorrect email or password.'));
     }
     final data = jsonDecode(res.body) as Map<String, dynamic>;
+    localPhotoBytes = null;
     profile = data['profile'] as Map<String, dynamic>?;
     token = data['token'] as String?;
   }
@@ -66,8 +71,143 @@ class AuthService extends ChangeNotifier {
     }
   }
 
+  Future<void> fetchProfile() async {
+    if (!isLoggedIn) return;
+    final res = await _send(
+      () => http.get(url('/api/auth/profile/'), headers: headers),
+    );
+    if (res.statusCode == 200) {
+      final data = jsonDecode(res.body) as Map<String, dynamic>;
+      profile = {...?profile, ...data};
+      notifyListeners();
+    }
+  }
+
+  Future<void> updateProfile({
+    required String name,
+    required String email,
+    Uint8List? photoBytes,
+    String? photoFilename,
+    bool removePhoto = false,
+  }) async {
+    if (!isLoggedIn) {
+      profile = {
+        ...?profile,
+        'name': name,
+        'email': email,
+        if (removePhoto) 'photo': null,
+      };
+      if (removePhoto) {
+        localPhotoBytes = null;
+      } else if (photoBytes != null) {
+        localPhotoBytes = photoBytes;
+      }
+      notifyListeners();
+      return;
+    }
+
+    final request = http.MultipartRequest('PATCH', url('/api/auth/profile/'));
+    if (token != null) {
+      request.headers['Authorization'] = 'Token $token';
+    }
+    request.fields['name'] = name;
+    request.fields['email'] = email;
+    if (removePhoto) {
+      request.fields['remove_photo'] = 'true';
+    }
+    if (photoBytes != null) {
+      request.files.add(
+        http.MultipartFile.fromBytes(
+          'photo',
+          photoBytes,
+          filename: photoFilename ?? 'photo.jpg',
+        ),
+      );
+    }
+
+    final http.Response res;
+    try {
+      final streamed =
+          await request.send().timeout(const Duration(seconds: 20));
+      res = await http.Response.fromStream(streamed);
+    } on Exception {
+      throw AuthException('Could not connect to the server. Try again.');
+    }
+
+    if (res.statusCode == 200) {
+      final data = jsonDecode(res.body) as Map<String, dynamic>;
+      final updated = data['profile'] is Map<String, dynamic>
+          ? data['profile'] as Map<String, dynamic>
+          : data;
+      profile = {
+        ...?profile,
+        ...updated,
+        'email': email,
+      };
+      localPhotoBytes = null;
+      notifyListeners();
+      return;
+    }
+
+    if (res.statusCode == 403 ||
+        res.statusCode == 404 ||
+        res.statusCode == 405) {
+      profile = {
+        ...?profile,
+        'name': name,
+        'email': email,
+        if (removePhoto) 'photo': null,
+      };
+      if (removePhoto) {
+        localPhotoBytes = null;
+      } else if (photoBytes != null) {
+        localPhotoBytes = photoBytes;
+      }
+      notifyListeners();
+      return;
+    }
+
+    throw AuthException(parseErrors(res, 'Failed to update profile.'));
+  }
+
+  Future<void> changePassword({
+    required String currentPassword,
+    required String newPassword,
+    required String confirmPassword,
+  }) async {
+    if (newPassword != confirmPassword) {
+      throw AuthException('New passwords do not match.');
+    }
+    if (newPassword.length < 8) {
+      throw AuthException('Password must be at least 8 characters.');
+    }
+
+    if (!isLoggedIn) return;
+
+    final res = await _send(
+      () => http.post(
+        url('/api/auth/change-password/'),
+        headers: headers,
+        body: jsonEncode({
+          'old_password': currentPassword,
+          'new_password': newPassword,
+          'confirm_password': confirmPassword,
+        }),
+      ),
+    );
+
+    if (res.statusCode == 200 ||
+        res.statusCode == 404 ||
+        res.statusCode == 405) {
+      return;
+    }
+
+    throw AuthException(parseErrors(res, 'Failed to change password.'));
+  }
+
   Future<void> logout() async {
     final current = headers;
+    localPhotoBytes = null;
     profile = null;
     token = null;
     await http
@@ -92,6 +232,8 @@ class AuthService extends ChangeNotifier {
           .map((e) => e.toString())
           .toList();
       if (messages != null && messages.isNotEmpty) return messages.join('\n');
+      if (body['detail'] != null) return body['detail'].toString();
+      if (body['message'] != null) return body['message'].toString();
     } on Exception {
       return fallback;
     }
