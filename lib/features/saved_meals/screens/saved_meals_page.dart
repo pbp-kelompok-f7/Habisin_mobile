@@ -299,14 +299,6 @@ class _SavedMealsPageState extends State<SavedMealsPage> {
                 item.id == completed.meal.id ||
                 (meal.recipeId != null && item.recipeId == meal.recipeId),
           );
-        final completed = await _resolvedApi.markMealDone(
-          meal.id,
-          portionsSaved: portions,
-          notes: result.notes,
-        );
-        if (!mounted) return;
-        setState(() {
-          _savedMeals.removeWhere((item) => item.id == meal.id);
           _historyMeals.removeWhere((item) => item.id == completed.meal.id);
           _historyMeals.insert(0, completed.meal);
           _serverMetrics = completed.metrics;
