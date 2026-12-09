@@ -76,9 +76,9 @@ class DiscoveryRecipeCard extends StatelessWidget {
                               ),
                             ),
                             icon: Icon(
-                              saved ? Icons.favorite : Icons.favorite_border,
+                              saved ? Icons.bookmark : Icons.bookmark_border,
                               size: 20,
-                              color: saved ? colors.error : colors.onSurface,
+                              color: saved ? colors.primary : colors.onSurface,
                             ),
                           ),
                         ],

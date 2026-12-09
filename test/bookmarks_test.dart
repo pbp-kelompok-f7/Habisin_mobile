@@ -3,7 +3,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:habisin_mobile/features/auth/services/auth_service.dart';
 import 'package:habisin_mobile/features/bookmarks/models/bookmarks_store.dart';
 import 'package:habisin_mobile/features/bookmarks/screens/bookmarks_screen.dart';
+import 'package:habisin_mobile/features/discovery/services/discovery_api.dart';
+import 'package:habisin_mobile/features/recipe_detail/screens/recipe_detail_screen.dart';
 import 'package:habisin_mobile/main.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 
 void main() {
   tearDown(() => AuthService.instance.token = null);
@@ -26,6 +30,33 @@ void main() {
     expect(find.text('All'), findsOneWidget);
     expect(find.text('Ready to cook'), findsNothing);
     expect(find.text('New'), findsNothing);
+  });
+
+  testWidgets('tapping a bookmarked recipe opens its detail page', (
+    tester,
+  ) async {
+    final requested = <String>[];
+    final api = DiscoveryApi(
+      baseUrl: 'https://habisin.test',
+      client: MockClient((request) async {
+        requested.add(request.url.path);
+        return http.Response('{}', 404);
+      }),
+    );
+    AuthService.instance.token = 'test-token';
+    await tester.binding.setSurfaceSize(const Size(430, 950));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(
+      MaterialApp(
+        home: BookmarksScreen(store: BookmarksStore.sample(), api: api),
+      ),
+    );
+
+    await tester.tap(find.text('Chicken Carrot Potato Soup'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(RecipeDetailScreen), findsOneWidget);
+    expect(requested, ['/api/discovery/recipes/soup/']);
   });
 
   test('category names must be filled, short and unique', () async {
