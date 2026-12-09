@@ -3,6 +3,7 @@ import 'package:habisin_mobile/features/auth/services/auth_service.dart';
 import 'package:habisin_mobile/features/bookmarks/models/bookmarks_store.dart';
 import 'package:habisin_mobile/features/bookmarks/widgets/bookmark_card.dart';
 import 'package:habisin_mobile/shared/models/recipe.dart';
+import 'package:habisin_mobile/shared/widgets/screen_header.dart';
 
 class BookmarksScreen extends StatefulWidget {
   const BookmarksScreen({super.key, required this.store});
@@ -186,8 +187,7 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
     final loggedIn = AuthService.instance.isLoggedIn;
     final category = loggedIn ? selected : null;
     return Scaffold(
-      backgroundColor: colors.surface,
-      appBar: AppBar(title: const Text('Habisin')),
+      backgroundColor: screenBackground,
       body: SafeArea(
         child: Align(
           alignment: Alignment.topCenter,
@@ -195,8 +195,10 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
             constraints: const BoxConstraints(maxWidth: 680),
             child: ListView(
               keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-              padding: const EdgeInsets.fromLTRB(18, 0, 18, 32),
+              padding: const EdgeInsets.fromLTRB(20, 18, 20, 32),
               children: [
+                const ScreenHeader(title: 'Bookmark'),
+                const SizedBox(height: 4),
                 Text(
                   'Resep yang kamu simpan, dikelompokkan per kategori.',
                   style: TextStyle(color: colors.onSurfaceVariant),

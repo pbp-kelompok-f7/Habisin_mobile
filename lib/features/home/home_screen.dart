@@ -11,6 +11,7 @@ import 'package:habisin_mobile/features/discovery/widgets/fridge_ingredients_car
 import 'package:habisin_mobile/features/discovery/widgets/save_to_category_sheet.dart';
 import 'package:habisin_mobile/features/recipe_detail/screens/recipe_detail_screen.dart';
 import 'package:habisin_mobile/shared/models/recipe.dart';
+import 'package:habisin_mobile/shared/widgets/screen_header.dart';
 
 class MyHomePage extends StatefulWidget {
   const MyHomePage({
@@ -294,10 +295,8 @@ class _MyHomePageState extends State<MyHomePage> {
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
     return Scaffold(
-      backgroundColor: colors.surface,
-      appBar: AppBar(title: const Text('Habisin')),
+      backgroundColor: screenBackground,
       body: SafeArea(
         child: Align(
           alignment: Alignment.topCenter,
@@ -309,21 +308,9 @@ class _MyHomePageState extends State<MyHomePage> {
                 physics: const AlwaysScrollableScrollPhysics(),
                 keyboardDismissBehavior:
                     ScrollViewKeyboardDismissBehavior.onDrag,
-                padding: const EdgeInsets.fromLTRB(18, 20, 18, 32),
+                padding: const EdgeInsets.fromLTRB(20, 18, 20, 32),
                 children: [
-                  Text(
-                    'Selamat Datang!',
-                    style: TextStyle(
-                      color: colors.onSurface,
-                      fontSize: 28,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    'Temukan resep dari bahan yang sudah ada di kulkasmu.',
-                    style: TextStyle(color: colors.onSurfaceVariant),
-                  ),
+                  const ScreenHeader(title: 'Resep'),
                   const SizedBox(height: 16),
                   _SearchField(
                     controller: _search,

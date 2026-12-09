@@ -320,7 +320,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(MyHomePage), findsOneWidget);
-      expect(find.text('Selamat Datang!'), findsOneWidget);
+      expect(find.text('Resep'), findsNWidgets(2));
     });
   });
 }

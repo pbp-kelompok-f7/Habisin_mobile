@@ -17,7 +17,7 @@ void main() {
       }
 
       await tester.pumpWidget(const MyApp());
-      expect(find.text('Habisin'), findsOneWidget);
+      expect(find.text('Resep'), findsNWidgets(2));
       await tap(find.text('Rencana'));
       expect(find.byType(BackButton), findsNothing);
       await tap(find.text('Sen'));
@@ -59,15 +59,19 @@ void main() {
     },
   );
 
-  testWidgets('Home screen shows the Habisin top bar without a drawer', (
+  testWidgets('Home screen shows the Resep header without an app bar', (
     tester,
   ) async {
     await tester.pumpWidget(const MyApp());
+    expect(find.byType(AppBar), findsNothing);
     expect(
-      find.descendant(of: find.byType(AppBar), matching: find.text('Habisin')),
+      find.descendant(
+        of: find.byType(ListView),
+        matching: find.text('Resep'),
+      ),
       findsOneWidget,
     );
-    expect(find.text('Selamat Datang!'), findsOneWidget);
+    expect(find.byTooltip('Masuk'), findsOneWidget);
     expect(find.byTooltip('Open navigation menu'), findsNothing);
     expect(find.byType(Drawer), findsNothing);
   });
