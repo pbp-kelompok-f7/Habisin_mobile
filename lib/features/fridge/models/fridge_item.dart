@@ -40,23 +40,40 @@ class FridgeItem {
         .inDays;
   }
 
+  bool get isExpired => (daysLeft ?? 1) < 0;
+
+  bool get isExpiringSoon {
+    final days = daysLeft;
+    return days != null && days >= 0 && days <= 3;
+  }
+
   factory FridgeItem.fromJson(Map<String, dynamic> json) {
     final rawUnit = (json['unit'] as String? ?? 'pcs').trim();
+    final rawExpiry = (json['expiry_date'] ?? json['expiry'])?.toString();
     return FridgeItem(
       id: json['id'].toString(),
       name: json['name'] as String,
       quantity: double.tryParse(json['amount'].toString()) ?? 0,
       unit: rawUnit.toLowerCase() == 'l' ? 'L' : rawUnit,
       space: FridgeSpace.fromApi(json['place'] as String? ?? 'fridge'),
+      expiry: rawExpiry != null && rawExpiry.isNotEmpty
+          ? DateTime.tryParse(rawExpiry)
+          : null,
     );
   }
 
   Map<String, dynamic> toJson() {
+    final e = expiry;
     return {
       'name': name,
       'amount': quantity,
       'unit': unit.toLowerCase(),
       'place': space.name,
+      'expiry_date': e == null
+          ? null
+          : '${e.year.toString().padLeft(4, '0')}-'
+              '${e.month.toString().padLeft(2, '0')}-'
+              '${e.day.toString().padLeft(2, '0')}',
     };
   }
 }
