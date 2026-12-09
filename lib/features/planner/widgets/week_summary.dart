@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:habisin_mobile/features/planner/models/weekly_plan.dart';
 import 'package:habisin_mobile/features/planner/widgets/week_strip.dart';
 

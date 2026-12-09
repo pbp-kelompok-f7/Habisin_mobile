@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:habisin_mobile/shared/models/recipe.dart';
 import 'package:habisin_mobile/shared/widgets/recipe_thumbnail.dart';
 

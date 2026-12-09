@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:habisin_mobile/features/auth/screens/edit_profile_screen.dart';
 import 'package:habisin_mobile/features/auth/screens/welcome_screen.dart';
 import 'package:habisin_mobile/features/auth/services/auth_service.dart';
