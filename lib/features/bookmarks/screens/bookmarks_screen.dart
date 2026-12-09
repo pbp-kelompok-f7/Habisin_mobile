@@ -2,14 +2,26 @@ import 'package:flutter/material.dart';
 import 'package:habisin_mobile/features/auth/services/auth_service.dart';
 import 'package:habisin_mobile/features/bookmarks/models/bookmarks_store.dart';
 import 'package:habisin_mobile/features/bookmarks/widgets/bookmark_card.dart';
+import 'package:habisin_mobile/features/discovery/models/discovery.dart';
+import 'package:habisin_mobile/features/discovery/services/discovery_api.dart';
+import 'package:habisin_mobile/features/recipe_detail/screens/recipe_detail_screen.dart';
 import 'package:habisin_mobile/shared/models/recipe.dart';
 import 'package:habisin_mobile/shared/widgets/screen_header.dart';
 
 class BookmarksScreen extends StatefulWidget {
-  const BookmarksScreen({super.key, required this.store});
+  const BookmarksScreen({
+    super.key,
+    required this.store,
+    this.api,
+    this.onPlanRecipe,
+    this.onOpenSavedMeals,
+  });
 
   // Owned by the shell so switching tabs keeps this session's bookmarks.
   final BookmarksStore store;
+  final DiscoveryApi? api;
+  final ValueChanged<MealRecipe>? onPlanRecipe;
+  final VoidCallback? onOpenSavedMeals;
 
   @override
   State<BookmarksScreen> createState() => _BookmarksScreenState();
@@ -20,6 +32,8 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
   final _guestAll = BookmarkCategory('All');
   BookmarkCategory? selected;
   String query = '';
+
+  late final DiscoveryApi api = widget.api ?? DiscoveryApi();
 
   BookmarksStore get store => widget.store;
 
@@ -80,6 +94,30 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
       ...recipe.ingredients,
     ].join(' ').toLowerCase();
     return terms.every(searchable.contains);
+  }
+
+  void openDetail(MealRecipe saved) {
+    final recipe = DiscoveryRecipe(
+      id: saved.id,
+      name: saved.name,
+      image: saved.imageUrl ?? '',
+      ingredients: saved.ingredients,
+      bookmarked: true,
+    );
+    final onPlanRecipe = widget.onPlanRecipe;
+    Navigator.of(context, rootNavigator: true).push<void>(
+      MaterialPageRoute(
+        builder: (_) => RecipeDetailScreen(
+          recipe: recipe,
+          api: api,
+          bookmarks: store,
+          onPlan: onPlanRecipe == null
+              ? null
+              : () => onPlanRecipe(recipe.toPlannerRecipe()),
+          onOpenSavedMeals: widget.onOpenSavedMeals,
+        ),
+      ),
+    );
   }
 
   Future<String?> askName({required String title, BookmarkCategory? editing}) {
@@ -338,6 +376,7 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
             recipe: recipe,
             removeLabel: 'Remove ${recipe.name} from ${category.name}',
             onRemove: () => removeRecipe(category, recipe),
+            onTap: () => openDetail(recipe),
           ),
         ),
     ];

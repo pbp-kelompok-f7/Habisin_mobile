@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:habisin_mobile/features/auth/services/auth_service.dart';
 import 'package:habisin_mobile/features/bookmarks/models/bookmarks_store.dart';
 import 'package:habisin_mobile/features/comments/widgets/recipe_comments_section.dart';
 import 'package:habisin_mobile/features/discovery/models/discovery.dart';
 import 'package:habisin_mobile/features/discovery/services/discovery_api.dart';
 import 'package:habisin_mobile/features/discovery/widgets/save_to_category_sheet.dart';
 import 'package:habisin_mobile/features/recipe_detail/models/recipe_detail.dart';
+import 'package:habisin_mobile/features/saved_meals/models/saved_meal.dart';
+import 'package:habisin_mobile/features/saved_meals/services/saved_meals_api.dart';
 import 'package:http/http.dart' as http;
 
 const _warning = Color(0xFFF0997B);
@@ -32,7 +35,12 @@ class RecipeDetailScreen extends StatefulWidget {
 }
 
 class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
+  static const _defaultPlaceholderImage = 'photo-1547592180-85f173990554';
+
   bool cooking = false;
+  bool _savingCook = false;
+  SavedMeal? _cookedMeal;
+  bool _cookedCreated = false;
   late Future<RecipeDetail> _detailFuture;
 
   @override
@@ -65,9 +73,26 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
     };
   }
 
-  void cook() {
-    setState(() => cooking = true);
+  Future<void> cook() async {
+    if (_savingCook) return;
     final colors = Theme.of(context).colorScheme;
+    final recipeImage = widget.recipe.image.trim();
+    final parsedId = int.tryParse(widget.recipe.id);
+
+    final optimisticMeal = SavedMeal(
+      id: parsedId ?? DateTime.now().millisecondsSinceEpoch,
+      recipeId: parsedId,
+      recipeName: widget.recipe.name,
+      imageUrl: recipeImage,
+      ingredients: widget.recipe.ingredients.join(', '),
+      status: SavedMealStatus.saved,
+    );
+
+    _cookedMeal = optimisticMeal;
+    _cookedCreated = true;
+    SavedMealsSync.instance.notifyAdded(optimisticMeal);
+    setState(() => cooking = true);
+
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(
@@ -95,10 +120,68 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
           action: SnackBarAction(
             label: 'Undo',
             textColor: _warning,
-            onPressed: () => setState(() => cooking = false),
+            onPressed: _undoCook,
           ),
         ),
       );
+
+    if (!AuthService.instance.isLoggedIn) return;
+
+    _savingCook = true;
+    try {
+      final api = SavedMealsApi();
+      SavedMeal savedMeal;
+      bool created;
+      if (parsedId != null) {
+        final result = await api.addFromRecipe(parsedId);
+        savedMeal = result.meal;
+        created = result.created;
+      } else {
+        final result = await api.createSavedMeal(
+          recipeName: widget.recipe.name,
+          ingredients: widget.recipe.ingredients.join(', '),
+          imageUrl: recipeImage,
+        );
+        savedMeal = result.meal;
+        created = true;
+      }
+      if ((savedMeal.imageUrl.trim().isEmpty ||
+              savedMeal.imageUrl.contains(_defaultPlaceholderImage)) &&
+          recipeImage.isNotEmpty) {
+        savedMeal = savedMeal.copyWith(imageUrl: recipeImage);
+      }
+      if (!cooking) return;
+      _cookedMeal = savedMeal;
+      _cookedCreated = created;
+      SavedMealsSync.instance.notifyAdded(savedMeal, shouldRefresh: true);
+    } on Exception {
+      // Keep the optimistic local saved meal when the backend is unavailable.
+    } finally {
+      _savingCook = false;
+    }
+  }
+
+  Future<void> _undoCook() async {
+    final meal = _cookedMeal;
+    final wasCreated = _cookedCreated;
+    _cookedMeal = null;
+    _cookedCreated = false;
+    if (mounted) {
+      setState(() => cooking = false);
+    }
+    if (meal == null) return;
+    if (AuthService.instance.isLoggedIn) {
+      if (wasCreated) {
+        try {
+          await SavedMealsApi().deleteSavedMeal(meal.id);
+        } on Exception {
+          // Ignore undo network error; refresh sync below will reconcile.
+        }
+      }
+      SavedMealsSync.instance.notifyRemoved(meal.id, shouldRefresh: true);
+    } else {
+      SavedMealsSync.instance.notifyRemoved(meal.id);
+    }
   }
 
   @override

@@ -54,7 +54,7 @@ class SavedMeal {
       id: (json['id'] as num?)?.toInt() ?? 0,
       recipeId: (json['recipe_id'] as num?)?.toInt(),
       recipeName: (json['recipe_name'] as String?) ?? '',
-      imageUrl: (json['image_url'] as String?) ?? '',
+      imageUrl: (json['image_url'] as String?) ?? (json['image'] as String?) ?? '',
       cookingTimeMinutes:
           (json['cooking_time_minutes'] as num?)?.toInt() ?? 30,
       portionsSaved: (json['portions_saved'] as num?)?.toInt() ?? 1,

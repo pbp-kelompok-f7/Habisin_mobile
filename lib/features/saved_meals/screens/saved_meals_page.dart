@@ -69,6 +69,7 @@ class _SavedMealsPageState extends State<SavedMealsPage> {
   void initState() {
     super.initState();
     _activeTab = widget.initialTab;
+    SavedMealsSync.instance.addListener(_onSyncEvent);
     if (widget.api == null && !_hasInitialInjectedData) {
       AuthService.instance.addListener(_onAuthChanged);
     }
@@ -90,12 +91,44 @@ class _SavedMealsPageState extends State<SavedMealsPage> {
 
   @override
   void dispose() {
+    SavedMealsSync.instance.removeListener(_onSyncEvent);
     if (widget.api == null && !_hasInitialInjectedData) {
       AuthService.instance.removeListener(_onAuthChanged);
     }
     _savedSearchController.dispose();
     _historySearchController.dispose();
     super.dispose();
+  }
+
+  void _onSyncEvent() {
+    if (!mounted) return;
+    final sync = SavedMealsSync.instance;
+    final added = sync.lastAdded;
+    final removedId = sync.lastRemovedId;
+
+    if (added != null) {
+      setState(() {
+        _savedMeals.removeWhere(
+          (item) =>
+              item.id == added.id ||
+              (added.recipeId != null && item.recipeId == added.recipeId),
+        );
+        _savedMeals.insert(0, added);
+      });
+      if (_isRemoteMode && sync.refreshRequested) {
+        unawaited(_loadOverview());
+      }
+      return;
+    }
+
+    if (removedId != null) {
+      setState(() {
+        _savedMeals.removeWhere((item) => item.id == removedId);
+      });
+      if (_isRemoteMode && sync.refreshRequested) {
+        unawaited(_loadOverview());
+      }
+    }
   }
 
   void _onAuthChanged() {
@@ -241,14 +274,31 @@ class _SavedMealsPageState extends State<SavedMealsPage> {
 
     if (_isRemoteMode) {
       try {
-        final completed = await _resolvedApi.markMealDone(
-          meal.id,
-          portionsSaved: portions,
-          notes: result.notes,
-        );
+        SavedMealMutationResult completed;
+        try {
+          completed = await _resolvedApi.markMealDone(
+            meal.id,
+            portionsSaved: portions,
+            notes: result.notes,
+          );
+        } on SavedMealsApiException catch (error) {
+          if (error.statusCode != 404) rethrow;
+          final resolvedId = await _resolveServerSavedMealId(meal);
+          if (resolvedId == null) rethrow;
+          completed = await _resolvedApi.markMealDone(
+            resolvedId,
+            portionsSaved: portions,
+            notes: result.notes,
+          );
+        }
         if (!mounted) return;
         setState(() {
-          _savedMeals.removeWhere((item) => item.id == meal.id);
+          _savedMeals.removeWhere(
+            (item) =>
+                item.id == meal.id ||
+                item.id == completed.meal.id ||
+                (meal.recipeId != null && item.recipeId == meal.recipeId),
+          );
           _historyMeals.removeWhere((item) => item.id == completed.meal.id);
           _historyMeals.insert(0, completed.meal);
           _serverMetrics = completed.metrics;
@@ -288,6 +338,24 @@ class _SavedMealsPageState extends State<SavedMealsPage> {
     _showFloatingBanner(
       message: '\u201c${meal.recipeName}\u201d saved to History.',
     );
+  }
+
+  Future<int?> _resolveServerSavedMealId(SavedMeal meal) async {
+    final overview = await _resolvedApi.fetchOverview();
+    final targetName = meal.recipeName.trim().toLowerCase();
+    for (final candidate in overview.savedMeals) {
+      if (meal.recipeId != null && candidate.recipeId == meal.recipeId) {
+        return candidate.id;
+      }
+      if (candidate.recipeName.trim().toLowerCase() == targetName) {
+        return candidate.id;
+      }
+    }
+    if (meal.recipeId != null) {
+      final created = await _resolvedApi.addFromRecipe(meal.recipeId!);
+      return created.meal.id;
+    }
+    return null;
   }
 
   Future<void> _openEditNoteSheet(SavedMeal meal) async {
