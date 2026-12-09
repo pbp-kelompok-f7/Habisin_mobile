@@ -119,7 +119,15 @@ class _MainShellState extends State<MainShell> {
         index: tab,
         children: [
           tabNavigator(0, const FridgeScreen()),
-          tabNavigator(1, BookmarksScreen(store: bookmarks)),
+          tabNavigator(
+            1,
+            BookmarksScreen(
+              store: bookmarks,
+              api: widget.discoveryApi,
+              onPlanRecipe: openPlannerFor,
+              onOpenSavedMeals: () => setState(() => tab = _savedMealsTab),
+            ),
+          ),
           tabNavigator(
             2,
             MyHomePage(
