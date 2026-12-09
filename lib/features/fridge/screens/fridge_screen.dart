@@ -63,9 +63,34 @@ class _FridgeScreenState extends State<FridgeScreen> {
   bool ascending = true;
 
   @override
+  void initState() {
+    super.initState();
+    _service.fetchAll();
+  }
+
+  @override
   void dispose() {
     _searchCtrl.dispose();
     super.dispose();
+  }
+
+  void _showError(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..clearSnackBars()
+      ..showSnackBar(
+        SnackBar(
+          behavior: SnackBarBehavior.floating,
+          backgroundColor: _C.danger,
+          margin: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          content: Text(
+            message,
+            style: const TextStyle(color: Colors.white, fontSize: 14),
+          ),
+        ),
+      );
   }
 
   void removeItem(FridgeItem item) {
@@ -102,9 +127,13 @@ class _FridgeScreenState extends State<FridgeScreen> {
                 ),
               ),
               TextButton(
-                onPressed: () {
-                  _service.restore(item);
+                onPressed: () async {
                   messenger.hideCurrentSnackBar();
+                  try {
+                    await _service.restore(item);
+                  } catch (e) {
+                    _showError(e.toString().replaceFirst('Exception: ', ''));
+                  }
                 },
                 child: const Text(
                   'Undo',
@@ -149,19 +178,20 @@ class _FridgeScreenState extends State<FridgeScreen> {
       backgroundColor: screenBackground,
       floatingActionButton: ListenableBuilder(
         listenable: _service,
-        builder: (context, _) => _service.countIn(space) == 0
-            ? const SizedBox.shrink()
-            : FloatingActionButton.extended(
-                onPressed: addItem,
-                backgroundColor: _C.green,
-                foregroundColor: Colors.white,
-                elevation: 4,
-                shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(28)),
-                icon: const Icon(Icons.add),
-                label: const Text('Add item',
-                    style: TextStyle(fontWeight: FontWeight.w700)),
-              ),
+        builder: (context, _) =>
+            (_service.isLoading || _service.countIn(space) == 0)
+                ? const SizedBox.shrink()
+                : FloatingActionButton.extended(
+                    onPressed: addItem,
+                    backgroundColor: _C.green,
+                    foregroundColor: Colors.white,
+                    elevation: 4,
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(28)),
+                    icon: const Icon(Icons.add),
+                    label: const Text('Add item',
+                        style: TextStyle(fontWeight: FontWeight.w700)),
+                  ),
       ),
       body: SafeArea(
         child: Center(
@@ -197,9 +227,18 @@ class _FridgeScreenState extends State<FridgeScreen> {
                       ),
                     ),
                     Expanded(
-                      child: total == 0
-                          ? _EmptyState(space: space, onAdd: addItem)
-                          : _buildList(list, total),
+                      child: _service.isLoading
+                          ? const Center(
+                              child: CircularProgressIndicator(color: _C.green),
+                            )
+                          : _service.errorMessage != null && total == 0
+                              ? _ErrorState(
+                                  message: _service.errorMessage!,
+                                  onRetry: _service.fetchAll,
+                                )
+                              : total == 0
+                                  ? _EmptyState(space: space, onAdd: addItem)
+                                  : _buildList(list, total),
                     ),
                   ],
                 );
@@ -234,8 +273,7 @@ class _FridgeScreenState extends State<FridgeScreen> {
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(28),
-                borderSide:
-                    const BorderSide(color: _C.green, width: 1.5),
+                borderSide: const BorderSide(color: _C.green, width: 1.5),
               ),
             ),
           ),
@@ -275,18 +313,60 @@ class _FridgeScreenState extends State<FridgeScreen> {
                     style: const TextStyle(color: _C.muted, fontSize: 15),
                   ),
                 )
-              : ListView.separated(
-                  padding: const EdgeInsets.fromLTRB(20, 4, 20, 100),
-                  itemCount: list.length,
-                  separatorBuilder: (_, _) => const SizedBox(height: 12),
-                  itemBuilder: (_, i) => _ItemCard(
-                    item: list[i],
-                    onEdit: () => editItem(list[i]),
-                    onDelete: () => removeItem(list[i]),
+              : RefreshIndicator(
+                  color: _C.green,
+                  onRefresh: _service.fetchAll,
+                  child: ListView.separated(
+                    padding: const EdgeInsets.fromLTRB(20, 4, 20, 100),
+                    itemCount: list.length,
+                    separatorBuilder: (_, _) => const SizedBox(height: 12),
+                    itemBuilder: (_, i) => _ItemCard(
+                      item: list[i],
+                      onEdit: () => editItem(list[i]),
+                      onDelete: () => removeItem(list[i]),
+                    ),
                   ),
                 ),
         ),
       ],
+    );
+  }
+}
+
+class _ErrorState extends StatelessWidget {
+  const _ErrorState({required this.message, required this.onRetry});
+  final String message;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(36, 0, 36, 80),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.cloud_off_outlined, size: 48, color: _C.muted),
+            const SizedBox(height: 16),
+            Text(
+              message,
+              textAlign: TextAlign.center,
+              style: const TextStyle(color: _C.muted, fontSize: 15),
+            ),
+            const SizedBox(height: 20),
+            FilledButton(
+              onPressed: onRetry,
+              style: FilledButton.styleFrom(
+                backgroundColor: _C.green,
+                foregroundColor: Colors.white,
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(18)),
+              ),
+              child: const Text('Retry'),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
@@ -320,8 +400,7 @@ class _EmptyState extends StatelessWidget {
                 color: _C.chip,
                 shape: BoxShape.circle,
               ),
-              child: Icon(_spaceIcon(space),
-                  size: 40, color: _C.green),
+              child: Icon(_spaceIcon(space), size: 40, color: _C.green),
             ),
             const SizedBox(height: 24),
             Text(
@@ -392,8 +471,7 @@ class _ItemCard extends StatelessWidget {
               color: _C.chip,
               shape: BoxShape.circle,
             ),
-            child: const Icon(Icons.eco_outlined,
-                color: _C.green, size: 22),
+            child: const Icon(Icons.eco_outlined, color: _C.green, size: 22),
           ),
           const SizedBox(width: 14),
           Expanded(
@@ -518,9 +596,7 @@ class _Segmented<T> extends StatelessWidget {
                     height: 44,
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
-                      color: v == selected
-                          ? _C.card
-                          : Colors.transparent,
+                      color: v == selected ? _C.card : Colors.transparent,
                       borderRadius: BorderRadius.circular(14),
                       boxShadow: v == selected
                           ? [
@@ -535,8 +611,7 @@ class _Segmented<T> extends StatelessWidget {
                     child: Text(
                       labelOf(v),
                       style: TextStyle(
-                        color:
-                            v == selected ? _C.green : _C.muted,
+                        color: v == selected ? _C.green : _C.muted,
                         fontWeight:
                             v == selected ? FontWeight.w700 : FontWeight.w500,
                         fontSize: 15,
@@ -616,8 +691,7 @@ class _SheetScaffold extends StatelessWidget {
                             child: const SizedBox(
                               width: 44,
                               height: 44,
-                              child: Icon(Icons.close,
-                                  color: _C.green),
+                              child: Icon(Icons.close, color: _C.green),
                             ),
                           ),
                         ),
@@ -673,6 +747,8 @@ class _AddItemSheetState extends State<AddItemSheet> {
   final qtyCtrl = TextEditingController(text: '1');
   String unit = 'pcs';
   late FridgeSpace space = widget.space;
+  bool _saving = false;
+  String? _error;
 
   @override
   void dispose() {
@@ -687,17 +763,31 @@ class _AddItemSheetState extends State<AddItemSheet> {
   bool get valid => nameCtrl.text.trim().isNotEmpty && (quantity ?? 0) > 0;
 
   Future<void> save() async {
-    if (!valid) return;
-    await FridgeService.instance.add(
-      FridgeItem(
-        id: DateTime.now().microsecondsSinceEpoch.toString(),
-        name: nameCtrl.text.trim(),
-        quantity: quantity!,
-        unit: unit,
-        space: space,
-      ),
-    );
-    if (mounted) Navigator.of(context).pop(space);
+    if (!valid || _saving) return;
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
+
+    try {
+      await FridgeService.instance.add(
+        FridgeItem(
+          id: '',
+          name: nameCtrl.text.trim(),
+          quantity: quantity!,
+          unit: unit,
+          space: space,
+        ),
+      );
+      if (mounted) Navigator.of(context).pop(space);
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _saving = false;
+          _error = e.toString().replaceFirst('Exception: ', '');
+        });
+      }
+    }
   }
 
   InputDecoration decoration({String? hint}) => InputDecoration(
@@ -749,8 +839,7 @@ class _AddItemSheetState extends State<AddItemSheet> {
                       keyboardType:
                           const TextInputType.numberWithOptions(decimal: true),
                       onChanged: (_) => setState(() {}),
-                      style: const TextStyle(
-                          color: _C.green, fontSize: 16),
+                      style: const TextStyle(color: _C.green, fontSize: 16),
                       decoration: decoration(),
                     ),
                   ],
@@ -787,26 +876,41 @@ class _AddItemSheetState extends State<AddItemSheet> {
             labelOf: (s) => s.label,
             onChanged: (s) => setState(() => space = s),
           ),
+          if (_error != null) ...[
+            const SizedBox(height: 12),
+            Text(
+              _error!,
+              style: const TextStyle(color: _C.danger, fontSize: 13),
+            ),
+          ],
           const SizedBox(height: 16),
           SizedBox(
             width: double.infinity,
             child: FilledButton(
-              onPressed: valid ? save : null,
+              onPressed: (valid && !_saving) ? save : null,
               style: FilledButton.styleFrom(
                 backgroundColor: _C.green,
                 foregroundColor: Colors.white,
-                disabledBackgroundColor:
-                    _C.green.withValues(alpha: 0.35),
+                disabledBackgroundColor: _C.green.withValues(alpha: 0.35),
                 disabledForegroundColor: Colors.white,
                 minimumSize: const Size.fromHeight(54),
                 shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(18)),
               ),
-              child: Text(
-                'Add to ${space.label}',
-                style:
-                    const TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
-              ),
+              child: _saving
+                  ? const SizedBox(
+                      width: 22,
+                      height: 22,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2.5,
+                        color: Colors.white,
+                      ),
+                    )
+                  : Text(
+                      'Add to ${space.label}',
+                      style: const TextStyle(
+                          fontWeight: FontWeight.w700, fontSize: 16),
+                    ),
             ),
           ),
         ],
@@ -842,8 +946,7 @@ class _UnitChip extends StatelessWidget {
           decoration: BoxDecoration(
             color: selected ? _C.green : _C.card,
             borderRadius: BorderRadius.circular(18),
-            border: Border.all(
-                color: selected ? _C.green : _C.outline),
+            border: Border.all(color: selected ? _C.green : _C.outline),
           ),
           child: Text(
             label,
@@ -870,6 +973,8 @@ class _EditItemSheet extends StatefulWidget {
 class _EditItemSheetState extends State<_EditItemSheet> {
   late double quantity = widget.item.quantity;
   late FridgeSpace space = widget.item.space;
+  bool _saving = false;
+  String? _error;
 
   double get step => _stepFor(widget.item.unit);
 
@@ -880,10 +985,25 @@ class _EditItemSheetState extends State<_EditItemSheet> {
   }
 
   Future<void> save() async {
-    await FridgeService.instance.update(
-      _copy(widget.item, quantity: quantity, space: space),
-    );
-    if (mounted) Navigator.of(context).pop(false);
+    if (_saving) return;
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
+
+    try {
+      await FridgeService.instance.update(
+        _copy(widget.item, quantity: quantity, space: space),
+      );
+      if (mounted) Navigator.of(context).pop(false);
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _saving = false;
+          _error = e.toString().replaceFirst('Exception: ', '');
+        });
+      }
+    }
   }
 
   @override
@@ -947,13 +1067,21 @@ class _EditItemSheetState extends State<_EditItemSheet> {
             labelOf: (s) => s.label,
             onChanged: (s) => setState(() => space = s),
           ),
+          if (_error != null) ...[
+            const SizedBox(height: 12),
+            Text(
+              _error!,
+              style: const TextStyle(color: _C.danger, fontSize: 13),
+            ),
+          ],
           const SizedBox(height: 16),
           Row(
             children: [
               Expanded(
                 flex: 4,
                 child: OutlinedButton.icon(
-                  onPressed: () => Navigator.of(context).pop(true),
+                  onPressed:
+                      _saving ? null : () => Navigator.of(context).pop(true),
                   style: OutlinedButton.styleFrom(
                     foregroundColor: _C.danger,
                     minimumSize: const Size.fromHeight(54),
@@ -970,7 +1098,7 @@ class _EditItemSheetState extends State<_EditItemSheet> {
               Expanded(
                 flex: 5,
                 child: FilledButton(
-                  onPressed: save,
+                  onPressed: _saving ? null : save,
                   style: FilledButton.styleFrom(
                     backgroundColor: _C.green,
                     foregroundColor: Colors.white,
@@ -978,9 +1106,18 @@ class _EditItemSheetState extends State<_EditItemSheet> {
                     shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(18)),
                   ),
-                  child: const Text('Save',
-                      style:
-                          TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+                  child: _saving
+                      ? const SizedBox(
+                          width: 22,
+                          height: 22,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2.5,
+                            color: Colors.white,
+                          ),
+                        )
+                      : const Text('Save',
+                          style: TextStyle(
+                              fontWeight: FontWeight.w700, fontSize: 16)),
                 ),
               ),
             ],
@@ -1015,9 +1152,7 @@ class _StepButton extends StatelessWidget {
           height: 44,
           child: Icon(
             icon,
-            color: onTap == null
-                ? _C.muted.withValues(alpha: 0.4)
-                : _C.green,
+            color: onTap == null ? _C.muted.withValues(alpha: 0.4) : _C.green,
           ),
         ),
       ),
