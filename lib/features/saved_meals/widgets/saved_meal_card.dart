@@ -73,39 +73,53 @@ class SavedMealCard extends StatelessWidget {
                   ],
                 ),
               ),
-              if (onDelete != null)
-                IconButton(
-                  tooltip: 'Delete saved meal',
-                  onPressed: onDelete,
-                  visualDensity: VisualDensity.compact,
-                  icon: Icon(
-                    Icons.close,
-                    size: 18,
-                    color: colors.onSurfaceVariant,
-                  ),
-                ),
             ],
           ),
           const SizedBox(height: 12),
-          OutlinedButton.icon(
-            onPressed: onMarkDone,
-            style: OutlinedButton.styleFrom(
-              foregroundColor: colors.onSurface,
-              backgroundColor: Colors.white,
-              side: BorderSide(color: colors.outlineVariant),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: onMarkDone,
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: colors.onSurface,
+                    backgroundColor: Colors.white,
+                    side: BorderSide(color: colors.outlineVariant),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    padding: const EdgeInsets.symmetric(vertical: 11),
+                  ),
+                  icon: const Icon(Icons.check, size: 17),
+                  label: const Text(
+                    'Mark as cooked',
+                    style: TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
               ),
-              padding: const EdgeInsets.symmetric(vertical: 11),
-            ),
-            icon: const Icon(Icons.check, size: 17),
-            label: const Text(
-              'Mark as cooked',
-              style: TextStyle(
-                fontSize: 13.5,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
+              if (onDelete != null) ...[
+                const SizedBox(width: 10),
+                SizedBox(
+                  width: 42,
+                  height: 42,
+                  child: IconButton(
+                    tooltip: 'Delete saved meal',
+                    onPressed: onDelete,
+                    style: IconButton.styleFrom(
+                      backgroundColor: const Color(0xFFFDECEC),
+                      foregroundColor: colors.error,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    icon: const Icon(Icons.delete_outline, size: 19),
+                  ),
+                ),
+              ],
+            ],
           ),
         ],
       ),
