@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:habisin_mobile/features/fridge/screens/fridge_screen.dart';
+import 'package:habisin_mobile/app/main_shell.dart';
+import 'package:habisin_mobile/features/auth/screens/register_screen.dart';
 import 'package:habisin_mobile/features/auth/services/auth_service.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -35,7 +36,7 @@ class _LoginScreenState extends State<LoginScreen> {
       if (!mounted) return;
       Navigator.pushReplacement(
         context,
-        MaterialPageRoute(builder: (_) => const FridgeScreen()),
+        MaterialPageRoute(builder: (_) => const MainShell()),
       );
     } on AuthException catch (e) {
       if (mounted) setState(() => error = e.message);
@@ -183,7 +184,11 @@ class _LoginScreenState extends State<LoginScreen> {
                       children: [
                         const Text("Don't have an account?"),
                         TextButton(
-                          onPressed: () {},
+                          onPressed: () => Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                                builder: (_) => const RegisterScreen()),
+                          ),
                           child: const Text('Sign up'),
                         ),
                       ],
