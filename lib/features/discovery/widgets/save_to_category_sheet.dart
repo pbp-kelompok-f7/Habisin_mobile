@@ -22,7 +22,7 @@ Future<void> showSaveToCategorySheet(
           return const SafeArea(
             child: Padding(
               padding: EdgeInsets.all(24),
-              child: Text('Akun telah berubah. Buka kembali bookmark.'),
+              child: Text('Your account changed. Reopen bookmarks.'),
             ),
           );
         }
@@ -38,7 +38,7 @@ Future<void> showSaveToCategorySheet(
                         Text(store.loadError!),
                         TextButton(
                           onPressed: () => store.load(refresh: true),
-                          child: const Text('Coba lagi'),
+                          child: const Text('Try again'),
                         ),
                       ],
                     ),
@@ -83,7 +83,7 @@ class _SaveToCategorySheetState extends State<SaveToCategorySheet> {
     final name = await showDialog<String>(
       context: context,
       builder: (_) =>
-          CategoryNameDialog(title: 'Daftar baru', store: widget.store),
+          CategoryNameDialog(title: 'New list', store: widget.store),
     );
     if (!mounted || name == null || session != widget.store.session) return;
     try {
@@ -112,8 +112,8 @@ class _SaveToCategorySheetState extends State<SaveToCategorySheet> {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final saveLabel = chosen.isEmpty
-        ? 'Simpan'
-        : 'Simpan ke ${chosen.length} daftar';
+        ? 'Save'
+        : 'Save to ${chosen.length} ${chosen.length == 1 ? 'list' : 'lists'}';
     return SafeArea(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
@@ -125,7 +125,7 @@ class _SaveToCategorySheetState extends State<SaveToCategorySheet> {
               children: [
                 Expanded(
                   child: Text(
-                    'Simpan ke...',
+                    'Save to...',
                     style: TextStyle(
                       color: colors.onSurface,
                       fontSize: 22,
@@ -134,7 +134,7 @@ class _SaveToCategorySheetState extends State<SaveToCategorySheet> {
                   ),
                 ),
                 IconButton.filled(
-                  tooltip: 'Tutup',
+                  tooltip: 'Close',
                   onPressed: () => Navigator.pop(context),
                   style: IconButton.styleFrom(
                     backgroundColor: colors.secondary,
@@ -146,7 +146,7 @@ class _SaveToCategorySheetState extends State<SaveToCategorySheet> {
             ),
             const SizedBox(height: 8),
             Text(
-              'Pilih satu atau beberapa daftar untuk "${widget.recipe.name}".',
+              'Choose one or more lists for "${widget.recipe.name}".',
               style: TextStyle(color: colors.onSurfaceVariant),
             ),
             const SizedBox(height: 8),
@@ -175,7 +175,7 @@ class _SaveToCategorySheetState extends State<SaveToCategorySheet> {
                   textStyle: const TextStyle(fontWeight: FontWeight.w700),
                 ),
                 icon: const Icon(Icons.add),
-                label: const Text('Daftar baru'),
+                label: const Text('New list'),
               ),
             ),
             const SizedBox(height: 16),
@@ -190,7 +190,7 @@ class _SaveToCategorySheetState extends State<SaveToCategorySheet> {
                 ),
                 textStyle: const TextStyle(fontWeight: FontWeight.w800),
               ),
-              child: Text(widget.store.saving ? 'Menyimpan…' : saveLabel),
+              child: Text(widget.store.saving ? 'Saving…' : saveLabel),
             ),
           ],
         ),
@@ -224,7 +224,7 @@ class _CategoryOption extends StatelessWidget {
         style: TextStyle(color: colors.onSurface, fontSize: 16),
       ),
       secondary: Text(
-        '${category.recipes.length} resep',
+        '${category.recipes.length} ${category.recipes.length == 1 ? 'recipe' : 'recipes'}',
         style: TextStyle(color: colors.onSurfaceVariant, fontSize: 12),
       ),
     );

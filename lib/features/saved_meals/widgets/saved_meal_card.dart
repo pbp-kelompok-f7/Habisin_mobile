@@ -57,15 +57,15 @@ class SavedMealCard extends StatelessWidget {
                       children: [
                         _MetaItem(
                           icon: Icons.schedule,
-                          label: '${meal.cookingTimeMinutes} menit',
+                          label: '${meal.cookingTimeMinutes} min',
                         ),
                         _MetaItem(
                           icon: Icons.people_outline,
-                          label: '${meal.portionsSaved} porsi',
+                          label: '${meal.portionsSaved} ${meal.portionsSaved == 1 ? 'serving' : 'servings'}',
                         ),
                         _MetaItem(
                           icon: Icons.local_fire_department_outlined,
-                          label: '${meal.caloriesKcal} kkal',
+                          label: '${meal.caloriesKcal} kcal',
                         ),
                       ],
                     ),
@@ -74,7 +74,7 @@ class SavedMealCard extends StatelessWidget {
               ),
               if (onDelete != null)
                 IconButton(
-                  tooltip: 'Hapus masakan tersimpan',
+                  tooltip: 'Delete saved meal',
                   onPressed: onDelete,
                   visualDensity: VisualDensity.compact,
                   icon: Icon(
@@ -99,7 +99,7 @@ class SavedMealCard extends StatelessWidget {
             ),
             icon: const Icon(Icons.check, size: 17),
             label: const Text(
-              'Tandai sudah dimasak',
+              'Mark as cooked',
               style: TextStyle(
                 fontSize: 13.5,
                 fontWeight: FontWeight.w600,

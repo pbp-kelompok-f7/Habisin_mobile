@@ -83,13 +83,13 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
               const SizedBox(width: 12),
               const Expanded(
                 child: Text(
-                  'Ditambahkan ke Masakan Tersimpan. Tandai sudah dimasak setelah selesai.',
+                  'Added to Saved Meals. Mark it as cooked when you\'re done.',
                 ),
               ),
             ],
           ),
           action: SnackBarAction(
-            label: 'Urungkan',
+            label: 'Undo',
             textColor: _warning,
             onPressed: () => setState(() => cooking = false),
           ),
@@ -113,13 +113,13 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
         surfaceTintColor: Colors.transparent,
         centerTitle: true,
         title: const Text(
-          'Resep',
+          'Recipe',
           style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
         ),
         leading: Padding(
           padding: const EdgeInsets.only(left: 8),
           child: _CircleButton(
-            tooltip: 'Kembali',
+            tooltip: 'Back',
             icon: Icons.chevron_left,
             onPressed: () => Navigator.maybePop(context),
           ),
@@ -128,7 +128,7 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
           Padding(
             padding: const EdgeInsets.only(right: 12),
             child: _CircleButton(
-              tooltip: 'Simpan ke daftar',
+              tooltip: 'Save to list',
               icon: saved ? Icons.bookmark : Icons.bookmark_border,
               filled: saved,
               onPressed: () => showSaveToCategorySheet(
@@ -233,12 +233,12 @@ class _DetailBody extends StatelessWidget {
           children: [
             _Meta(
               Icons.shopping_basket_outlined,
-              '${detail.ingredientMeasures.length} bahan',
+              '${detail.ingredientMeasures.length} ${detail.ingredientMeasures.length == 1 ? 'ingredient' : 'ingredients'}',
               metaStyle,
             ),
             _Meta(
               Icons.format_list_numbered,
-              '${detail.instructions.length} langkah',
+              '${detail.instructions.length} ${detail.instructions.length == 1 ? 'step' : 'steps'}',
               metaStyle,
             ),
           ],
@@ -248,7 +248,7 @@ class _DetailBody extends StatelessWidget {
           _FridgeProgress(fridge: fridge),
         ],
         const SizedBox(height: 24),
-        const _SectionTitle('Bahan'),
+        const _SectionTitle('Ingredients'),
         const SizedBox(height: 8),
         for (final item in detail.ingredientMeasures)
           _IngredientRow(
@@ -257,7 +257,7 @@ class _DetailBody extends StatelessWidget {
             missing: detail.isMissing(item.name),
           ),
         const SizedBox(height: 20),
-        const _SectionTitle('Langkah'),
+        const _SectionTitle('Steps'),
         const SizedBox(height: 12),
         for (final (index, step) in detail.instructions.indexed)
           _StepRow(number: index + 1, text: step),
@@ -285,7 +285,7 @@ class _LoadError extends StatelessWidget {
             FilledButton.icon(
               onPressed: onRetry,
               icon: const Icon(Icons.refresh),
-              label: const Text('Coba lagi'),
+              label: const Text('Try again'),
             ),
           ],
         ),
@@ -371,7 +371,7 @@ class _FridgeProgress extends StatelessWidget {
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  '${fridge.availableCount} dari ${fridge.total} bahan ada di kulkasmu',
+                  '${fridge.availableCount} of ${fridge.total} ${fridge.total == 1 ? 'ingredient' : 'ingredients'} are in your fridge',
                   style: TextStyle(
                     color: colors.onSurface,
                     fontWeight: FontWeight.w700,
@@ -395,8 +395,8 @@ class _FridgeProgress extends StatelessWidget {
           const SizedBox(height: 10),
           Text(
             fridge.complete
-                ? 'Semua bahan siap dimasak!'
-                : 'Kurang ${fridge.missing.length} lagi: $missing',
+                ? 'All ingredients ready to cook!'
+                : '${fridge.missing.length} more needed: $missing',
             style: TextStyle(color: colors.onSurfaceVariant, fontSize: 12),
           ),
         ],
@@ -473,7 +473,7 @@ class _IngredientRow extends StatelessWidget {
                 border: Border.all(color: colors.error),
               ),
               child: Text(
-                '+ Kurang',
+                '+ Missing',
                 style: TextStyle(
                   color: colors.error,
                   fontSize: 12,
@@ -569,7 +569,7 @@ class _BottomActions extends StatelessWidget {
                   onPressed: onPlan,
                   style: outlined,
                   icon: const Icon(Icons.calendar_month_outlined),
-                  label: const Text('Rencanakan'),
+                  label: const Text('Plan'),
                 ),
               ),
               const SizedBox(width: 12),
@@ -580,7 +580,7 @@ class _BottomActions extends StatelessWidget {
                         style: outlined,
                         icon: const Icon(Icons.assignment_turned_in_outlined),
                         label: const Text(
-                          'Lihat di Tersimpan',
+                          'View in Saved Meals',
                           overflow: TextOverflow.ellipsis,
                         ),
                       )
@@ -593,7 +593,7 @@ class _BottomActions extends StatelessWidget {
                           ),
                         ),
                         icon: const Icon(Icons.restaurant),
-                        label: const Text('Masak resep ini'),
+                        label: const Text('Cook this recipe'),
                       ),
               ),
             ],

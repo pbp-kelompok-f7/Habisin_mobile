@@ -9,7 +9,7 @@ Future<void> openPlanner(WidgetTester tester, Size size) async {
   tester.view.physicalSize = size;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(const MyApp());
-  await tester.tap(find.text('Rencana'));
+  await tester.tap(find.text('Planner'));
   await tester.pumpAndSettle();
 }
 
@@ -27,7 +27,7 @@ void main() {
       greaterThan(tester.getRect(cards.last).bottom),
     );
 
-    final addBreakfast = find.byTooltip('Tambah Sarapan');
+    final addBreakfast = find.byTooltip('Add Breakfast');
     await tester.ensureVisible(addBreakfast);
     await tester.tap(addBreakfast);
     await tester.pumpAndSettle();
@@ -35,11 +35,11 @@ void main() {
     final field = find.byType(TextField);
     await tester.tap(field);
     tester.view.viewInsets = const FakeViewPadding(bottom: keyboardHeight);
-    await tester.enterText(field, 'bayam');
+    await tester.enterText(field, 'spinach');
     await tester.pump(const Duration(milliseconds: 500));
     await tester.pumpAndSettle();
 
-    final recipe = find.text('Omelet Bayam Keju');
+    final recipe = find.text('Spinach Cheese Omelet');
     expect(tester.testTextInput.isVisible, isTrue);
     expect(recipe.hitTestable(), findsOneWidget);
     expect(
@@ -48,7 +48,7 @@ void main() {
     );
     await tester.tap(recipe);
     await tester.pump();
-    final confirm = find.text('Tambahkan ke sarapan');
+    final confirm = find.text('Add to breakfast');
     expect(confirm.hitTestable(), findsOneWidget);
     expect(
       tester.getRect(confirm).bottom,
@@ -59,7 +59,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.descendant(of: cards.first, matching: recipe), findsOneWidget);
-    expect(find.text('1 dari 21 waktu makan'), findsOneWidget);
+    expect(find.text('1 of 21 meals'), findsOneWidget);
   });
 
   testWidgets('tablet shows the weekly summary beside the meal slots', (
@@ -74,6 +74,6 @@ void main() {
       expect(bounds.right, lessThan(summary.left));
     }
     expect(tester.getRect(cards.first).top, closeTo(summary.top, 1));
-    expect(find.text('Progres minggu ini').hitTestable(), findsOneWidget);
+    expect(find.text('This week\'s progress').hitTestable(), findsOneWidget);
   });
 }

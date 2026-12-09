@@ -128,9 +128,9 @@ class _LoginScreenState extends State<LoginScreen> {
                       decoration: fieldStyle('you@example.com'),
                       validator: (v) {
                         final s = v?.trim() ?? '';
-                        if (s.isEmpty) return 'Email wajib diisi';
+                        if (s.isEmpty) return 'Email is required';
                         if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(s)) {
-                          return 'Format email tidak valid';
+                          return 'Invalid email format';
                         }
                         return null;
                       },
@@ -146,7 +146,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       onFieldSubmitted: (_) => submit(),
                       decoration: fieldStyle('Password').copyWith(
                         suffixIcon: IconButton(
-                          tooltip: hidePass ? 'Tampilkan' : 'Sembunyikan',
+                          tooltip: hidePass ? 'Show' : 'Hide',
                           icon: Icon(hidePass
                               ? Icons.visibility_outlined
                               : Icons.visibility_off_outlined),
@@ -154,7 +154,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         ),
                       ),
                       validator: (v) =>
-                          (v == null || v.isEmpty) ? 'Password wajib diisi' : null,
+                          (v == null || v.isEmpty) ? 'Password is required' : null,
                     ),
                     Align(
                       alignment: Alignment.centerLeft,

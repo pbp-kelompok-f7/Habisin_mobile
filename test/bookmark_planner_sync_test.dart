@@ -94,25 +94,25 @@ void main() {
                     recipe: recipe,
                     store: store,
                   ),
-                  child: const Text('Bookmark'),
+                  child: const Text('Bookmarks'),
                 ),
               ),
             ),
           ),
         );
-        await tester.tap(find.text('Bookmark'));
+        await tester.tap(find.text('Bookmarks'));
         await tester.pumpAndSettle();
         await tester.tap(find.text('Favourites'));
         await tester.pump();
         backend.reject = true;
-        await tester.tap(find.text('Simpan ke 1 daftar'));
+        await tester.tap(find.text('Save to 1 list'));
         await tester.pumpAndSettle();
-        expect(find.textContaining('tidak dapat diproses'), findsOneWidget);
+        expect(find.textContaining('could not be processed'), findsOneWidget);
         expect(store.isSaved(recipe), isFalse);
         backend.reject = false;
-        await tester.tap(find.text('Simpan ke 1 daftar'));
+        await tester.tap(find.text('Save to 1 list'));
         await tester.pumpAndSettle();
-        expect(find.text('Simpan ke...'), findsNothing);
+        expect(find.text('Save to...'), findsNothing);
         expect((await fetchSavedPlannerRecipes()).single.id, 'mealdb:52772');
         store.dispose();
         final restored = BookmarksStore.connected();

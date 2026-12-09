@@ -13,9 +13,9 @@ class ApiException implements Exception {
 
   @override
   String toString() => switch (statusCode) {
-    401 || 403 => 'Sesi kamu sudah berakhir. Silakan masuk lagi.',
-    404 => 'Resep tidak ditemukan.',
-    _ => 'Server sedang bermasalah ($statusCode). Coba lagi nanti.',
+    401 || 403 => 'Your session has expired. Please log in again.',
+    404 => 'Recipe not found.',
+    _ => 'The server is having issues ($statusCode). Try again later.',
   };
 }
 
@@ -72,4 +72,4 @@ class DiscoveryApi {
 }
 
 String describeError(Object? error) =>
-    error is ApiException ? '$error' : 'Tidak bisa terhubung ke server.';
+    error is ApiException ? '$error' : 'Could not connect to the server.';

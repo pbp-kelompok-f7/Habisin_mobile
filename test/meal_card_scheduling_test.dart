@@ -43,8 +43,8 @@ void main() {
   ) async {
     var choices = 0;
     await showCard(tester, scheduling: true, onChoose: () => choices++);
-    expect(find.text('Jadwalkan di sini'), findsOneWidget);
-    await tester.tap(find.byTooltip('Jadwalkan Makan siang'));
+    expect(find.text('Schedule here'), findsOneWidget);
+    await tester.tap(find.byTooltip('Schedule Lunch'));
     expect(choices, 1);
   });
 
@@ -59,9 +59,9 @@ void main() {
       onChoose: () => choices++,
     );
     expect(find.text(recipe.name), findsOneWidget);
-    expect(find.text('Ganti dengan resep ini'), findsOneWidget);
-    expect(find.byTooltip('Hapus Makan siang'), findsNothing);
-    await tester.tap(find.byTooltip('Ganti Makan siang'));
+    expect(find.text('Replace with this recipe'), findsOneWidget);
+    expect(find.byTooltip('Remove Lunch'), findsNothing);
+    await tester.tap(find.byTooltip('Replace Lunch'));
     expect(choices, 1);
   });
 
@@ -86,8 +86,8 @@ void main() {
       onChoose: () => choices++,
       onRemove: () => removals++,
     );
-    await tester.tap(find.byTooltip('Ganti Makan siang'));
-    await tester.tap(find.byTooltip('Hapus Makan siang'));
+    await tester.tap(find.byTooltip('Replace Lunch'));
+    await tester.tap(find.byTooltip('Remove Lunch'));
     expect(choices, 1);
     expect(removals, 1);
   });

@@ -40,8 +40,8 @@ class MealCard extends StatelessWidget {
         Text(
           meal?.name ??
               (scheduling
-                  ? 'Jadwalkan di sini'
-                  : 'Tambah ${slot.label.toLowerCase()}'),
+                  ? 'Schedule here'
+                  : 'Add ${slot.label.toLowerCase()}'),
           style: TextStyle(
             fontSize: 16,
             height: 1.22,
@@ -53,7 +53,7 @@ class MealCard extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.only(top: 3),
             child: Text(
-              '$minutes menit',
+              '$minutes min',
               style: TextStyle(fontSize: 12, color: colors.onSurfaceVariant),
             ),
           ),
@@ -69,8 +69,8 @@ class MealCard extends StatelessWidget {
           clipBehavior: Clip.antiAlias,
           child: Tooltip(
             message: scheduling
-                ? 'Jadwalkan ${slot.label}'
-                : 'Tambah ${slot.label}',
+                ? 'Schedule ${slot.label}'
+                : 'Add ${slot.label}',
             child: InkWell(
               onTap: onChoose,
               child: Padding(
@@ -126,21 +126,21 @@ class MealCard extends StatelessWidget {
               children: [
                 if (scheduling)
                   Tooltip(
-                    message: 'Ganti ${slot.label}',
+                    message: 'Replace ${slot.label}',
                     child: OutlinedButton(
                       onPressed: onChoose,
-                      child: const Text('Ganti dengan resep ini'),
+                      child: const Text('Replace with this recipe'),
                     ),
                   )
                 else ...[
                   IconButton.outlined(
-                    tooltip: 'Ganti ${slot.label}',
+                    tooltip: 'Replace ${slot.label}',
                     onPressed: onChoose,
                     style: iconStyle,
                     icon: const Icon(Icons.autorenew, size: 19),
                   ),
                   IconButton.outlined(
-                    tooltip: 'Hapus ${slot.label}',
+                    tooltip: 'Remove ${slot.label}',
                     onPressed: onRemove,
                     style: iconStyle,
                     icon: const Icon(Icons.close, size: 19),

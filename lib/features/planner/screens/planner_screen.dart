@@ -170,19 +170,19 @@ class _PlannerScreenState extends State<PlannerScreen> {
         context: context,
         builder: (context) => AlertDialog(
           scrollable: true,
-          title: const Text('Ganti menu?'),
+          title: const Text('Replace meal?'),
           content: Text(
             '${dayNames[selectedDay]}, ${shortDate(dayOffset(monday, selectedDay))} · ${slot.label}\n'
-            'Ganti ${previous.name} dengan ${incoming.name}?',
+            'Replace ${previous.name} with ${incoming.name}?',
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context, false),
-              child: const Text('Batal'),
+              child: const Text('Cancel'),
             ),
             FilledButton(
               onPressed: () => Navigator.pop(context, true),
-              child: const Text('Ganti menu'),
+              child: const Text('Replace meal'),
             ),
           ],
         ),
@@ -221,7 +221,7 @@ class _PlannerScreenState extends State<PlannerScreen> {
             const SizedBox(width: 10),
             Expanded(
               child: Text(
-                '${recipe.name} ditambahkan ke ${slot.label.toLowerCase()} hari ${dayNames[selectedDay]}.',
+                '${recipe.name} added to ${dayNames[selectedDay]}\'s ${slot.label.toLowerCase()}.',
                 style: const TextStyle(color: Colors.white),
               ),
             ),
@@ -229,7 +229,7 @@ class _PlannerScreenState extends State<PlannerScreen> {
         ),
         action: empty && stored != null
             ? SnackBarAction(
-                label: 'Urungkan',
+                label: 'Undo',
                 textColor: const Color(0xFFFFBE65),
                 onPressed: () {
                   if (mounted &&
@@ -364,14 +364,14 @@ class _PlannerScreenState extends State<PlannerScreen> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     ScreenHeader(
-                      title: 'Rencana Makan',
+                      title: 'Meal Plan',
                       onSignIn: signIn,
                       actions: [
                         if (auth.isLoggedIn &&
                             remoteWeek != null &&
                             weekError == null)
                           IconButton(
-                            tooltip: 'Perbarui jadwal',
+                            tooltip: 'Update schedule',
                             onPressed: fetchingWeek || saving ? null : loadWeek,
                             icon: const Icon(Icons.refresh, size: 21),
                           ),
@@ -391,13 +391,13 @@ class _PlannerScreenState extends State<PlannerScreen> {
                                 style: Theme.of(context).textTheme.titleMedium,
                               ),
                               const Text(
-                                'Pilih hari dan waktu makan untuk resep ini.',
+                                'Pick a day and meal time for this recipe.',
                               ),
                               TextButton(
                                 onPressed: saving
                                     ? null
                                     : widget.onFinishScheduling,
-                                child: const Text('Batal'),
+                                child: const Text('Cancel'),
                               ),
                             ],
                           ),
@@ -418,7 +418,7 @@ class _PlannerScreenState extends State<PlannerScreen> {
                     Semantics(
                       header: true,
                       child: Text(
-                        '${today ? "Hari ini · " : ""}${dayNames[day]}, ${shortDate(selected)}',
+                        '${today ? "Today · " : ""}${dayNames[day]}, ${shortDate(selected)}',
                         style: TextStyle(
                           color: colors.onSurface,
                           fontSize: 19,
@@ -428,7 +428,7 @@ class _PlannerScreenState extends State<PlannerScreen> {
                     ),
                     if (count != null)
                       Text(
-                        '$count dari 3 waktu makan terisi${count == 3 ? " · lengkap" : ""}',
+                        '$count of 3 meals planned${count == 3 ? " · complete" : ""}',
                         style: TextStyle(
                           color: colors.onSurfaceVariant,
                           fontSize: 13,
@@ -440,31 +440,31 @@ class _PlannerScreenState extends State<PlannerScreen> {
                         padding: const EdgeInsets.only(bottom: 12),
                         child: LinearProgressIndicator(
                           semanticsLabel: saving
-                              ? 'Menyimpan menu'
-                              : 'Memuat planner',
+                              ? 'Saving meal'
+                              : 'Loading planner',
                         ),
                       ),
                     if (catalogFailed)
                       _RetryMessage(
                         message: auth.isLoggedIn
-                            ? 'Katalog resep belum bisa dimuat.'
-                            : 'Katalog offline. Resep contoh tersedia.',
-                        action: 'Coba lagi',
+                            ? 'Recipe catalog could not be loaded.'
+                            : 'Catalog offline. Sample recipes available.',
+                        action: 'Try again',
                         onPressed: loadCatalog,
                       ),
                     if (catalogFromCache && !fetchingCatalog)
                       _RetryMessage(
                         message:
-                            'Menampilkan katalog yang tersimpan di perangkat.',
-                        action: 'Perbarui katalog',
+                            'Showing the catalog saved on this device.',
+                        action: 'Refresh catalog',
                         onPressed: loadCatalog,
                       ),
                     if (weekError case final error?)
                       _RetryMessage(
                         message: error.message,
                         action: error.requiresLogin
-                            ? 'Masuk lagi'
-                            : 'Muat ulang minggu',
+                            ? 'Log in again'
+                            : 'Reload week',
                         onPressed: error.requiresLogin ? signIn : loadWeek,
                       ),
                     if (weekError != null &&
@@ -474,7 +474,7 @@ class _PlannerScreenState extends State<PlannerScreen> {
                         alignment: Alignment.centerLeft,
                         child: OutlinedButton.icon(
                           icon: const Icon(Icons.menu_book_outlined),
-                          label: const Text('Lihat katalog resep'),
+                          label: const Text('View recipe catalog'),
                           onPressed: () => Navigator.of(context).push<void>(
                             MaterialPageRoute(
                               builder: (_) =>

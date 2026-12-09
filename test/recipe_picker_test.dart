@@ -7,8 +7,8 @@ void main() {
   const picker = MaterialApp(
     home: RecipePicker(
       recipes: sampleRecipes,
-      dayLabel: 'Senin',
-      slotLabel: 'Sarapan',
+      dayLabel: 'Monday',
+      slotLabel: 'Breakfast',
     ),
   );
   const delay = Duration(milliseconds: 180);
@@ -27,7 +27,7 @@ void main() {
                 context,
                 recipes: sampleRecipes,
                 dayLabel: 'Min, 6 Des',
-                slotLabel: 'Makan malam',
+                slotLabel: 'Dinner',
               );
               closed = true;
             },
@@ -38,16 +38,16 @@ void main() {
     );
     await tester.tap(find.text('Buka'));
     await tester.pumpAndSettle();
-    expect(find.text('Makan malam · Min, 6 Des'), findsOneWidget);
+    expect(find.text('Dinner · Min, 6 Des'), findsOneWidget);
     final action = find.widgetWithText(
       FilledButton,
-      'Tambahkan ke makan malam',
+      'Add to dinner',
     );
     expect(tester.widget<FilledButton>(action).onPressed, isNull);
     await tester.tap(find.text(sampleRecipes.first.name));
     await tester.pump();
     expect(tester.widget<FilledButton>(action).onPressed, isNotNull);
-    await tester.tap(find.byTooltip('Tutup pilihan resep'));
+    await tester.tap(find.byTooltip('Close recipe picker'));
     await tester.pumpAndSettle();
     expect(closed, isTrue);
     expect(result, isNull);
@@ -58,18 +58,18 @@ void main() {
   ) async {
     await tester.pumpWidget(picker);
     final input = find.byType(TextField);
-    await tester.enterText(input, 'bayam');
+    await tester.enterText(input, 'spinach');
     await tester.pump(const Duration(milliseconds: 120));
-    await tester.enterText(input, 'wortel');
+    await tester.enterText(input, 'carrot');
     await tester.pump(const Duration(milliseconds: 179));
-    expect(find.text('Omelet Bayam Keju'), findsOneWidget);
-    expect(find.text('Sup Ayam Wortel Kentang'), findsOneWidget);
-    expect(find.textContaining('resep ditemukan'), findsNothing);
+    expect(find.text('Spinach Cheese Omelet'), findsOneWidget);
+    expect(find.text('Chicken Carrot Potato Soup'), findsOneWidget);
+    expect(find.textContaining('recipes found'), findsNothing);
 
     await tester.pump(const Duration(milliseconds: 1));
-    expect(find.text('Omelet Bayam Keju'), findsNothing);
-    expect(find.text('Sup Ayam Wortel Kentang'), findsOneWidget);
-    expect(find.text('2 resep ditemukan'), findsOneWidget);
+    expect(find.text('Spinach Cheese Omelet'), findsNothing);
+    expect(find.text('Chicken Carrot Potato Soup'), findsOneWidget);
+    expect(find.text('2 recipes found'), findsOneWidget);
   });
 
   testWidgets('clear restores all recipes and cancels a pending search', (
@@ -77,22 +77,22 @@ void main() {
   ) async {
     await tester.pumpWidget(picker);
     final input = find.byType(TextField);
-    await tester.enterText(input, 'bayam');
+    await tester.enterText(input, 'spinach');
     await tester.pump(delay);
-    expect(find.text('Sup Ayam Wortel Kentang'), findsNothing);
-    await tester.enterText(input, 'wortel');
-    await tester.tap(find.byTooltip('Hapus pencarian'));
+    expect(find.text('Chicken Carrot Potato Soup'), findsNothing);
+    await tester.enterText(input, 'carrot');
+    await tester.tap(find.byTooltip('Clear search'));
     await tester.pump();
-    expect(find.text('Sup Ayam Wortel Kentang'), findsOneWidget);
-    expect(find.text('Omelet Bayam Keju'), findsOneWidget);
+    expect(find.text('Chicken Carrot Potato Soup'), findsOneWidget);
+    expect(find.text('Spinach Cheese Omelet'), findsOneWidget);
     await tester.pump(delay);
-    expect(find.text('Omelet Bayam Keju'), findsOneWidget);
-    expect(find.textContaining('resep ditemukan'), findsNothing);
+    expect(find.text('Spinach Cheese Omelet'), findsOneWidget);
+    expect(find.textContaining('recipes found'), findsNothing);
   });
 
   testWidgets('closing the picker cancels a pending filter', (tester) async {
     await tester.pumpWidget(picker);
-    await tester.enterText(find.byType(TextField), 'wortel');
+    await tester.enterText(find.byType(TextField), 'carrot');
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump(delay);
     expect(tester.takeException(), isNull);
@@ -104,15 +104,15 @@ void main() {
       await tester.pumpWidget(
         const MaterialApp(home: RecipePicker.catalog(recipes: sampleRecipes)),
       );
-      expect(find.text('Katalog resep'), findsOneWidget);
+      expect(find.text('Recipe catalog'), findsOneWidget);
       expect(find.byIcon(Icons.add_circle_outline), findsNothing);
-      await tester.enterText(find.byType(TextField), 'bayam');
+      await tester.enterText(find.byType(TextField), 'spinach');
       await tester.pump(delay);
-      await tester.tap(find.text('Omelet Bayam Keju'));
+      await tester.tap(find.text('Spinach Cheese Omelet'));
       await tester.pumpAndSettle();
-      expect(find.text('telur, bayam, keju'), findsOneWidget);
-      expect(find.text('Sup Ayam Wortel Kentang'), findsNothing);
-      expect(find.text('Katalog resep'), findsOneWidget);
+      expect(find.text('egg, spinach, cheese'), findsOneWidget);
+      expect(find.text('Chicken Carrot Potato Soup'), findsNothing);
+      expect(find.text('Recipe catalog'), findsOneWidget);
     },
   );
 }

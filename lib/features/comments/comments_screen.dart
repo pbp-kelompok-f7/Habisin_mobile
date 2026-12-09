@@ -212,7 +212,7 @@ class _CommentsScreenState extends State<CommentsScreen> {
                     const Padding(
                       padding: EdgeInsets.only(top: 12),
                       child: LinearProgressIndicator(
-                        semanticsLabel: 'Memuat komentar resep',
+                        semanticsLabel: 'Loading recipe comments',
                       ),
                     ),
                   if (_offlineFallback)
@@ -222,11 +222,11 @@ class _CommentsScreenState extends State<CommentsScreen> {
                         crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
                           const Text(
-                            'Server komentar offline. Menampilkan komentar lokal.',
+                            'Comment server offline. Showing local comments.',
                           ),
                           TextButton(
                             onPressed: _loadFromApi,
-                            child: const Text('Coba lagi'),
+                            child: const Text('Try again'),
                           ),
                         ],
                       ),
@@ -477,7 +477,7 @@ class _RecipeSelectorHeader extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Pilih Resep untuk Diskusi',
+            'Choose a Recipe to Discuss',
             style: TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.w700,

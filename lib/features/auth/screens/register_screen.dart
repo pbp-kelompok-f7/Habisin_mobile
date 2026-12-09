@@ -43,7 +43,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
       });
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Registrasi berhasil. Silakan login.')),
+        const SnackBar(content: Text('Registration successful. Please log in.')),
       );
       Navigator.pop(context);
     } on AuthException catch (e) {
@@ -82,7 +82,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     Align(
                       alignment: Alignment.centerLeft,
                       child: IconButton(
-                        tooltip: 'Kembali',
+                        tooltip: 'Back',
                         icon: Icon(Icons.arrow_back, color: colors.primary),
                         onPressed: () => Navigator.pop(context),
                       ),
@@ -122,7 +122,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       textInputAction: TextInputAction.next,
                       decoration: fieldStyle('Your name'),
                       validator: (v) => (v == null || v.trim().isEmpty)
-                          ? 'Nama wajib diisi'
+                          ? 'Name is required'
                           : null,
                     ),
                     const SizedBox(height: 14),
@@ -137,9 +137,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       decoration: fieldStyle('you@example.com'),
                       validator: (v) {
                         final s = v?.trim() ?? '';
-                        if (s.isEmpty) return 'Email wajib diisi';
+                        if (s.isEmpty) return 'Email is required';
                         if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(s)) {
-                          return 'Format email tidak valid';
+                          return 'Invalid email format';
                         }
                         return null;
                       },
@@ -155,7 +155,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       textInputAction: TextInputAction.next,
                       decoration: fieldStyle('At least 8 characters').copyWith(
                         suffixIcon: IconButton(
-                          tooltip: hidePass ? 'Tampilkan' : 'Sembunyikan',
+                          tooltip: hidePass ? 'Show' : 'Hide',
                           icon: Icon(hidePass
                               ? Icons.visibility_outlined
                               : Icons.visibility_off_outlined),
@@ -163,8 +163,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         ),
                       ),
                       validator: (v) {
-                        if (v == null || v.isEmpty) return 'Password wajib diisi';
-                        if (v.length < 8) return 'Minimal 8 karakter';
+                        if (v == null || v.isEmpty) return 'Password is required';
+                        if (v.length < 8) return 'At least 8 characters';
                         return null;
                       },
                     ),
@@ -179,7 +179,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       onFieldSubmitted: (_) => submit(),
                       decoration: fieldStyle('Repeat your password').copyWith(
                         suffixIcon: IconButton(
-                          tooltip: hideConfirm ? 'Tampilkan' : 'Sembunyikan',
+                          tooltip: hideConfirm ? 'Show' : 'Hide',
                           icon: Icon(hideConfirm
                               ? Icons.visibility_outlined
                               : Icons.visibility_off_outlined),
@@ -189,9 +189,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       ),
                       validator: (v) {
                         if (v == null || v.isEmpty) {
-                          return 'Konfirmasi password wajib diisi';
+                          return 'Please confirm your password';
                         }
-                        if (v != passCtrl.text) return 'Password tidak sama';
+                        if (v != passCtrl.text) return 'Passwords do not match';
                         return null;
                       },
                     ),

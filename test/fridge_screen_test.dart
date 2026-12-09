@@ -4,6 +4,7 @@ import 'package:habisin_mobile/features/fridge/screens/fridge_screen.dart';
 import 'package:habisin_mobile/features/auth/services/auth_service.dart';
 import 'package:habisin_mobile/features/fridge/models/fridge_item.dart';
 import 'package:habisin_mobile/features/fridge/services/fridge_service.dart';
+import 'package:habisin_mobile/shared/widgets/screen_header.dart';
 
 Widget wrap(Widget child) => MaterialApp(home: child);
 
@@ -63,8 +64,14 @@ void main() {
       tester,
     ) async {
       await tester.pumpWidget(wrap(const FridgeScreen()));
-      expect(find.text('Kulkas'), findsOneWidget);
-      expect(find.byTooltip('Masuk'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(ScreenHeader),
+          matching: find.text('Fridge'),
+        ),
+        findsOneWidget,
+      );
+      expect(find.byTooltip('Log in'), findsOneWidget);
       expect(find.byType(AppBar), findsNothing);
     });
 

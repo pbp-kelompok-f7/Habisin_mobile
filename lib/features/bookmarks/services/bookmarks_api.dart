@@ -39,18 +39,18 @@ class BookmarksApi {
         _ => throw ArgumentError.value(method),
       }).timeout(const Duration(seconds: 15));
     } on TimeoutException {
-      throw const BookmarkException('Server belum merespons. Coba lagi.');
+      throw const BookmarkException('The server is not responding. Try again.');
     } on http.ClientException {
       throw const BookmarkException(
-        'Tidak bisa terhubung ke server. Coba lagi.',
+        'Could not connect to the server. Try again.',
       );
     }
     if (response.statusCode == 401 || response.statusCode == 403) {
-      throw const BookmarkException('Sesi berakhir. Silakan masuk kembali.');
+      throw const BookmarkException('Session expired. Please log in again.');
     }
     if (response.statusCode < 200 || response.statusCode >= 300) {
       throw const BookmarkException(
-        'Bookmark tidak dapat diproses. Coba lagi.',
+        'Bookmark could not be processed. Try again.',
       );
     }
     if (response.statusCode == 204) return null;
@@ -111,7 +111,7 @@ class BookmarksApi {
   ) async {
     final id = int.tryParse(recipe.id);
     if (id == null || id < 1) {
-      throw const BookmarkException('ID resep tidak tersedia.');
+      throw const BookmarkException('Recipe ID is unavailable.');
     }
     final categoryIds = ids.toList();
     final response = await _request(
@@ -122,7 +122,7 @@ class BookmarksApi {
     ) as Map<String, dynamic>;
     if (response['bookmarked'] != categoryIds.isNotEmpty) {
       throw const BookmarkException(
-        'Daftar bookmark sudah berubah. Buka kembali untuk memuat ulang.',
+        'Bookmarks have changed. Reopen to reload.',
       );
     }
   }

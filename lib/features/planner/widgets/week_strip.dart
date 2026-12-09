@@ -1,27 +1,27 @@
 import 'package:flutter/material.dart';
 
 const dayNames = [
-  'Senin',
-  'Selasa',
-  'Rabu',
-  'Kamis',
-  'Jumat',
-  'Sabtu',
-  'Minggu',
+  'Monday',
+  'Tuesday',
+  'Wednesday',
+  'Thursday',
+  'Friday',
+  'Saturday',
+  'Sunday',
 ];
 const _months = [
   'Jan',
   'Feb',
   'Mar',
   'Apr',
-  'Mei',
+  'May',
   'Jun',
   'Jul',
-  'Agu',
+  'Aug',
   'Sep',
-  'Okt',
+  'Oct',
   'Nov',
-  'Des',
+  'Dec',
 ];
 
 DateTime dayOffset(DateTime date, int offset) =>
@@ -72,7 +72,7 @@ class WeekStrip extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    inCurrentWeek ? 'Minggu ini' : 'Pekan yang dipilih',
+                    inCurrentWeek ? 'This week' : 'Selected week',
                     style: TextStyle(
                       fontSize: 12,
                       color: colors.onSurfaceVariant,
@@ -90,14 +90,14 @@ class WeekStrip extends StatelessWidget {
               ),
             ),
             IconButton(
-              tooltip: 'Minggu sebelumnya',
+              tooltip: 'Previous week',
               style: arrowStyle,
               onPressed: onWeek == null ? null : () => onWeek!(-1),
               icon: const Icon(Icons.chevron_left, size: 20),
             ),
             const SizedBox(width: 6),
             IconButton(
-              tooltip: 'Minggu berikutnya',
+              tooltip: 'Next week',
               style: arrowStyle,
               onPressed: onWeek == null ? null : () => onWeek!(1),
               icon: const Icon(Icons.chevron_right, size: 20),
@@ -167,7 +167,7 @@ class _DayButton extends StatelessWidget {
       button: true,
       onTap: onTap,
       label:
-          '$label, ${shortDate(date)}${today ? ", hari ini" : ""}${filled == null ? "" : ", $filled dari 3 waktu makan"}',
+          '$label, ${shortDate(date)}${today ? ", today" : ""}${filled == null ? "" : ", $filled of 3 meals"}',
       child: ExcludeSemantics(
         child: Material(
           color: selected ? colors.primary : Colors.white,

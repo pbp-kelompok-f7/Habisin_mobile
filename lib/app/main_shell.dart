@@ -127,11 +127,11 @@ class _MainShellState extends State<MainShell> {
             ),
             destinations: [
               for (final (icon, label) in [
-                (Icons.kitchen_outlined, 'Kulkas'),
-                (Icons.bookmark_border, 'Bookmark'),
-                (Icons.rice_bowl_outlined, 'Resep'),
-                (Icons.calendar_month_outlined, 'Rencana'),
-                (Icons.assignment_turned_in_outlined, 'Tersimpan'),
+                (Icons.kitchen_outlined, 'Fridge'),
+                (Icons.bookmark_border, 'Bookmarks'),
+                (Icons.rice_bowl_outlined, 'Recipes'),
+                (Icons.calendar_month_outlined, 'Planner'),
+                (Icons.assignment_turned_in_outlined, 'Saved Meals'),
               ])
                 NavigationDestination(
                   icon: Icon(icon, size: 22, color: colors.onSurfaceVariant),

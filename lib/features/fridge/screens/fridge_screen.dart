@@ -181,7 +181,7 @@ class _FridgeScreenState extends State<FridgeScreen> {
                   children: [
                     const Padding(
                       padding: EdgeInsets.fromLTRB(20, 18, 20, 16),
-                      child: ScreenHeader(title: 'Kulkas'),
+                      child: ScreenHeader(title: 'Fridge'),
                     ),
                     Padding(
                       padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
@@ -732,7 +732,7 @@ class _AddItemSheetState extends State<AddItemSheet> {
             textInputAction: TextInputAction.next,
             onChanged: (_) => setState(() {}),
             style: const TextStyle(color: _C.green, fontSize: 16),
-            decoration: decoration(hint: 'e.g. Seledri'),
+            decoration: decoration(hint: 'e.g. Celery'),
           ),
           const SizedBox(height: 16),
           Row(

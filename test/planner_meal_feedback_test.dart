@@ -41,19 +41,19 @@ void main() {
       }
 
       await show(['Wortel']);
-      expect(find.text('Perlu dibeli minggu ini'), findsOneWidget);
-      expect(find.text('1 bahan'), findsOneWidget);
+      expect(find.text('To buy this week'), findsOneWidget);
+      expect(find.text('1 ingredient'), findsOneWidget);
       expect(find.text('Wortel'), findsOneWidget);
       expect(find.text('Bawang'), findsNothing);
       await show([]);
       expect(
-        find.text('Semua bahan yang tercantum sudah ada di kulkasmu.'),
+        find.text('All listed ingredients are already in your fridge.'),
         findsOneWidget,
       );
       await show(null);
-      expect(find.text('Bahan menu minggu ini'), findsOneWidget);
+      expect(find.text('This week\'s ingredients'), findsOneWidget);
       expect(find.text('Bawang'), findsOneWidget);
-      expect(find.text('2 bahan'), findsOneWidget);
+      expect(find.text('2 ingredients'), findsOneWidget);
     },
   );
 
@@ -66,11 +66,11 @@ void main() {
         home: PlannerScreen(weeks: plans, recipeToSchedule: recipe),
       ),
     );
-    await tap(tester, find.text('Rab'));
-    await tap(tester, find.byTooltip('Jadwalkan Sarapan'));
-    await tap(tester, find.byTooltip('Jadwalkan Makan malam'));
+    await tap(tester, find.text('Wed'));
+    await tap(tester, find.byTooltip('Schedule Breakfast'));
+    await tap(tester, find.byTooltip('Schedule Dinner'));
     expect(plans.values.single.total, 2);
-    await tap(tester, find.text('Urungkan'));
+    await tap(tester, find.text('Undo'));
     expect(plans.values.single.mealFor(2, MealSlot.breakfast), recipe);
     expect(plans.values.single.mealFor(2, MealSlot.dinner), isNull);
   });
@@ -92,15 +92,15 @@ void main() {
             ),
           );
           await tester.pumpAndSettle();
-          await tap(tester, find.text('Rab'));
-          await tap(tester, find.byTooltip('Jadwalkan Sarapan'));
-          await tap(tester, find.text('Urungkan'));
+          await tap(tester, find.text('Wed'));
+          await tap(tester, find.byTooltip('Schedule Breakfast'));
+          await tap(tester, find.text('Undo'));
           expect(stored, isFalse);
-          await tap(tester, find.byTooltip('Jadwalkan Sarapan'));
+          await tap(tester, find.byTooltip('Schedule Breakfast'));
           final oldUndo = tester
               .widget<SnackBarAction>(find.byType(SnackBarAction))
               .onPressed;
-          await tap(tester, find.byTooltip('Perbarui jadwal'));
+          await tap(tester, find.byTooltip('Update schedule'));
           oldUndo();
           expect(stored, isTrue);
           expect(writes, ['PUT', 'DELETE', 'PUT']);
@@ -154,26 +154,26 @@ void main() {
             home: PlannerScreen(weeks: plans, recipeToSchedule: recipe),
           ),
         );
-        await tap(tester, find.text('Rab'));
-        await tap(tester, find.byTooltip('Jadwalkan Sarapan'));
+        await tap(tester, find.text('Wed'));
+        await tap(tester, find.byTooltip('Schedule Breakfast'));
         final oldDay = tester
             .widget<SnackBarAction>(find.byType(SnackBarAction))
             .onPressed;
-        await tap(tester, find.text('Kam'));
+        await tap(tester, find.text('Thu'));
         oldDay();
         expect(plans.values.single.total, 1);
-        expect(find.text('Urungkan'), findsNothing);
+        expect(find.text('Undo'), findsNothing);
 
-        await tap(tester, find.byTooltip('Jadwalkan Makan siang'));
+        await tap(tester, find.byTooltip('Schedule Lunch'));
         final oldWeek = tester
             .widget<SnackBarAction>(find.byType(SnackBarAction))
             .onPressed;
-        await tap(tester, find.byTooltip('Minggu berikutnya'));
+        await tap(tester, find.byTooltip('Next week'));
         oldWeek();
         expect(plans.values.first.total, 2);
         expect(plans.values.last.total, 0);
 
-        await tap(tester, find.byTooltip('Jadwalkan Makan malam'));
+        await tap(tester, find.byTooltip('Schedule Dinner'));
         final oldUser = tester
             .widget<SnackBarAction>(find.byType(SnackBarAction))
             .onPressed;

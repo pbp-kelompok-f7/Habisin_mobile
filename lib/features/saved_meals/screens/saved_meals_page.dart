@@ -9,7 +9,7 @@ import '../widgets/saved_meals_sheets.dart';
 import '../widgets/saved_meals_tab_switcher.dart';
 import 'package:habisin_mobile/shared/widgets/screen_header.dart';
 
-/// Main Saved Meals & History page (`Masakan Tersimpan`).
+/// Main Saved Meals & History page (`Saved Meals`).
 ///
 /// Switches in-place between `Tersimpan` and `Riwayat` so marking a meal as
 /// cooked, editing notes, or deleting/undoing history updates the impact
@@ -113,7 +113,7 @@ class _SavedMealsPageState extends State<SavedMealsPage> {
     });
 
     _showFloatingBanner(
-      message: '\u201c${newMeal.recipeName}\u201d ditambahkan ke Tersimpan.',
+      message: '\u201c${newMeal.recipeName}\u201d added to Saved Meals.',
     );
   }
 
@@ -153,7 +153,7 @@ class _SavedMealsPageState extends State<SavedMealsPage> {
     });
 
     _showFloatingBanner(
-      message: '\u201c${meal.recipeName}\u201d disimpan ke Riwayat.',
+      message: '\u201c${meal.recipeName}\u201d saved to History.',
     );
   }
 
@@ -186,8 +186,8 @@ class _SavedMealsPageState extends State<SavedMealsPage> {
     });
 
     _showFloatingBanner(
-      message: '\u201c${meal.recipeName}\u201d dihapus dari Riwayat.',
-      actionLabel: 'Urungkan',
+      message: '\u201c${meal.recipeName}\u201d removed from History.',
+      actionLabel: 'Undo',
       onAction: () {
         if (!mounted) return;
         setState(() {
@@ -276,7 +276,7 @@ class _SavedMealsPageState extends State<SavedMealsPage> {
               keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
               padding: const EdgeInsets.fromLTRB(20, 18, 20, 32),
               children: [
-                const ScreenHeader(title: 'Masakan Tersimpan'),
+                const ScreenHeader(title: 'Saved Meals'),
                 const SizedBox(height: 16),
                 MetricsSummarySection(metrics: metrics),
                 const SizedBox(height: 16),
@@ -302,8 +302,8 @@ class _SavedMealsPageState extends State<SavedMealsPage> {
                         }),
                         decoration: InputDecoration(
                           hintText: isSavedTab
-                              ? 'Cari masakan tersimpan'
-                              : 'Cari riwayat',
+                              ? 'Search saved meals'
+                              : 'Search history',
                           hintStyle: TextStyle(
                             fontSize: 14,
                             color: colors.onSurfaceVariant,
@@ -316,7 +316,7 @@ class _SavedMealsPageState extends State<SavedMealsPage> {
                           suffixIcon: activeQuery.isEmpty
                               ? null
                               : IconButton(
-                                  tooltip: 'Hapus pencarian',
+                                  tooltip: 'Clear search',
                                   onPressed: () {
                                     activeController.clear();
                                     setState(() {
@@ -368,7 +368,7 @@ class _SavedMealsPageState extends State<SavedMealsPage> {
                         width: 44,
                         height: 44,
                         child: IconButton(
-                          tooltip: 'Tambah masakan',
+                          tooltip: 'Add meal',
                           onPressed: _openAddMealSheet,
                           style: IconButton.styleFrom(
                             backgroundColor: colors.primary,
@@ -385,10 +385,10 @@ class _SavedMealsPageState extends State<SavedMealsPage> {
                 if (visibleMeals.isEmpty)
                   _EmptyMealsCard(
                     message: activeQuery.trim().isNotEmpty
-                        ? 'Tidak ada masakan yang cocok.'
+                        ? 'No matching meals.'
                         : isSavedTab
-                            ? 'Belum ada masakan tersimpan.'
-                            : 'Belum ada riwayat masakan.',
+                            ? 'No saved meals yet.'
+                            : 'No cooking history yet.',
                   )
                 else if (isSavedTab)
                   ...visibleMeals.map(

@@ -36,7 +36,7 @@ void main() {
         'display_name': 'Amelinda Fedora',
         'initials': 'AF',
       },
-      'content': 'Ganti seledri pakai daun bawang tetap enak!',
+      'content': 'Replace seledri pakai daun bawang tetap enak!',
       'created_at': '2026-11-20T14:00:00Z',
       'time_ago': '5 mins ago',
       'like_count': 4,
@@ -96,8 +96,8 @@ void main() {
     await tap(find.byKey(const Key('delete-comment-1000')));
     expect(find.text('Bumbu bawang putihnya pas banget!'), findsNothing);
 
-    // Switch to empty recipe chip ("Omelet Bayam Keju")
-    await tap(find.text('Omelet Bayam Keju'));
+    // Switch to empty recipe chip ("Spinach Cheese Omelet")
+    await tap(find.text('Spinach Cheese Omelet'));
     expect(
       find.text(
         'No comments yet. Be the first to share tips for this recipe!',

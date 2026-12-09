@@ -207,8 +207,8 @@ class _MyHomePageState extends State<MyHomePage> {
     if (_recipesFuture == null) {
       return const _Notice(
         icon: Icons.search,
-        title: 'Mulai cari resep',
-        message: 'Ketik nama resep atau bahan, atau pilih bahan dari kulkasmu.',
+        title: 'Start searching for recipes',
+        message: 'Type a recipe or ingredient name, or pick ingredients from your fridge.',
       );
     }
     return FutureBuilder<RecipePage>(
@@ -226,12 +226,12 @@ class _MyHomePageState extends State<MyHomePage> {
           if (error is ApiException &&
               (error.statusCode == 401 || error.statusCode == 403)) {
             final action = AuthService.instance.isLoggedIn
-                ? 'Masuk lagi'
-                : 'Masuk';
+                ? 'Log in again'
+                : 'Log in';
             return _Notice(
               icon: Icons.lock_outline,
-              title: '$action untuk mencari resep',
-              message: 'Pencarianmu akan dilanjutkan setelah masuk.',
+              title: '$action to search for recipes',
+              message: 'Your search will continue after you log in.',
               actions: [
                 FilledButton.icon(
                   onPressed: _signInForSearch,
@@ -243,13 +243,13 @@ class _MyHomePageState extends State<MyHomePage> {
           }
           return _Notice(
             icon: Icons.cloud_off_outlined,
-            title: 'Gagal memuat resep',
+            title: 'Failed to load recipes',
             message: describeError(snapshot.error),
             actions: [
               FilledButton.icon(
                 onPressed: _reload,
                 icon: const Icon(Icons.refresh),
-                label: const Text('Coba lagi'),
+                label: const Text('Try again'),
               ),
             ],
           );
@@ -272,12 +272,12 @@ class _MyHomePageState extends State<MyHomePage> {
     final colors = Theme.of(context).colorScheme;
     return _Notice(
       icon: Icons.search_off,
-      title: 'Belum ada resep yang cocok',
-      message: 'Coba bahan lain dari kulkas atau kata kunci lain.',
+      title: 'No matching recipes yet',
+      message: 'Try other fridge ingredients or different keywords.',
       actions: [
         FilledButton(
           onPressed: clearFilters,
-          child: const Text('Hapus filter'),
+          child: const Text('Clear filters'),
         ),
         if (widget.onOpenFridge != null)
           OutlinedButton(
@@ -287,7 +287,7 @@ class _MyHomePageState extends State<MyHomePage> {
               foregroundColor: colors.onSurface,
               side: BorderSide(color: colors.outlineVariant),
             ),
-            child: const Text('Perbarui kulkas'),
+            child: const Text('Update fridge'),
           ),
       ],
     );
@@ -310,7 +310,7 @@ class _MyHomePageState extends State<MyHomePage> {
                     ScrollViewKeyboardDismissBehavior.onDrag,
                 padding: const EdgeInsets.fromLTRB(20, 18, 20, 32),
                 children: [
-                  const ScreenHeader(title: 'Resep'),
+                  const ScreenHeader(title: 'Recipes'),
                   const SizedBox(height: 16),
                   _SearchField(
                     controller: _search,
@@ -395,7 +395,7 @@ class _RecipeList extends StatelessWidget {
                       dimension: 18,
                       child: CircularProgressIndicator(strokeWidth: 2),
                     )
-                  : const Text('Muat lebih banyak'),
+                  : const Text('Load more'),
             ),
           ),
         ],
@@ -428,9 +428,9 @@ class _SearchField extends StatelessWidget {
       onChanged: onChanged,
       onSubmitted: (_) => onSearch(),
       decoration: InputDecoration(
-        hintText: 'Cari resep atau bahan',
+        hintText: 'Search recipes or ingredients',
         prefixIcon: IconButton(
-          tooltip: 'Cari resep',
+          tooltip: 'Search recipes',
           icon: const Icon(Icons.search),
           onPressed: onSearch,
         ),
@@ -451,7 +451,7 @@ class _MatchesHeader extends StatelessWidget {
     return Semantics(
       header: true,
       child: Text(
-        'Cocok dengan kulkasmu',
+        'Matches your fridge',
         style: TextStyle(
           color: Theme.of(context).colorScheme.onSurface,
           fontSize: 22,
@@ -555,7 +555,7 @@ class _CantFindCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Belum ketemu yang pas?',
+                  'Haven\'t found the right one?',
                   style: TextStyle(
                     color: colors.onSurface,
                     fontWeight: FontWeight.w800,
@@ -563,7 +563,7 @@ class _CantFindCard extends StatelessWidget {
                   ),
                 ),
                 Text(
-                  'Tambahkan bahan lain ke kulkasmu!',
+                  'Add more ingredients to your fridge!',
                   style: TextStyle(
                     color: colors.onSurfaceVariant,
                     fontSize: 13,
@@ -573,7 +573,7 @@ class _CantFindCard extends StatelessWidget {
             ),
           ),
           IconButton.filled(
-            tooltip: 'Buka kulkas',
+            tooltip: 'Open fridge',
             onPressed: onTap,
             icon: const Icon(Icons.arrow_forward),
           ),
@@ -608,20 +608,20 @@ class _AddIngredientDialogState extends State<_AddIngredientDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text('Tambah bahan'),
+      title: const Text('Add ingredient'),
       content: TextField(
         controller: _controller,
         autofocus: true,
         textInputAction: TextInputAction.done,
         onSubmitted: (_) => submit(),
-        decoration: const InputDecoration(labelText: 'Nama bahan'),
+        decoration: const InputDecoration(labelText: 'Ingredient name'),
       ),
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('Batal'),
+          child: const Text('Cancel'),
         ),
-        FilledButton(onPressed: submit, child: const Text('Tambah')),
+        FilledButton(onPressed: submit, child: const Text('Add')),
       ],
     );
   }

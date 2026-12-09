@@ -35,18 +35,18 @@ Future<List<RecipeComment>> fetchRecipeComments(
       .get(endpoint, headers: _headers(token: token))
       .timeout(const Duration(seconds: 8));
   if (response.statusCode != 200) {
-    throw http.ClientException('Komentar tidak tersedia.', endpoint);
+    throw http.ClientException('Comments are unavailable.', endpoint);
   }
   final body = jsonDecode(utf8.decode(response.bodyBytes));
   if (body is! Map || body['comments'] is! List) {
-    throw const FormatException('Format daftar komentar tidak sesuai.');
+    throw const FormatException('Invalid comment list format.');
   }
   return [
     for (final item in body['comments'] as List)
       if (item is Map<String, dynamic>)
         RecipeComment.fromJson(item)
       else
-        throw const FormatException('Format komentar tidak sesuai.'),
+        throw const FormatException('Invalid comment format.'),
   ];
 }
 
@@ -68,11 +68,11 @@ Future<RecipeComment> postRecipeComment(
       )
       .timeout(const Duration(seconds: 8));
   if (response.statusCode != 200 && response.statusCode != 201) {
-    throw http.ClientException('Gagal mengirim komentar.', endpoint);
+    throw http.ClientException('Failed to send comment.', endpoint);
   }
   final body = jsonDecode(utf8.decode(response.bodyBytes));
   if (body is! Map || body['comment'] is! Map<String, dynamic>) {
-    throw const FormatException('Format respons komentar tidak sesuai.');
+    throw const FormatException('Invalid comment response format.');
   }
   return RecipeComment.fromJson(body['comment'] as Map<String, dynamic>);
 }
@@ -90,11 +90,11 @@ Future<RecipeComment> toggleCommentLike(
       .post(endpoint, headers: _headers(token: token))
       .timeout(const Duration(seconds: 8));
   if (response.statusCode != 200) {
-    throw http.ClientException('Gagal memperbarui suka komentar.', endpoint);
+    throw http.ClientException('Failed to update comment like.', endpoint);
   }
   final body = jsonDecode(utf8.decode(response.bodyBytes));
   if (body is! Map || body['comment'] is! Map<String, dynamic>) {
-    throw const FormatException('Format respons like tidak sesuai.');
+    throw const FormatException('Invalid like response format.');
   }
   return RecipeComment.fromJson(body['comment'] as Map<String, dynamic>);
 }
@@ -112,6 +112,6 @@ Future<void> deleteRecipeComment(
       .delete(endpoint, headers: _headers(token: token))
       .timeout(const Duration(seconds: 8));
   if (response.statusCode != 200 && response.statusCode != 204) {
-    throw http.ClientException('Gagal menghapus komentar.', endpoint);
+    throw http.ClientException('Failed to delete comment.', endpoint);
   }
 }

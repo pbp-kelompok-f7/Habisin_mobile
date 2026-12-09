@@ -82,7 +82,7 @@ void main() {
           ),
         );
         if (byIngredient) {
-          await tester.tap(find.widgetWithText(ActionChip, 'Tambah'));
+          await tester.tap(find.widgetWithText(ActionChip, 'Add'));
           await tester.pumpAndSettle();
           await tester.enterText(
             find.descendant(
@@ -91,7 +91,7 @@ void main() {
             ),
             'sesame',
           );
-          await tester.tap(find.widgetWithText(FilledButton, 'Tambah'));
+          await tester.tap(find.widgetWithText(FilledButton, 'Add'));
         } else {
           await tester.enterText(find.byType(TextField), 'teriyaki');
           await tester.testTextInput.receiveAction(TextInputAction.search);
@@ -99,7 +99,7 @@ void main() {
         await tester.pumpAndSettle();
         final signIn = find.widgetWithText(
           FilledButton,
-          guest ? 'Masuk' : 'Masuk lagi',
+          guest ? 'Log in' : 'Log in again',
         );
         await tester.scrollUntilVisible(
           signIn,

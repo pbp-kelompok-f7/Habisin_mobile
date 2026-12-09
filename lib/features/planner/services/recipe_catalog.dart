@@ -25,7 +25,7 @@ Future<List<MealRecipe>> fetchPlannerRecipes([Uri? catalogUrl]) {
 Future<List<MealRecipe>> fetchSavedPlannerRecipes() async {
   final auth = AuthService.instance;
   if (!auth.isLoggedIn) {
-    throw AuthException('Masuk untuk melihat resep tersimpan.');
+    throw AuthException('Log in to see saved recipes.');
   }
   return _fetchRecipes(
     ApiConfig.endpoint('/api/meals-planner/saved-recipes/'),
@@ -41,7 +41,7 @@ Future<List<MealRecipe>> _fetchRecipes(
       .get(endpoint, headers: headers)
       .timeout(const Duration(seconds: 8));
   if (response.statusCode != 200) {
-    throw http.ClientException('Daftar resep tidak tersedia.', endpoint);
+    throw http.ClientException('Recipe list is unavailable.', endpoint);
   }
   return _decodeCatalog(utf8.decode(response.bodyBytes));
 }
@@ -49,14 +49,14 @@ Future<List<MealRecipe>> _fetchRecipes(
 List<MealRecipe> _decodeCatalog(String data) {
   final body = jsonDecode(data);
   if (body is! Map || body['recipes'] is! List) {
-    throw const FormatException('Format katalog tidak sesuai.');
+    throw const FormatException('Invalid catalog format.');
   }
   return [
     for (final item in body['recipes'] as List)
       if (item is Map<String, dynamic>)
         MealRecipe.fromJson(item)
       else
-        throw const FormatException('Format resep tidak sesuai.'),
+        throw const FormatException('Invalid recipe format.'),
   ];
 }
 

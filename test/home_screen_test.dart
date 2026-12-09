@@ -203,9 +203,9 @@ void main() {
     AuthService.instance.token = null;
     await pumpHome(tester);
 
-    expect(find.text('Masuk untuk mencari resep'), findsNothing);
+    expect(find.text('Log in to search for recipes'), findsNothing);
     expect(find.byType(FilterChip), findsNothing);
-    expect(find.widgetWithText(ActionChip, 'Tambah'), findsOneWidget);
+    expect(find.widgetWithText(ActionChip, 'Add'), findsOneWidget);
 
     await search(tester, 'chicken');
     expect(find.text('Teriyaki Chicken Casserole'), findsOneWidget);
@@ -214,7 +214,7 @@ void main() {
 
   testWidgets('Logged-in users start with a search prompt', (tester) async {
     await pumpHome(tester);
-    expect(find.text('Mulai cari resep'), findsOneWidget);
+    expect(find.text('Start searching for recipes'), findsOneWidget);
     expect(backend.requests, isEmpty);
   });
 
@@ -235,7 +235,7 @@ void main() {
 
     await tester.enterText(field, '');
     await tester.pumpAndSettle();
-    expect(find.text('Mulai cari resep'), findsOneWidget);
+    expect(find.text('Start searching for recipes'), findsOneWidget);
     expect(backend.requests, hasLength(1));
   });
 
@@ -244,7 +244,7 @@ void main() {
     (tester) async {
       await pumpHome(tester);
       await tester.enterText(find.byType(TextField), 'chicken');
-      await tester.tap(find.byTooltip('Cari resep'));
+      await tester.tap(find.byTooltip('Search recipes'));
       await tester.pump();
       expect(backend.requests.single.url.queryParameters['q'], 'chicken');
       await tester.pump(const Duration(seconds: 1));
@@ -264,17 +264,17 @@ void main() {
     expect(request.headers['Authorization'], 'Token test-token');
 
     await scrollTo(tester, find.text('Teriyaki Chicken Casserole'));
-    expect(find.text('2/3 di kulkas'), findsOneWidget);
-    expect(find.text('Kurang: Soy Sauce'), findsOneWidget);
+    expect(find.text('2/3 in fridge'), findsOneWidget);
+    expect(find.text('Missing: Soy Sauce'), findsOneWidget);
 
-    await scrollTo(tester, find.text('Muat lebih banyak'));
-    await tester.tap(find.text('Muat lebih banyak'));
+    await scrollTo(tester, find.text('Load more'));
+    await tester.tap(find.text('Load more'));
     await tester.pumpAndSettle();
 
     expect(backend.requests.last.url.queryParameters['page'], '2');
     expect(find.text('Chicken Soup'), findsOneWidget);
     expect(find.text('Teriyaki Chicken Casserole'), findsOneWidget);
-    expect(find.text('Muat lebih banyak'), findsNothing);
+    expect(find.text('Load more'), findsNothing);
   });
 
   testWidgets('Fridge chips filter by ingredient and sit in one row', (
@@ -283,8 +283,8 @@ void main() {
     var opened = false;
     await pumpHome(tester, onOpenFridge: () => opened = true);
 
-    final chicken = find.widgetWithText(FilterChip, 'Chicken · 2 hari');
-    final eggs = find.widgetWithText(FilterChip, 'Eggs · 5 hari');
+    final chicken = find.widgetWithText(FilterChip, 'Chicken · 2 days');
+    final eggs = find.widgetWithText(FilterChip, 'Eggs · 5 days');
     expect(tester.getTopLeft(chicken).dy, tester.getTopLeft(eggs).dy);
     expect(tester.widget<FilterChip>(chicken).selected, isFalse);
 
@@ -295,7 +295,7 @@ void main() {
       'chicken',
     ]);
 
-    await tester.tap(find.text('Kelola'));
+    await tester.tap(find.text('Manage'));
     expect(opened, isTrue);
   });
 
@@ -306,12 +306,12 @@ void main() {
     await pumpHome(tester);
     await search(tester, 'sushi');
 
-    await scrollTo(tester, find.text('Belum ada resep yang cocok'));
-    await tester.tap(find.text('Hapus filter'));
+    await scrollTo(tester, find.text('No matching recipes yet'));
+    await tester.tap(find.text('Clear filters'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Belum ada resep yang cocok'), findsNothing);
-    expect(find.text('Mulai cari resep'), findsOneWidget);
+    expect(find.text('No matching recipes yet'), findsNothing);
+    expect(find.text('Start searching for recipes'), findsOneWidget);
   });
 
   testWidgets('Server errors show a message and can be retried', (
@@ -321,11 +321,11 @@ void main() {
     await pumpHome(tester);
     await search(tester, 'chicken');
 
-    await scrollTo(tester, find.text('Gagal memuat resep'));
+    await scrollTo(tester, find.text('Failed to load recipes'));
     expect(find.textContaining('(500)'), findsOneWidget);
 
     backend.listStatus = 200;
-    await tester.tap(find.text('Coba lagi'));
+    await tester.tap(find.text('Try again'));
     await tester.pumpAndSettle();
     expect(backend.requests, hasLength(2));
     await scrollTo(tester, find.text('Teriyaki Chicken Casserole'));
@@ -338,16 +338,16 @@ void main() {
     await pumpHome(tester, store: store);
     await search(tester, 'chicken');
 
-    final save = find.byTooltip('Simpan Teriyaki Chicken Casserole');
+    final save = find.byTooltip('Save Teriyaki Chicken Casserole');
     await scrollTo(tester, save);
     await tester.tap(save);
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(CheckboxListTile, 'Sarapan'));
+    await tester.tap(find.widgetWithText(CheckboxListTile, 'Breakfast'));
     await tester.pump();
-    await tester.tap(find.widgetWithText(FilledButton, 'Simpan ke 1 daftar'));
+    await tester.tap(find.widgetWithText(FilledButton, 'Save to 1 list'));
     await tester.pumpAndSettle();
 
-    final breakfast = store.categories.firstWhere((c) => c.name == 'Sarapan');
+    final breakfast = store.categories.firstWhere((c) => c.name == 'Breakfast');
     expect(breakfast.recipes.map((r) => r.id), contains('52772'));
     expect(find.byIcon(Icons.favorite), findsOneWidget);
   });
@@ -365,24 +365,24 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(backend.requests.last.url.path, '/api/discovery/recipes/52772/');
-    expect(find.text('Resep'), findsOneWidget);
-    expect(find.text('2 dari 3 bahan ada di kulkasmu'), findsOneWidget);
-    expect(find.text('Kurang 1 lagi: Soy Sauce'), findsOneWidget);
+    expect(find.text('Recipe'), findsOneWidget);
+    expect(find.text('2 of 3 ingredients are in your fridge'), findsOneWidget);
+    expect(find.text('1 more needed: Soy Sauce'), findsOneWidget);
     expect(find.text('3/4 cup'), findsOneWidget);
-    expect(find.text('+ Kurang'), findsOneWidget);
+    expect(find.text('+ Missing'), findsOneWidget);
     await scrollTo(tester, find.text('Bake it.'));
 
-    await tester.tap(find.byTooltip('Simpan ke daftar'));
+    await tester.tap(find.byTooltip('Save to list'));
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(CheckboxListTile, 'Sarapan'));
+    await tester.tap(find.widgetWithText(CheckboxListTile, 'Breakfast'));
     await tester.pump();
-    await tester.tap(find.text('Simpan ke 1 daftar'));
+    await tester.tap(find.text('Save to 1 list'));
     await tester.pumpAndSettle();
     expect(find.byIcon(Icons.bookmark), findsOneWidget);
 
-    await tester.tap(find.text('Masak resep ini'));
+    await tester.tap(find.text('Cook this recipe'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Lihat di Tersimpan'));
+    await tester.tap(find.text('View in Saved Meals'));
     await tester.pumpAndSettle();
     expect(openedSaved, isTrue);
     expect(find.byType(RecipeDetailScreen), findsNothing);
@@ -400,8 +400,8 @@ void main() {
     await tester.tap(card);
     await tester.pumpAndSettle();
 
-    expect(find.text('Resep tidak ditemukan.'), findsOneWidget);
-    expect(find.text('Coba lagi'), findsOneWidget);
+    expect(find.text('Recipe not found.'), findsOneWidget);
+    expect(find.text('Try again'), findsOneWidget);
   });
 
   Future<void> openDetailPlanner(WidgetTester tester) async {
@@ -420,7 +420,7 @@ void main() {
     expect(find.byType(RecipeDetailScreen), findsOneWidget);
     expect(find.byType(NavigationBar).hitTestable(), findsNothing);
 
-    await tester.tap(find.text('Rencanakan'));
+    await tester.tap(find.text('Plan'));
     await tester.pumpAndSettle();
     expect(find.byType(RecipeDetailScreen), findsNothing);
     final bar = tester.widget<NavigationBar>(find.byType(NavigationBar));
@@ -440,9 +440,9 @@ void main() {
     final planner = PlannerBackend();
     await http.runWithClient(() async {
       await openDetailPlanner(tester);
-      await tap(tester, find.byTooltip('Minggu berikutnya'));
-      await tap(tester, find.text('Rab'));
-      await tap(tester, find.byTooltip('Jadwalkan Makan malam'));
+      await tap(tester, find.byTooltip('Next week'));
+      await tap(tester, find.text('Wed'));
+      await tap(tester, find.byTooltip('Schedule Dinner'));
 
       final firstMonday = DateTime.parse(planner.weekReads.first);
       final wednesday = firstMonday.add(const Duration(days: 9));
@@ -451,11 +451,11 @@ void main() {
       expect(write.url.path, '/api/meals-planner/menu/$date/dinner/');
       expect(jsonDecode(write.body), {'recipe': 'mealdb:52772'});
       expect(find.text('Teriyaki tersimpan di Django'), findsOneWidget);
-      expect(find.text('1 dari 21 waktu makan'), findsOneWidget);
+      expect(find.text('1 of 21 meals'), findsOneWidget);
 
       final displayedWeek = planner.weekReads.last;
       final readCount = planner.weekReads.length;
-      await tap(tester, find.byTooltip('Perbarui jadwal'));
+      await tap(tester, find.byTooltip('Update schedule'));
       expect(planner.weekReads.length, readCount + 1);
       expect(planner.weekReads.last, displayedWeek);
       expect(find.text('Teriyaki tersimpan di Django'), findsOneWidget);
@@ -469,25 +469,25 @@ void main() {
     final planner = PlannerBackend(dinner: 'Menu lama', rejectWrite: true);
     await http.runWithClient(() async {
       await openDetailPlanner(tester);
-      await tap(tester, find.text('Rab'));
-      await tap(tester, find.byTooltip('Ganti Makan malam'));
+      await tap(tester, find.text('Wed'));
+      await tap(tester, find.byTooltip('Replace Dinner'));
       final dialog = find.byType(AlertDialog);
       expect(dialog, findsOneWidget);
       await tap(
         tester,
-        find.descendant(of: dialog, matching: find.text('Batal')),
+        find.descendant(of: dialog, matching: find.text('Cancel')),
       );
       expect(planner.writes, isEmpty);
       expect(find.text('Menu lama'), findsOneWidget);
 
-      await tap(tester, find.byTooltip('Ganti Makan malam'));
+      await tap(tester, find.byTooltip('Replace Dinner'));
       await tap(
         tester,
-        find.descendant(of: dialog, matching: find.text('Ganti menu')),
+        find.descendant(of: dialog, matching: find.text('Replace meal')),
       );
       expect(planner.writes, hasLength(1));
       expect(
-        find.text('Tanggal atau resep ini tidak tersedia.'),
+        find.text('This date or recipe is unavailable.'),
         findsOneWidget,
       );
       expect(find.text('Menu lama'), findsOneWidget);
@@ -502,17 +502,17 @@ void main() {
     final planner = PlannerBackend();
     await http.runWithClient(() async {
       await openDetailPlanner(tester);
-      await tap(tester, find.text('Rab'));
-      await tap(tester, find.byTooltip('Jadwalkan Makan malam'));
+      await tap(tester, find.text('Wed'));
+      await tap(tester, find.byTooltip('Schedule Dinner'));
       expect(find.text('Teriyaki Chicken Casserole'), findsOneWidget);
-      expect(find.text('1 dari 21 waktu makan'), findsOneWidget);
+      expect(find.text('1 of 21 meals'), findsOneWidget);
       await tester.pumpWidget(const SizedBox());
       await tester.pumpWidget(
         MaterialApp(home: MainShell(discoveryApi: backend.api)),
       );
-      await tap(tester, find.text('Rencana'));
-      await tap(tester, find.text('Rab'));
-      expect(find.text('0 dari 21 waktu makan'), findsOneWidget);
+      await tap(tester, find.text('Planner'));
+      await tap(tester, find.text('Wed'));
+      expect(find.text('0 of 21 meals'), findsOneWidget);
       expect(find.text('Teriyaki Chicken Casserole'), findsNothing);
       expect(planner.writes, isEmpty);
       expect(planner.weekReads, isEmpty);
@@ -526,10 +526,10 @@ void main() {
       final planner = PlannerBackend();
       await http.runWithClient(() async {
         await openDetailPlanner(tester);
-        await tap(tester, find.text('Batal'));
-        expect(find.byTooltip('Jadwalkan Sarapan'), findsNothing);
-        expect(find.byTooltip('Tambah Sarapan'), findsOneWidget);
-        expect(find.text('0 dari 21 waktu makan'), findsOneWidget);
+        await tap(tester, find.text('Cancel'));
+        expect(find.byTooltip('Schedule Breakfast'), findsNothing);
+        expect(find.byTooltip('Add Breakfast'), findsOneWidget);
+        expect(find.text('0 of 21 meals'), findsOneWidget);
         expect(planner.writes, isEmpty);
         await tester.pumpWidget(const SizedBox());
       }, () => MockClient(planner.handle));

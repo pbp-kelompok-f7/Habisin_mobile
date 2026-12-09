@@ -59,15 +59,15 @@ class ScreenHeader extends StatelessWidget {
           listenable: auth,
           builder: (context, _) => auth.isLoggedIn
               ? PopupMenuButton<String>(
-                  tooltip: 'Akun',
+                  tooltip: 'Account',
                   icon: avatar,
                   onSelected: (_) => auth.logout(),
                   itemBuilder: (_) => const [
-                    PopupMenuItem(value: 'logout', child: Text('Keluar')),
+                    PopupMenuItem(value: 'logout', child: Text('Log out')),
                   ],
                 )
               : IconButton(
-                  tooltip: 'Masuk',
+                  tooltip: 'Log in',
                   onPressed: () => _signIn(context),
                   icon: avatar,
                 ),

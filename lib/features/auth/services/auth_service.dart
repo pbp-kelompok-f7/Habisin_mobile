@@ -46,7 +46,7 @@ class AuthService extends ChangeNotifier {
       ),
     );
     if (res.statusCode != 200) {
-      throw AuthException(parseErrors(res, 'Email atau password salah.'));
+      throw AuthException(parseErrors(res, 'Incorrect email or password.'));
     }
     final data = jsonDecode(res.body) as Map<String, dynamic>;
     profile = data['profile'] as Map<String, dynamic>?;
@@ -62,7 +62,7 @@ class AuthService extends ChangeNotifier {
       ),
     );
     if (res.statusCode != 201) {
-      throw AuthException(parseErrors(res, 'Registrasi gagal.'));
+      throw AuthException(parseErrors(res, 'Registration failed.'));
     }
   }
 
@@ -79,7 +79,7 @@ class AuthService extends ChangeNotifier {
     try {
       return await call().timeout(const Duration(seconds: 15));
     } on Exception {
-      throw AuthException('Tidak bisa terhubung ke server. Coba lagi.');
+      throw AuthException('Could not connect to the server. Try again.');
     }
   }
 
