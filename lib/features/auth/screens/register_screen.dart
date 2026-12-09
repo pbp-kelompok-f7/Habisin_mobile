@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:habisin_mobile/features/auth/screens/login_screen.dart';
 import 'package:habisin_mobile/features/auth/services/auth_service.dart';
 
 class RegisterScreen extends StatefulWidget {
@@ -28,6 +29,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
     super.dispose();
   }
 
+  void _goToLogin() {
+    Navigator.pushReplacement(
+      context,
+      MaterialPageRoute(builder: (_) => const LoginScreen()),
+    );
+  }
+
   Future<void> submit() async {
     if (!formKey.currentState!.validate()) return;
     setState(() {
@@ -45,7 +53,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Registration successful. Please log in.')),
       );
-      Navigator.pop(context);
+      _goToLogin();
     } on AuthException catch (e) {
       if (mounted) setState(() => error = e.message);
     } finally {
@@ -53,25 +61,57 @@ class _RegisterScreenState extends State<RegisterScreen> {
     }
   }
 
-  InputDecoration fieldStyle(String hint) => InputDecoration(
-        hintText: hint,
-        filled: true,
-        fillColor: Colors.white,
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(10),
-          borderSide: BorderSide.none,
+  InputDecoration fieldStyle(
+    String hint, {
+    Widget? suffixIcon,
+    bool hasError = false,
+  }) {
+    return InputDecoration(
+      hintText: hint,
+      hintStyle: const TextStyle(
+        color: Color(0xFF9EABA2),
+        fontSize: 14,
+        fontWeight: FontWeight.w400,
+      ),
+      filled: true,
+      fillColor: Colors.white,
+      suffixIcon: suffixIcon,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: hasError
+            ? const BorderSide(color: Color(0xFFD9383A), width: 1.5)
+            : BorderSide.none,
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: hasError
+            ? const BorderSide(color: Color(0xFFD9383A), width: 1.5)
+            : BorderSide.none,
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: BorderSide(
+          color: hasError ? const Color(0xFFD9383A) : const Color(0xFF2E503E),
+          width: 1.5,
         ),
-      );
+      ),
+      errorStyle: const TextStyle(height: 0, fontSize: 0),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
+    const primaryColor = Color(0xFF213D30);
+    const secondaryTextColor = Color(0xFF51685B);
+    const backgroundColor = Color(0xFFFAF1E3);
+
     return Scaffold(
-      backgroundColor: colors.surface,
+      backgroundColor: backgroundColor,
       body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+          child: Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 420),
               child: Form(
@@ -81,60 +121,82 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   children: [
                     Align(
                       alignment: Alignment.centerLeft,
-                      child: IconButton(
-                        tooltip: 'Back',
-                        icon: Icon(Icons.arrow_back, color: colors.primary),
-                        onPressed: () => Navigator.pop(context),
+                      child: GestureDetector(
+                        onTap: () => Navigator.pop(context),
+                        child: Container(
+                          width: 40,
+                          height: 40,
+                          decoration: const BoxDecoration(
+                            color: Colors.white,
+                            shape: BoxShape.circle,
+                          ),
+                          child: const Icon(
+                            Icons.chevron_left,
+                            color: Color(0xFF51685B),
+                            size: 26,
+                          ),
+                        ),
                       ),
                     ),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(Icons.menu_book, color: colors.primary),
-                        const SizedBox(width: 6),
-                        Text('Habisin',
-                            style: TextStyle(
-                                fontSize: 18,
-                                fontWeight: FontWeight.w800,
-                                color: colors.primary)),
-                      ],
-                    ),
-                    const SizedBox(height: 16),
-                    Text(
-                      'Create Account',
-                      textAlign: TextAlign.center,
+                    const SizedBox(height: 24),
+                    const Text(
+                      'Create account',
                       style: TextStyle(
-                          fontSize: 30,
-                          fontWeight: FontWeight.w800,
-                          color: colors.primary),
+                        fontSize: 28,
+                        fontWeight: FontWeight.w800,
+                        color: primaryColor,
+                        height: 1.2,
+                        letterSpacing: -0.5,
+                      ),
                     ),
-                    const SizedBox(height: 4),
-                    const Text('Fill in your details to get started',
-                        textAlign: TextAlign.center),
-                    const SizedBox(height: 22),
-                    const Text('Full name',
-                        style: TextStyle(fontWeight: FontWeight.w700)),
-                    const SizedBox(height: 6),
+                    const SizedBox(height: 8),
+                    const Text(
+                      'Sign up to start saving your meals.',
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w400,
+                        color: secondaryTextColor,
+                        height: 1.4,
+                      ),
+                    ),
+                    const SizedBox(height: 28),
+                    const Text(
+                      'Your name',
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                        color: primaryColor,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
                     TextFormField(
                       controller: nameCtrl,
                       textCapitalization: TextCapitalization.words,
                       autofillHints: const [AutofillHints.name],
                       textInputAction: TextInputAction.next,
-                      decoration: fieldStyle('Your name'),
+                      style: const TextStyle(color: primaryColor, fontSize: 14),
+                      decoration: fieldStyle('Aditya Hamka'),
                       validator: (v) => (v == null || v.trim().isEmpty)
                           ? 'Name is required'
                           : null,
                     ),
-                    const SizedBox(height: 14),
-                    const Text('Your email',
-                        style: TextStyle(fontWeight: FontWeight.w700)),
-                    const SizedBox(height: 6),
+                    const SizedBox(height: 16),
+                    const Text(
+                      'Email',
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                        color: primaryColor,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
                     TextFormField(
                       controller: emailCtrl,
                       keyboardType: TextInputType.emailAddress,
                       autofillHints: const [AutofillHints.email],
                       textInputAction: TextInputAction.next,
-                      decoration: fieldStyle('you@example.com'),
+                      style: const TextStyle(color: primaryColor, fontSize: 14),
+                      decoration: fieldStyle('aditya@mail.com'),
                       validator: (v) {
                         final s = v?.trim() ?? '';
                         if (s.isEmpty) return 'Email is required';
@@ -144,21 +206,33 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         return null;
                       },
                     ),
-                    const SizedBox(height: 14),
-                    const Text('Password',
-                        style: TextStyle(fontWeight: FontWeight.w700)),
-                    const SizedBox(height: 6),
+                    const SizedBox(height: 16),
+                    const Text(
+                      'Password',
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                        color: primaryColor,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
                     TextFormField(
                       controller: passCtrl,
                       obscureText: hidePass,
                       autofillHints: const [AutofillHints.newPassword],
                       textInputAction: TextInputAction.next,
-                      decoration: fieldStyle('At least 8 characters').copyWith(
+                      style: const TextStyle(color: primaryColor, fontSize: 14),
+                      decoration: fieldStyle(
+                        'At least 8 characters',
                         suffixIcon: IconButton(
                           tooltip: hidePass ? 'Show' : 'Hide',
-                          icon: Icon(hidePass
-                              ? Icons.visibility_outlined
-                              : Icons.visibility_off_outlined),
+                          icon: Icon(
+                            hidePass
+                                ? Icons.visibility_outlined
+                                : Icons.visibility_off_outlined,
+                            color: const Color(0xFF51685B),
+                            size: 20,
+                          ),
                           onPressed: () => setState(() => hidePass = !hidePass),
                         ),
                       ),
@@ -168,21 +242,33 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         return null;
                       },
                     ),
-                    const SizedBox(height: 14),
-                    const Text('Confirm password',
-                        style: TextStyle(fontWeight: FontWeight.w700)),
-                    const SizedBox(height: 6),
+                    const SizedBox(height: 16),
+                    const Text(
+                      'Confirm password',
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                        color: primaryColor,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
                     TextFormField(
                       controller: confirmCtrl,
                       obscureText: hideConfirm,
                       autofillHints: const [AutofillHints.newPassword],
                       onFieldSubmitted: (_) => submit(),
-                      decoration: fieldStyle('Repeat your password').copyWith(
+                      style: const TextStyle(color: primaryColor, fontSize: 14),
+                      decoration: fieldStyle(
+                        'Repeat your password',
                         suffixIcon: IconButton(
                           tooltip: hideConfirm ? 'Show' : 'Hide',
-                          icon: Icon(hideConfirm
-                              ? Icons.visibility_outlined
-                              : Icons.visibility_off_outlined),
+                          icon: Icon(
+                            hideConfirm
+                                ? Icons.visibility_outlined
+                                : Icons.visibility_off_outlined,
+                            color: const Color(0xFF51685B),
+                            size: 20,
+                          ),
                           onPressed: () =>
                               setState(() => hideConfirm = !hideConfirm),
                         ),
@@ -195,36 +281,94 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         return null;
                       },
                     ),
-                    const SizedBox(height: 18),
-                    if (error != null)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 8),
-                        child: Text(error!,
-                            style: TextStyle(color: colors.error)),
+                    if (error != null) ...[
+                      const SizedBox(height: 12),
+                      Row(
+                        children: [
+                          const Icon(
+                            Icons.info_outline,
+                            color: Color(0xFFD9383A),
+                            size: 16,
+                          ),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: Text(
+                              error!,
+                              style: const TextStyle(
+                                color: Color(0xFFD9383A),
+                                fontSize: 12,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
+                    ],
+                    const SizedBox(height: 24),
                     FilledButton(
                       onPressed: loading ? null : submit,
                       style: FilledButton.styleFrom(
-                        backgroundColor: colors.primary,
-                        minimumSize: const Size.fromHeight(48),
+                        backgroundColor: primaryColor,
+                        minimumSize: const Size.fromHeight(52),
                         shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(10)),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        elevation: 0,
                       ),
                       child: loading
-                          ? const SizedBox.square(
-                              dimension: 20,
-                              child: CircularProgressIndicator(strokeWidth: 2),
+                          ? const Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                SizedBox.square(
+                                  dimension: 16,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                                SizedBox(width: 10),
+                                Text(
+                                  'Creating account...',
+                                  style: TextStyle(
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w700,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                              ],
                             )
-                          : const Text('Sign up'),
+                          : const Text(
+                              'Create account',
+                              style: TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w700,
+                                color: Colors.white,
+                              ),
+                            ),
                     ),
-                    const SizedBox(height: 10),
+                    const SizedBox(height: 16),
                     Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        const Text('Already have an account?'),
-                        TextButton(
-                          onPressed: () => Navigator.pop(context),
-                          child: const Text('Login'),
+                        const Text(
+                          'Already have an account? ',
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w500,
+                            color: secondaryTextColor,
+                          ),
+                        ),
+                        GestureDetector(
+                          onTap: _goToLogin,
+                          child: const Text(
+                            'Sign in',
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w700,
+                              color: primaryColor,
+                              decoration: TextDecoration.underline,
+                            ),
+                          ),
                         ),
                       ],
                     ),
