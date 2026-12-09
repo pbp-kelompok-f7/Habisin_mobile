@@ -12,9 +12,28 @@ class _C {
   static const outline = Color(0xFFE6D3BA);
   static const dangerBg = Color(0xFFF9C7C7);
   static const accent = Color(0xFFF6A04D);
+  static const warning = Color(0xFF9A5B00);
+  static const warningBg = Color(0xFFFFE7C2);
 }
 
 const _units = ['kg', 'g', 'L', 'ml', 'pcs'];
+
+const _months = [
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'May',
+  'Jun',
+  'Jul',
+  'Aug',
+  'Sep',
+  'Oct',
+  'Nov',
+  'Dec',
+];
+
+String _formatDate(DateTime d) => '${d.day} ${_months[d.month - 1]} ${d.year}';
 
 double _stepFor(String unit) => switch (unit) {
       'kg' || 'L' || 'l' => 0.5,
@@ -37,6 +56,8 @@ FridgeItem _copy(
   FridgeItem i, {
   double? quantity,
   FridgeSpace? space,
+  DateTime? expiry,
+  bool clearExpiry = false,
 }) =>
     FridgeItem(
       id: i.id,
@@ -44,7 +65,7 @@ FridgeItem _copy(
       quantity: quantity ?? i.quantity,
       unit: i.unit,
       space: space ?? i.space,
-      expiry: i.expiry,
+      expiry: clearExpiry ? null : (expiry ?? i.expiry),
     );
 
 class FridgeScreen extends StatefulWidget {
@@ -444,6 +465,66 @@ class _EmptyState extends StatelessWidget {
   }
 }
 
+class _ExpiryBadge extends StatelessWidget {
+  const _ExpiryBadge({required this.item});
+  final FridgeItem item;
+
+  @override
+  Widget build(BuildContext context) {
+    final days = item.daysLeft;
+    if (days == null) return const SizedBox.shrink();
+
+    final Color fg;
+    final Color bg;
+    final IconData icon;
+    final String label;
+
+    if (item.isExpired) {
+      fg = _C.danger;
+      bg = _C.dangerBg;
+      icon = Icons.error_outline;
+      label = days == -1 ? 'Expired 1d ago' : 'Expired ${-days}d ago';
+    } else if (item.isExpiringSoon) {
+      fg = _C.warning;
+      bg = _C.warningBg;
+      icon = Icons.schedule;
+      label = switch (days) {
+        0 => 'Expires today',
+        1 => 'Expires tomorrow',
+        _ => 'Expires in ${days}d',
+      };
+    } else {
+      fg = _C.muted;
+      bg = _C.chip.withValues(alpha: 0.45);
+      icon = Icons.event_outlined;
+      label = 'Exp ${_formatDate(item.expiry!)}';
+    }
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 13, color: fg),
+          const SizedBox(width: 4),
+          Text(
+            label,
+            style: TextStyle(
+              color: fg,
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _ItemCard extends StatelessWidget {
   const _ItemCard({
     required this.item,
@@ -462,6 +543,12 @@ class _ItemCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: _C.card,
         borderRadius: BorderRadius.circular(22),
+        border: item.isExpired
+            ? Border.all(color: _C.danger.withValues(alpha: 0.45), width: 1.5)
+            : item.isExpiringSoon
+                ? Border.all(
+                    color: _C.warning.withValues(alpha: 0.45), width: 1.5)
+                : null,
       ),
       child: Row(
         children: [
@@ -494,6 +581,10 @@ class _ItemCard extends StatelessWidget {
                   _qtyLabel(item),
                   style: const TextStyle(color: _C.muted, fontSize: 14),
                 ),
+                if (item.expiry != null) ...[
+                  const SizedBox(height: 6),
+                  _ExpiryBadge(item: item),
+                ],
               ],
             ),
           ),
@@ -735,6 +826,85 @@ class _FieldLabel extends StatelessWidget {
       );
 }
 
+class _ExpiryPickerField extends StatelessWidget {
+  const _ExpiryPickerField({
+    required this.value,
+    required this.onChanged,
+  });
+
+  final DateTime? value;
+  final ValueChanged<DateTime?> onChanged;
+
+  Future<void> _pickDate(BuildContext context) async {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: value ?? today.add(const Duration(days: 3)),
+      firstDate: DateTime(2020),
+      lastDate: DateTime(now.year + 10),
+      builder: (context, child) => Theme(
+        data: Theme.of(context).copyWith(
+          colorScheme: const ColorScheme.light(
+            primary: _C.green,
+            onPrimary: Colors.white,
+            surface: _C.card,
+            onSurface: _C.green,
+          ),
+        ),
+        child: child!,
+      ),
+    );
+    if (picked != null) onChanged(picked);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: () => _pickDate(context),
+      borderRadius: BorderRadius.circular(16),
+      child: Container(
+        height: 56,
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        decoration: BoxDecoration(
+          color: _C.card,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: _C.outline, width: 1.5),
+        ),
+        child: Row(
+          children: [
+            Icon(
+              Icons.calendar_today_outlined,
+              size: 20,
+              color: value == null ? _C.muted : _C.green,
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                value == null
+                    ? 'No expiry date (optional)'
+                    : _formatDate(value!),
+                style: TextStyle(
+                  color: value == null ? _C.muted : _C.green,
+                  fontSize: 16,
+                  fontWeight:
+                      value == null ? FontWeight.w400 : FontWeight.w600,
+                ),
+              ),
+            ),
+            if (value != null)
+              IconButton(
+                tooltip: 'Clear expiry date',
+                icon: const Icon(Icons.close, size: 18, color: _C.muted),
+                onPressed: () => onChanged(null),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class AddItemSheet extends StatefulWidget {
   const AddItemSheet({super.key, required this.space});
   final FridgeSpace space;
@@ -748,6 +918,7 @@ class _AddItemSheetState extends State<AddItemSheet> {
   final qtyCtrl = TextEditingController(text: '1');
   String unit = 'pcs';
   late FridgeSpace space = widget.space;
+  DateTime? expiry;
   bool _saving = false;
   String? _error;
 
@@ -778,6 +949,7 @@ class _AddItemSheetState extends State<AddItemSheet> {
           quantity: quantity!,
           unit: unit,
           space: space,
+          expiry: expiry,
         ),
       );
       if (mounted) Navigator.of(context).pop(space);
@@ -877,6 +1049,12 @@ class _AddItemSheetState extends State<AddItemSheet> {
             labelOf: (s) => s.label,
             onChanged: (s) => setState(() => space = s),
           ),
+          const SizedBox(height: 16),
+          const _FieldLabel('Expiry date'),
+          _ExpiryPickerField(
+            value: expiry,
+            onChanged: (d) => setState(() => expiry = d),
+          ),
           if (_error != null) ...[
             const SizedBox(height: 12),
             Text(
@@ -974,6 +1152,7 @@ class _EditItemSheet extends StatefulWidget {
 class _EditItemSheetState extends State<_EditItemSheet> {
   late double quantity = widget.item.quantity;
   late FridgeSpace space = widget.item.space;
+  late DateTime? expiry = widget.item.expiry;
   bool _saving = false;
   String? _error;
 
@@ -994,7 +1173,13 @@ class _EditItemSheetState extends State<_EditItemSheet> {
 
     try {
       await FridgeService.instance.update(
-        _copy(widget.item, quantity: quantity, space: space),
+        _copy(
+          widget.item,
+          quantity: quantity,
+          space: space,
+          expiry: expiry,
+          clearExpiry: expiry == null,
+        ),
       );
       if (mounted) Navigator.of(context).pop(false);
     } catch (e) {
@@ -1067,6 +1252,12 @@ class _EditItemSheetState extends State<_EditItemSheet> {
             selected: space,
             labelOf: (s) => s.label,
             onChanged: (s) => setState(() => space = s),
+          ),
+          const SizedBox(height: 16),
+          const _FieldLabel('Expiry date'),
+          _ExpiryPickerField(
+            value: expiry,
+            onChanged: (d) => setState(() => expiry = d),
           ),
           if (_error != null) ...[
             const SizedBox(height: 12),
