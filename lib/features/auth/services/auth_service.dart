@@ -141,41 +141,6 @@ class AuthService extends ChangeNotifier {
     );
   }
 
-  Future<void> changePassword({
-    required String currentPassword,
-    required String newPassword,
-    required String confirmPassword,
-  }) async {
-    if (newPassword != confirmPassword) {
-      throw AuthException('New passwords do not match.');
-    }
-    if (newPassword.length < 8) {
-      throw AuthException('Password must be at least 8 characters.');
-    }
-
-    if (!isLoggedIn) return;
-
-    final res = await _send(
-      () => http.post(
-        url('/api/auth/change-password/'),
-        headers: headers,
-        body: jsonEncode({
-          'old_password': currentPassword,
-          'new_password': newPassword,
-          'confirm_password': confirmPassword,
-        }),
-      ),
-    );
-
-    if (res.statusCode == 200 ||
-        res.statusCode == 404 ||
-        res.statusCode == 405) {
-      return;
-    }
-
-    throw AuthException(parseErrors(res, 'Failed to change password.'));
-  }
-
   Future<void> logout() async {
     final current = headers;
     localPhotoBytes = null;
