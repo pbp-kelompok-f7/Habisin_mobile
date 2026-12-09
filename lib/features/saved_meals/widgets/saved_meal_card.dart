@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:habisin_mobile/shared/config/api_config.dart';
 
 import '../models/saved_meal.dart';
 
@@ -147,9 +148,19 @@ class _MealThumbnail extends StatelessWidget {
 
   const _MealThumbnail({required this.imageUrl});
 
+  String? _resolveNetworkUrl(String raw) {
+    final trimmed = raw.trim();
+    if (trimmed.isEmpty || trimmed.startsWith('assets/')) return null;
+    if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
+      return trimmed;
+    }
+    return ApiConfig.endpoint(trimmed).toString();
+  }
+
   @override
   Widget build(BuildContext context) {
     final trimmed = imageUrl.trim();
+    final networkUrl = _resolveNetworkUrl(trimmed);
     Widget child;
     if (trimmed.startsWith('assets/')) {
       child = Image.asset(
@@ -157,10 +168,14 @@ class _MealThumbnail extends StatelessWidget {
         fit: BoxFit.cover,
         errorBuilder: (_, _, _) => const _ThumbnailFallback(),
       );
-    } else if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
+    } else if (networkUrl != null) {
       child = Image.network(
-        trimmed,
+        networkUrl,
         fit: BoxFit.cover,
+        loadingBuilder: (context, imageChild, loadingProgress) {
+          if (loadingProgress == null) return imageChild;
+          return const _ThumbnailFallback();
+        },
         errorBuilder: (_, _, _) => const _ThumbnailFallback(),
       );
     } else {

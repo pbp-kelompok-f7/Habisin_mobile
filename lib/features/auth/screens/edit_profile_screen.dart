@@ -64,7 +64,10 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
       if (bytes.length > _maxPhotoBytes) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Photo must be 2 MB or smaller.')),
+          const SnackBar(
+            duration: Duration(seconds: 3),
+            content: Text('Photo must be 2 MB or smaller.'),
+          ),
         );
         return;
       }
@@ -82,7 +85,10 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     } on Exception {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Could not access image.')),
+        const SnackBar(
+          duration: Duration(seconds: 3),
+          content: Text('Could not access image.'),
+        ),
       );
     }
   }
@@ -182,13 +188,19 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       );
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Profile updated.')),
+        const SnackBar(
+          duration: Duration(seconds: 3),
+          content: Text('Profile updated.'),
+        ),
       );
       Navigator.pop(context);
     } on AuthException catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(e.message)),
+        SnackBar(
+          duration: const Duration(seconds: 3),
+          content: Text(e.message),
+        ),
       );
     } finally {
       if (mounted) setState(() => saving = false);

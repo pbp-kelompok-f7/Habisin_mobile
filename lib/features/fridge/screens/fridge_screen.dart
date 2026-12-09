@@ -80,6 +80,7 @@ class _FridgeScreenState extends State<FridgeScreen> {
       ..clearSnackBars()
       ..showSnackBar(
         SnackBar(
+          duration: const Duration(seconds: 3),
           behavior: SnackBarBehavior.floating,
           backgroundColor: _C.danger,
           margin: const EdgeInsets.fromLTRB(20, 0, 20, 12),
@@ -106,7 +107,7 @@ class _FridgeScreenState extends State<FridgeScreen> {
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
           shape:
               RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-          duration: const Duration(seconds: 4),
+          duration: const Duration(seconds: 3),
           content: Row(
             children: [
               Container(
