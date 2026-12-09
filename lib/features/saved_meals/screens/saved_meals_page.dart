@@ -482,6 +482,8 @@ class _SavedMealsPageState extends State<SavedMealsPage> {
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
+          duration: const Duration(seconds: 3),
+          persist: false,
           behavior: SnackBarBehavior.floating,
           backgroundColor: isError ? colors.error : colors.onSurface,
           shape: RoundedRectangleBorder(

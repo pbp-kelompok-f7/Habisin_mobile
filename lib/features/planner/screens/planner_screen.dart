@@ -213,6 +213,8 @@ class _PlannerScreenState extends State<PlannerScreen> {
     dismissMealFeedback();
     final feedback = ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
+        duration: const Duration(seconds: 3),
+        persist: false,
         backgroundColor: const Color(0xFF103D32),
         behavior: SnackBarBehavior.floating,
         content: Row(

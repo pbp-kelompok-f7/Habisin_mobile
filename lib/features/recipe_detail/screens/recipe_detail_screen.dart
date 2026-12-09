@@ -97,6 +97,8 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
+          duration: const Duration(seconds: 3),
+          persist: false,
           behavior: SnackBarBehavior.floating,
           backgroundColor: colors.onSurface,
           shape: RoundedRectangleBorder(

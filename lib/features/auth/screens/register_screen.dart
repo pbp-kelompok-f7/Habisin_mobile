@@ -51,7 +51,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
       });
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Registration successful. Please log in.')),
+        const SnackBar(
+          duration: Duration(seconds: 3),
+          content: Text('Registration successful. Please log in.'),
+        ),
       );
       _goToLogin();
     } on AuthException catch (e) {
