@@ -51,7 +51,7 @@ class ScreenHeader extends StatelessWidget {
           width: 38,
           height: 38,
           fit: BoxFit.cover,
-          errorBuilder: (_, __, ___) => fallback,
+          errorBuilder: (_, _, _) => fallback,
         ),
       );
     } else if (remotePhoto != null && remotePhoto.isNotEmpty) {
@@ -61,7 +61,7 @@ class ScreenHeader extends StatelessWidget {
           width: 38,
           height: 38,
           fit: BoxFit.cover,
-          errorBuilder: (_, __, ___) => fallback,
+          errorBuilder: (_, _, _) => fallback,
         ),
       );
     }

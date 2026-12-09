@@ -231,7 +231,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       return Image.memory(
         pickedPhotoBytes!,
         fit: BoxFit.cover,
-        errorBuilder: (_, __, ___) => fallbackInitial(),
+        errorBuilder: (_, _, _) => fallbackInitial(),
       );
     }
 
@@ -240,7 +240,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       return Image.network(
         remotePhoto,
         fit: BoxFit.cover,
-        errorBuilder: (_, __, ___) => fallbackInitial(),
+        errorBuilder: (_, _, _) => fallbackInitial(),
       );
     }
 

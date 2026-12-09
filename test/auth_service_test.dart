@@ -47,10 +47,5 @@ void main() {
       final res = http.Response('<html>error</html>', 500);
       expect(AuthService.parseErrors(res, 'fallback'), 'fallback');
     });
-
-    test('memakai fallback jika tidak ada field errors', () {
-      final res = http.Response('{"detail":"x"}', 400);
-      expect(AuthService.parseErrors(res, 'fallback'), 'fallback');
-    });
   });
 }

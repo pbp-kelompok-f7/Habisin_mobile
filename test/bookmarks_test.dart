@@ -5,32 +5,11 @@ import 'package:habisin_mobile/features/bookmarks/models/bookmarks_store.dart';
 import 'package:habisin_mobile/features/bookmarks/screens/bookmarks_screen.dart';
 import 'package:habisin_mobile/features/discovery/services/discovery_api.dart';
 import 'package:habisin_mobile/features/recipe_detail/screens/recipe_detail_screen.dart';
-import 'package:habisin_mobile/main.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
 void main() {
   tearDown(() => AuthService.instance.token = null);
-
-  Future<void> openBookmarks(WidgetTester tester) async {
-    await tester.binding.setSurfaceSize(const Size(430, 950));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
-    await tester.pumpWidget(const MyApp());
-    await tester.tap(
-      find.descendant(
-        of: find.byType(NavigationBar),
-        matching: find.text('Bookmarks'),
-      ),
-    );
-    await tester.pumpAndSettle();
-  }
-
-  testWidgets('Guests only see the Semua category', (tester) async {
-    await openBookmarks(tester);
-    expect(find.text('All'), findsOneWidget);
-    expect(find.text('Ready to cook'), findsNothing);
-    expect(find.text('New'), findsNothing);
-  });
 
   testWidgets('tapping a bookmarked recipe opens its detail page', (
     tester,

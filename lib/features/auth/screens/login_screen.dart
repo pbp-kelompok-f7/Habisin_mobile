@@ -137,7 +137,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           'assets/LOGO.png',
                           height: 36,
                           fit: BoxFit.contain,
-                          errorBuilder: (_, __, ___) => Container(
+                          errorBuilder: (_, _, _) => Container(
                             padding: const EdgeInsets.all(6),
                             decoration: BoxDecoration(
                               color: const Color(0xFFE5ECE8),

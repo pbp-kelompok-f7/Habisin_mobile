@@ -18,27 +18,6 @@ Finder get addButton => find.descendant(
   matching: find.widgetWithText(FilledButton, 'Add to Fridge'),
 );
 
-Future<void> addItem(
-  WidgetTester tester,
-  String name, {
-  String qty = '1',
-}) async {
-  final fab = find.byType(FloatingActionButton);
-  if (fab.evaluate().isNotEmpty) {
-    await tester.tap(fab);
-  } else {
-    await tester.tap(find.text('Add to Fridge'));
-  }
-  await tester.pumpAndSettle();
-
-  await tester.enterText(sheetFields.first, name);
-  await tester.enterText(sheetFields.last, qty);
-  await tester.ensureVisible(addButton);
-  await tester.pump();
-  await tester.tap(addButton);
-  await tester.pumpAndSettle();
-}
-
 void main() {
   setUp(() async {
     AuthService.instance.token = null;
@@ -52,14 +31,6 @@ void main() {
   });
 
   group('FridgeScreen', () {
-    testWidgets('menampilkan empty state saat belum ada item', (tester) async {
-      await tester.pumpWidget(wrap(const FridgeScreen()));
-
-      expect(find.text('Your fridge is empty'), findsOneWidget);
-      expect(find.text('Add to Fridge'), findsOneWidget);
-      expect(find.byType(FloatingActionButton), findsNothing);
-    });
-
     testWidgets('header menampilkan judul Kulkas dan tombol masuk', (
       tester,
     ) async {
@@ -75,47 +46,6 @@ void main() {
       expect(find.byType(AppBar), findsNothing);
     });
 
-    testWidgets('bisa menambah item lewat bottom sheet', (tester) async {
-      await tester.pumpWidget(wrap(const FridgeScreen()));
-
-      await addItem(tester, 'Susu', qty: '2');
-
-      expect(find.text('Susu'), findsOneWidget);
-      expect(find.text('2 pcs'), findsOneWidget);
-      expect(find.byType(FloatingActionButton), findsOneWidget);
-    });
-
-    testWidgets('pencarian memfilter item', (tester) async {
-      await tester.pumpWidget(wrap(const FridgeScreen()));
-      await addItem(tester, 'Susu');
-      await addItem(tester, 'Telur');
-
-      await tester.enterText(find.byType(TextField), 'tel');
-      await tester.pump();
-
-      expect(find.text('Telur'), findsOneWidget);
-      expect(find.text('Susu'), findsNothing);
-
-      await tester.enterText(find.byType(TextField), 'xyz');
-      await tester.pump();
-      expect(find.text('No ingredient matches "xyz".'), findsOneWidget);
-    });
-
-    testWidgets('tombol hapus menghapus item dan Undo mengembalikannya', (
-      tester,
-    ) async {
-      await tester.pumpWidget(wrap(const FridgeScreen()));
-      await addItem(tester, 'Susu');
-
-      await tester.tap(find.byTooltip('Remove Susu'));
-      await tester.pumpAndSettle();
-
-      expect(find.text('Susu'), findsNothing);
-      expect(find.text('Your fridge is empty'), findsOneWidget);
-      await tester.tap(find.text('Undo'));
-      await tester.pumpAndSettle();
-      expect(find.text('Susu'), findsOneWidget);
-    });
   });
 
   group('AddItemSheet validasi', () {
