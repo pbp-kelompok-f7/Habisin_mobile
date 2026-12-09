@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:habisin_mobile/features/auth/screens/login_screen.dart';
+import 'package:habisin_mobile/features/auth/screens/profile_screen.dart';
 import 'package:habisin_mobile/features/auth/services/auth_service.dart';
 
 const screenBackground = Color(0xFFF8EDDD);
@@ -21,9 +22,17 @@ class ScreenHeader extends StatelessWidget {
 
   void _signIn(BuildContext context) {
     if (onSignIn != null) return onSignIn!();
-    Navigator.of(context).push<void>(
+    Navigator.of(context, rootNavigator: true).push<void>(
       MaterialPageRoute(
         builder: (_) => const LoginScreen(returnOnSuccess: true),
+      ),
+    );
+  }
+
+  void _openProfile(BuildContext context) {
+    Navigator.of(context, rootNavigator: true).push<void>(
+      MaterialPageRoute(
+        builder: (_) => const ProfileScreen(),
       ),
     );
   }
@@ -58,13 +67,10 @@ class ScreenHeader extends StatelessWidget {
         ListenableBuilder(
           listenable: auth,
           builder: (context, _) => auth.isLoggedIn
-              ? PopupMenuButton<String>(
-                  tooltip: 'Account',
+              ? IconButton(
+                  tooltip: 'Profile',
+                  onPressed: () => _openProfile(context),
                   icon: avatar,
-                  onSelected: (_) => auth.logout(),
-                  itemBuilder: (_) => const [
-                    PopupMenuItem(value: 'logout', child: Text('Log out')),
-                  ],
                 )
               : IconButton(
                   tooltip: 'Log in',
